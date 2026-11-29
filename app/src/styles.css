@@ -730,6 +730,12 @@ button.edit-toggle.active {
   gap: var(--space-3);
 }
 
+/* "updated 2m ago": quiet metadata beside Refresh; it never wraps the header. */
+.widget-updated {
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
 /* A user group reads as a frame around its members: a dashed edge, not a second card. */
 .widget.widget-group {
   border-style: dashed;

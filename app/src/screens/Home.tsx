@@ -104,8 +104,8 @@ export function Home(props: {
       } else if (isUpToDate(next)) {
         await unwrap(commands.discardSync());
         setUpToDate(true);
-        // Nothing to apply, but Sync now still re-runs the widgets: it is how http data
-        // refreshes until widgets refresh on their own.
+        // Nothing to apply, but Sync now still re-runs every widget (D-032), which also resets
+        // each one's refresh timer (D-043).
         setWidgetsVersion((v) => v + 1);
       } else {
         await unwrap(commands.applySync(false));

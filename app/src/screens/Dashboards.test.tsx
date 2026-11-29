@@ -1,6 +1,6 @@
 import { createMemoryHistory, MemoryRouter, Route } from "@solidjs/router";
 import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { commands, type DashboardView, type RepoSource, type SyncPlan } from "../bindings";
 import { setSidebarMode } from "../sidebar";
 import { setViewport } from "../test-utils";
@@ -653,5 +653,104 @@ describe("Dashboards drag/resize", () => {
     expect(commands.setLayout).not.toHaveBeenCalled();
     // The gesture never took hold, so geometry is unchanged.
     expect(article("welcome").style.getPropertyValue("grid-column")).toBe("1 / span 4");
+  });
+});
+
+/** Home's runnable widget, `n` times down the grid, each refreshing every `refresh`. */
+function refreshingHome(refresh: string | null, n = 1): DashboardView {
+  const home = runnableHome();
+  const [first] = home.placements;
+  home.placements = Array.from({ length: n }, (_, i) => ({
+    ...first,
+    y: i * 4,
+    manifest: { ...first.manifest!, spec: { ...first.manifest!.spec, refresh } },
+  }));
+  return home;
+}
+
+describe("Dashboards refresh", () => {
+  // Only the ticker and the clock are faked, so testing-library's waitFor keeps its real timeouts.
+  beforeEach(() => {
+    setViewport(1200); // the drag tests leave a narrow window, which hides the sidebar's Sync now
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+    vi.mocked(commands.runPlacement).mockReset().mockResolvedValue(ok(rows));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+  const calls = () => vi.mocked(commands.runPlacement).mock.calls.length;
+
+  it("refreshes_on_its_interval", async () => {
+    vi.mocked(commands.listDashboards).mockReset().mockResolvedValue(ok([refreshingHome("30s")]));
+    renderAt("/d/p:home");
+    await screen.findByText("payment-service");
+    await waitFor(() => expect(calls()).toBe(1));
+    vi.advanceTimersByTime(26_000);
+    expect(calls()).toBe(1);
+    vi.advanceTimersByTime(8_000);
+    await waitFor(() => expect(calls()).toBe(2));
+    expect(vi.mocked(commands.runPlacement).mock.calls[1]).toEqual(["p:home", [0]]);
+  });
+
+  it("no_refresh_means_no_automatic_runs", async () => {
+    vi.mocked(commands.listDashboards).mockReset().mockResolvedValue(ok([refreshingHome(null)]));
+    renderAt("/d/p:home");
+    await screen.findByText("payment-service");
+    vi.advanceTimersByTime(10 * 60_000);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(calls()).toBe(1);
+  });
+
+  it("edit_mode_pauses_refresh", async () => {
+    const home = refreshingHome("30s");
+    const mine: DashboardView = {
+      ...home,
+      id: "u:1",
+      origin: "user",
+      editable: true,
+      metadata: { ...home.metadata, name: "mine", title: "Mine" },
+      placements: home.placements.map((p) => ({ ...p, id: 10 })),
+    };
+    vi.mocked(commands.listDashboards).mockReset().mockResolvedValue(ok([dashboard("home"), mine]));
+    renderAt("/d/u:1");
+    await screen.findByText("payment-service");
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    vi.advanceTimersByTime(2 * 60_000);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(calls()).toBe(1);
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    vi.advanceTimersByTime(1_000);
+    await waitFor(() => expect(calls()).toBe(2));
+  });
+
+  it("only_one_scheduled_run_at_a_time", async () => {
+    vi.mocked(commands.listDashboards).mockReset().mockResolvedValue(ok([refreshingHome("30s", 2)]));
+    renderAt("/d/p:home");
+    await waitFor(() => expect(screen.getAllByText("payment-service")).toHaveLength(2));
+    expect(calls()).toBe(2);
+    vi.mocked(commands.runPlacement).mockReturnValue(new Promise(() => {}));
+    vi.advanceTimersByTime(34_000);
+    await waitFor(() => expect(calls()).toBe(3));
+    vi.advanceTimersByTime(2 * 60_000);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(calls()).toBe(3);
+  });
+
+  it("version_bump_resets_timer", async () => {
+    vi.mocked(commands.listDashboards).mockReset().mockImplementation(async () => ok([refreshingHome("30s")]));
+    const synced = launchSynced();
+    renderAt("/d/p:home");
+    await synced();
+    await waitFor(() => expect(calls()).toBe(2));
+    await screen.findByText("payment-service");
+    vi.advanceTimersByTime(20_000);
+    fireEvent.click(screen.getByRole("button", { name: "Sync now" }));
+    await waitFor(() => expect(calls()).toBe(3));
+    await new Promise((r) => setTimeout(r, 20));
+    vi.advanceTimersByTime(14_000); // 34s after the first run: the old timer would have fired
+    await new Promise((r) => setTimeout(r, 20));
+    expect(calls()).toBe(3);
+    vi.advanceTimersByTime(20_000);
+    await waitFor(() => expect(calls()).toBe(4));
   });
 });

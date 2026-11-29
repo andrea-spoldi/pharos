@@ -452,4 +452,45 @@ describe("WidgetFrame", () => {
       expect(screen.getAllByText("Needs approval")).toHaveLength(1);
     });
   });
+
+  describe("refresh controls", () => {
+    it("header_shows_updated_and_refresh", async () => {
+      render(() => <WidgetFrame onApproved={() => {}} slot={slot} placement={placement({})} version={0} />);
+      await screen.findByText("payment-service");
+      expect(await screen.findByText("updated just now")).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Refresh Service Catalog" })).toBeTruthy();
+    });
+
+    it("manual_refresh_reruns", async () => {
+      render(() => <WidgetFrame onApproved={() => {}} slot={slot} placement={placement({})} version={0} />);
+      await screen.findByText("payment-service");
+      const button = await screen.findByRole("button", { name: "Refresh Service Catalog" });
+      await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false));
+      fireEvent.click(button);
+      await waitFor(() => expect(commands.runPlacement).toHaveBeenCalledTimes(2));
+      expect(vi.mocked(commands.runPlacement).mock.calls).toEqual([
+        ["p:home", [2]],
+        ["p:home", [2]],
+      ]);
+    });
+
+    it("refresh_disabled_while_running", async () => {
+      vi.mocked(commands.runPlacement).mockReturnValue(new Promise(() => {}));
+      render(() => <WidgetFrame onApproved={() => {}} slot={slot} placement={placement({})} version={0} />);
+      const button = await screen.findByRole("button", { name: "Refresh Service Catalog" });
+      expect((button as HTMLButtonElement).disabled).toBe(true);
+      expect(screen.queryByText(/^updated/)).toBeNull();
+    });
+
+    it("no_refresh_controls_for_needs_setup", () => {
+      render(() => (
+        <WidgetFrame onApproved={() => {}} slot={slot}
+          placement={placement({ status: { kind: "needsSetup", inputs: ["team"], secrets: [] } })}
+          version={0}
+        />
+      ));
+      expect(screen.queryByRole("button", { name: /^Refresh/ })).toBeNull();
+      expect(screen.queryByText(/^updated/)).toBeNull();
+    });
+  });
 });
