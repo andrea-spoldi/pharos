@@ -44,6 +44,8 @@ export type RefreshHandle = {
   lastRun: Accessor<number | null>;
   /** Run now (the header's Refresh), whatever the pause state. */
   refresh(): void;
+  /** A sync changed `spec.refresh`: re-time this slot from its last run, keeping its state. */
+  setInterval(ms: number | null): void;
   unregister(): void;
 };
 
@@ -83,7 +85,15 @@ function tracker(onFinished: (ok: boolean) => void) {
 /** A handle with no scheduler: tracks runs, never schedules (a frame outside a dashboard). */
 export function localHandle(run: () => void = () => {}): RefreshHandle {
   const t = tracker(() => {});
-  return { started: t.started, finished: t.finished, running: t.running, lastRun: t.lastRun, refresh: run, unregister: () => {} };
+  return {
+    started: t.started,
+    finished: t.finished,
+    running: t.running,
+    lastRun: t.lastRun,
+    refresh: run,
+    setInterval: () => {},
+    unregister: () => {},
+  };
 }
 
 export function createRefreshScheduler(opts: { random?: () => number; doc?: Document; win?: Window } = {}): Scheduler {
@@ -113,6 +123,8 @@ export function createRefreshScheduler(opts: { random?: () => number; doc?: Docu
   doc.addEventListener("visibilitychange", onVisibility);
   win.addEventListener("blur", onBlur);
   win.addEventListener("focus", onFocus);
+  // Mounted in an app the user already left: no blur will come, so start the grace period now.
+  if (!doc.hasFocus()) onBlur();
 
   const tick = () => {
     const t = Date.now();
@@ -130,12 +142,19 @@ export function createRefreshScheduler(opts: { random?: () => number; doc?: Docu
   return {
     register(key, intervalMs, run) {
       const slot: Slot = { intervalMs, run, inFlight: () => 0, failures: 0, due: null };
-      const t = tracker((ok) => {
-        slot.failures = ok ? 0 : slot.failures + 1;
-        if (slot.intervalMs === null) return;
+      /** Due after `from` by the (backed-off, jittered) interval; never with no interval. */
+      const retime = (from: number | null) => {
+        if (slot.intervalMs === null || from === null) {
+          slot.due = null;
+          return;
+        }
         const cap = Math.max(slot.intervalMs, MAX_BACKOFF_MS);
         const base = Math.min(slot.intervalMs * 2 ** slot.failures, cap);
-        slot.due = Date.now() + base * (0.9 + 0.2 * random());
+        slot.due = from + base * (0.9 + 0.2 * random());
+      };
+      const t = tracker((ok) => {
+        slot.failures = ok ? 0 : slot.failures + 1;
+        retime(Date.now());
       });
       slot.inFlight = t.inFlight;
       slots.set(key, slot);
@@ -145,6 +164,11 @@ export function createRefreshScheduler(opts: { random?: () => number; doc?: Docu
         running: t.running,
         lastRun: t.lastRun,
         refresh: () => slot.run(),
+        setInterval: (ms) => {
+          if (ms === slot.intervalMs) return;
+          slot.intervalMs = ms;
+          retime(t.lastRun());
+        },
         unregister: () => {
           if (slots.get(key) === slot) slots.delete(key);
         },

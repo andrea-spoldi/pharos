@@ -672,11 +672,13 @@ describe("Dashboards refresh", () => {
   // Only the ticker and the clock are faked, so testing-library's waitFor keeps its real timeouts.
   beforeEach(() => {
     setViewport(1200); // the drag tests leave a narrow window, which hides the sidebar's Sync now
+    vi.spyOn(document, "hasFocus").mockReturnValue(true); // jsdom reports an unfocused document
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
     vi.mocked(commands.runPlacement).mockReset().mockResolvedValue(ok(rows));
   });
   afterEach(() => {
     vi.useRealTimers();
+    vi.mocked(document.hasFocus).mockRestore();
   });
   const calls = () => vi.mocked(commands.runPlacement).mock.calls.length;
 
@@ -734,6 +736,25 @@ describe("Dashboards refresh", () => {
     vi.advanceTimersByTime(2 * 60_000);
     await new Promise((r) => setTimeout(r, 20));
     expect(calls()).toBe(3);
+  });
+
+  it("sync_changing_refresh_keeps_scheduling", async () => {
+    vi.mocked(commands.listDashboards).mockReset().mockImplementation(async () => ok([refreshingHome("30s")]));
+    const synced = launchSynced();
+    renderAt("/d/p:home");
+    await synced();
+    await waitFor(() => expect(calls()).toBe(2));
+    await screen.findByText("payment-service");
+    vi.mocked(commands.listDashboards).mockImplementation(async () => ok([refreshingHome("60s")]));
+    fireEvent.click(screen.getByRole("button", { name: "Sync now" }));
+    await waitFor(() => expect(calls()).toBe(3));
+    await waitFor(() => expect(commands.listDashboards).toHaveBeenCalledTimes(3));
+    await new Promise((r) => setTimeout(r, 20));
+    vi.advanceTimersByTime(50_000); // the new 60s interval: not yet
+    await new Promise((r) => setTimeout(r, 20));
+    expect(calls()).toBe(3);
+    vi.advanceTimersByTime(16_000);
+    await waitFor(() => expect(calls()).toBe(4));
   });
 
   it("version_bump_resets_timer", async () => {

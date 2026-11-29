@@ -173,13 +173,14 @@ pauses. Lint fixtures for bad format and below-minimum.
 **Implementation notes (approved S-018).**
 - `app/src/refresh.ts`: one scheduler per mounted `Dashboards` screen, handed to frames by `RefreshContext`.
   Home unmounts that screen during a sync review and on Settings, so those pauses need no code.
-- Each runnable leaf's `Run` registers a handle keyed by its slot (re-registered only if the slot or interval
-  changes, not on every sync). Every fetch (mount, Sync now/version bump, manual, scheduled) reports
+- Each runnable leaf's `Run` registers one handle per slot (not on every sync). A sync that changes
+  `spec.refresh` re-times that handle in place from its last run (`setInterval`). Every fetch (mount, Sync now/version bump, manual, scheduled) reports
   `started`/`finished`, so any re-run resets the timer.
 - Ticker every 1s. Nothing starts while any registered run is in flight; otherwise the single most-overdue
   slot runs. Due = last finish + base · (0.9 + 0.2·random); base = interval · 2^failures, capped at
   max(interval, 10 min). A slot is never due before its first run.
 - Paused = document hidden ∨ unfocused for > 60s ∨ edit mode. Refocusing within the minute cancels the pause.
+  A scheduler mounted in an unfocused window starts the 60s grace period at once.
 - The header shows "updated just now / Nm ago / Nh ago" and a Refresh button on **every** runnable leaf
   (with or without `spec.refresh`). Manual refresh runs immediately even while paused, and is disabled while
   that slot is running. A failed background run shows the usual error state until the next success.

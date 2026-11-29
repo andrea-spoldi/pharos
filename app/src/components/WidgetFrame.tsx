@@ -1,5 +1,5 @@
 import { useNavigate } from "@solidjs/router";
-import { createMemo, createResource, createSignal, Index, type JSX, Match, onCleanup, Show, Switch, useContext } from "solid-js";
+import { createComputed, createMemo, createResource, createSignal, Index, type JSX, Match, onCleanup, Show, Switch, untrack, useContext } from "solid-js";
 import { Dynamic } from "solid-js/web";
 import { commands, type Capabilities, type Manifest, type PlacementView, type WidgetSpec } from "../bindings";
 import { type Box, type DragController, type DragMode } from "./grid-layout";
@@ -401,18 +401,20 @@ function Run(props: {
   onRefresh: (h: RefreshHandle | undefined) => void;
   onSettings: (focus?: string) => void;
 }) {
-  // One handle per slot and interval, registered with the visible dashboard's scheduler (D-043).
-  // A changed interval arrives only with a sync, whose version bump re-runs (and so re-times) it.
+  // One handle per slot, registered with the visible dashboard's scheduler (D-043). A sync that
+  // changes `spec.refresh` re-times the same handle: its re-run may already be in flight.
   const scheduler = useContext(RefreshContext);
   const rerun = () => void refetch();
   // Primitive memos: a sync hands back new objects for the same slot, which must not re-register.
   const interval = createMemo(() => parseRefresh(props.widget.spec.refresh));
   const key = createMemo(() => JSON.stringify([props.slot.dashboardId, props.slot.path]));
   const handle = createMemo(() => {
-    const h = scheduler?.register(key(), interval(), rerun) ?? localHandle(rerun);
+    const k = key();
+    const h = scheduler?.register(k, untrack(interval), rerun) ?? localHandle(rerun);
     onCleanup(h.unregister);
     return h;
   });
+  createComputed(() => handle().setInterval(interval()));
   createMemo(() => props.onRefresh(handle()));
   onCleanup(() => props.onRefresh(undefined));
   // A string key, so a new manifest object for the same slot and version doesn't re-run. Every

@@ -53,11 +53,14 @@ beforeEach(() => {
   vi.useFakeTimers();
   hidden = false;
   Object.defineProperty(document, "hidden", { configurable: true, get: () => hidden });
+  // jsdom reports an unfocused document; the app normally mounts focused.
+  vi.spyOn(document, "hasFocus").mockReturnValue(true);
 });
 
 afterEach(() => {
   dispose();
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 describe("parseRefresh", () => {
@@ -316,6 +319,34 @@ describe("createRefreshScheduler", () => {
     s.dispose();
     vi.advanceTimersByTime(5 * M);
     expect(a.runs.count).toBe(0);
+  });
+
+  it("starts_unfocused_pauses_after_a_minute", () => {
+    vi.mocked(document.hasFocus).mockReturnValue(false);
+    const s = scheduler();
+    const a = slot(s, "a", 2 * M);
+    a.mounted();
+    vi.advanceTimersByTime(5 * M);
+    expect(a.runs.count).toBe(0);
+    window.dispatchEvent(new Event("focus"));
+    vi.advanceTimersByTime(1 * S);
+    expect(a.runs.count).toBe(1);
+  });
+
+  it("set_interval_updates_in_place", () => {
+    const s = scheduler();
+    const a = slot(s, "a", null);
+    a.mounted();
+    vi.advanceTimersByTime(10 * S);
+    a.h.setInterval(30 * S); // due 30s after the last run, not after the change
+    vi.advanceTimersByTime(19 * S);
+    expect(a.runs.count).toBe(0);
+    vi.advanceTimersByTime(2 * S);
+    expect(a.runs.count).toBe(1);
+    a.finish();
+    a.h.setInterval(null);
+    vi.advanceTimersByTime(10 * M);
+    expect(a.runs.count).toBe(1);
   });
 
   it("now_follows_the_ticker", () => {
