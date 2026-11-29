@@ -1,6 +1,6 @@
 use crate::capabilities::{bare_origin, http_origin};
 use crate::diagnostic::{Diagnostic, Sink};
-use crate::duration::parse_duration;
+use crate::duration::{MIN_REFRESH, parse_duration};
 use crate::kinds::*;
 use crate::load::{Loaded, Repo};
 use crate::paths::confine;
@@ -226,6 +226,16 @@ fn validate_widget(
 
     if let Some(refresh) = &spec.refresh {
         check_duration(sink, "spec.refresh", refresh);
+        if parse_duration(refresh).is_some_and(|d| d < MIN_REFRESH) {
+            sink.error(
+                "refresh-too-short",
+                "spec.refresh",
+                format!(
+                    "`{refresh}` is shorter than the {}s minimum refresh",
+                    MIN_REFRESH.as_secs()
+                ),
+            );
+        }
         if spec.source.is_none() {
             sink.warn(
                 "refresh-without-source",
