@@ -5,7 +5,7 @@
 mod common;
 
 use common::Fixture;
-use pharos_engine::{DashboardView, Engine, EngineError};
+use pharos_engine::{DashboardView, Engine, EngineError, PlacementStatus};
 use serde_json::json;
 use std::collections::BTreeMap;
 use std::io::{Read, Write};
@@ -63,8 +63,8 @@ metadata: { name: echo-ns, version: 0.1.0 }
 spec:
   inputs:
     ns: { type: string, required: true }
-    level: { type: enum, values: [low, high] }
-    squad: { type: enum, from: catalog/teams/, field: metadata.name }
+    level: { type: enum, values: [low, high], required: false }
+    squad: { type: enum, from: catalog/teams/, field: metadata.name, required: false }
   source:
     type: command
     executable: echo
@@ -154,7 +154,7 @@ fn set_then_run_uses_typed_value() {
     let (id, rows) = user_dashboard(&mut engine, "echo-ns", 1);
     let err = engine.run_placement(&id, &[0]).unwrap_err();
     assert!(
-        matches!(&err, EngineError::MissingValue(k) if k == "inputs.ns"),
+        matches!(&err, EngineError::NeedsSetup(w) if w == "echo-ns"),
         "{err:?}"
     );
 
@@ -375,4 +375,82 @@ fn absent_keys_untouched_and_empty_removes() {
         .set_placement_inputs(&id, rows[0], &values(&[("ns", None)]))
         .unwrap();
     assert!(typed(&view, 0).is_empty());
+}
+
+fn placement_status(view: &DashboardView, index: usize) -> &PlacementStatus {
+    &view.placements[index].status
+}
+
+#[test]
+fn missing_required_input_shows_needs_setup_until_typed() {
+    let mut engine = engine(None);
+    let (id, rows) = user_dashboard(&mut engine, "echo-ns", 1);
+    let view = engine
+        .dashboards()
+        .unwrap()
+        .into_iter()
+        .find(|d| d.id == id)
+        .unwrap();
+    assert_eq!(
+        placement_status(&view, 0),
+        &PlacementStatus::NeedsSetup {
+            inputs: vec![],
+            secrets: vec![],
+            placement_inputs: vec!["ns".into()],
+        }
+    );
+    let view = engine
+        .set_placement_inputs(&id, rows[0], &values(&[("ns", Some("kube-system"))]))
+        .unwrap();
+    assert_eq!(placement_status(&view, 0), &PlacementStatus::Runnable);
+}
+
+#[test]
+fn stale_typed_enum_needs_setup_and_refuses_to_run() {
+    let f = Fixture::new();
+    f.write(
+        "widgets/pick-team/widget.yaml",
+        r#"apiVersion: pharos.io/v1alpha1
+kind: Widget
+metadata: { name: pick-team, version: 0.1.0 }
+spec:
+  inputs:
+    squad: { type: enum, from: catalog/teams/, field: metadata.name, required: true }
+  source:
+    type: command
+    executable: echo
+    args: ["{{ inputs.squad }}"]
+  view: { type: raw }
+"#,
+    );
+    f.commit("pick-team");
+    let mut engine = f.synced_engine();
+    let (id, rows) = user_dashboard(&mut engine, "pick-team", 1);
+    let view = engine
+        .set_placement_inputs(&id, rows[0], &values(&[("squad", Some("payments-team"))]))
+        .unwrap();
+    assert_eq!(placement_status(&view, 0), &PlacementStatus::Runnable);
+    assert_eq!(echoed(&engine, &id, 0), json!({ "value": "payments-team" }));
+
+    f.delete("catalog/teams/payments-team.yaml");
+    f.resync(&mut engine, "drop team");
+    let view = engine
+        .dashboards()
+        .unwrap()
+        .into_iter()
+        .find(|d| d.id == id)
+        .unwrap();
+    assert_eq!(
+        placement_status(&view, 0),
+        &PlacementStatus::NeedsSetup {
+            inputs: vec![],
+            secrets: vec![],
+            placement_inputs: vec!["squad".into()],
+        }
+    );
+    let err = engine.run_placement(&id, &[0]).unwrap_err();
+    assert!(
+        matches!(&err, EngineError::NeedsSetup(w) if w == "pick-team"),
+        "{err:?}"
+    );
 }

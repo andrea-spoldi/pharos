@@ -329,7 +329,7 @@ impl Engine {
                 .spec
                 .widgets
                 .iter()
-                .map(|p| self.placement_view(&ctx, p, 0))
+                .map(|p| self.placement_view(&ctx, p, &BTreeMap::new(), 0))
                 .collect::<Result<_>>()?;
             views.push(DashboardView {
                 id: format!("p:{}", d.metadata.name),
@@ -383,9 +383,10 @@ impl Engine {
         depth: usize,
     ) -> Result<PlacementView> {
         if row.widget.is_some() {
-            let mut view = self.placement_view(ctx, &placement_of(row), 0)?;
+            let typed = typed_of(row);
+            let mut view = self.placement_view(ctx, &placement_of(row), &typed, 0)?;
             view.id = Some(row.id as u32);
-            view.typed_inputs = typed_of(row);
+            view.typed_inputs = typed;
             return Ok(view);
         }
         let too_deep = depth >= MAX_PLACEMENT_DEPTH;
@@ -874,7 +875,13 @@ impl Engine {
     /// One placement with its widget and status; a container's children are expanded
     /// recursively (the manifest lint refuses cycles; `MAX_PLACEMENT_DEPTH` bounds a
     /// pathologically deep acyclic chain so one widget cannot break the whole list).
-    fn placement_view(&self, ctx: &ViewCtx, p: &Placement, depth: usize) -> Result<PlacementView> {
+    fn placement_view(
+        &self,
+        ctx: &ViewCtx,
+        p: &Placement,
+        typed: &BTreeMap<String, String>,
+        depth: usize,
+    ) -> Result<PlacementView> {
         let stored = db::widget(&self.conn, ctx.source.id, &p.widget)?;
         let manifest = stored.as_ref().map(|(_, json)| {
             serde_json::from_str::<Widget>(json).expect("stored manifests are valid JSON")
@@ -907,14 +914,21 @@ impl Engine {
                 .spec
                 .widgets
                 .iter()
-                .map(|c| self.placement_view(ctx, c, depth + 1))
+                .map(|c| self.placement_view(ctx, c, &BTreeMap::new(), depth + 1))
                 .collect::<Result<Vec<_>>>()?,
             None => Vec::new(),
         };
         let status = if is_container || manifest.is_none() {
             dashboard::container_status(manifest.is_some(), &children)
         } else {
-            dashboard::placement_status(manifest.as_ref(), p, ctx.setup, ctx.pending)
+            dashboard::placement_status(
+                manifest.as_ref(),
+                p,
+                typed,
+                ctx.setup,
+                ctx.pending,
+                &|def| settings::choices(ctx.root, def),
+            )
         };
         let reads = match (&status, &stored, &manifest) {
             (PlacementStatus::Runnable, Some((file, _)), Some(w)) if !is_container => {
@@ -1111,11 +1125,14 @@ impl Engine {
         let settings = self.settings()?;
         // The same decision the dashboard showed: only runnable placements run.
         let pending = self.pending_capabilities(&source)?;
+        let root = fs::canonicalize(&source.local_path)?;
         match dashboard::placement_status(
             Some(&widget),
             &placement,
+            &typed,
             &settings.setup_state(),
             &pending,
+            &|def| settings::choices(&root, def),
         ) {
             PlacementStatus::Runnable => {}
             PlacementStatus::NeedsApproval { .. } => {

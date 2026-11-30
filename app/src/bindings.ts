@@ -251,8 +251,13 @@ export type PlacementStatus =
 { kind: "missing" } | 
 /**  Declares capabilities the user has not approved; `added` is all of them. */
 { kind: "needsApproval"; added: Capabilities } | 
-/**  `user.*` inputs and secrets the placement or its source refers to. */
-{ kind: "needsSetup"; inputs: string[]; secrets: string[] } | 
+/**
+ *  `user.*` inputs and secrets the placement or its source refers to, and the widget's own
+ *  inputs that still need a value.
+ */
+{ kind: "needsSetup"; inputs: string[]; secrets: string[]; 
+/**  The widget's own `spec.inputs` that have no value for this placement. */
+placement_inputs: string[] } | 
 /**  A part this version cannot run or render yet, e.g. `the kv view`. */
 { kind: "notAvailable"; feature: string } | 
 /**  No source; the view renders the manifest's own content. */

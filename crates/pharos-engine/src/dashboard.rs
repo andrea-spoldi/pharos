@@ -2,8 +2,8 @@
 
 use crate::settings::SetupState;
 use pharos_manifest::{
-    Capabilities, CapabilitySet, Metadata, Namespace, Placement, Source, ViewType, Widget,
-    template_refs,
+    Capabilities, CapabilitySet, InputDef, InputType, Metadata, Namespace, Placement, Source,
+    ViewType, Widget, template_refs,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -19,10 +19,13 @@ pub enum PlacementStatus {
     NeedsApproval {
         added: Capabilities,
     },
-    /// `user.*` inputs and secrets the placement or its source refers to.
+    /// `user.*` inputs and secrets the placement or its source refers to, and the widget's own
+    /// inputs that still need a value.
     NeedsSetup {
         inputs: Vec<String>,
         secrets: Vec<String>,
+        /// The widget's own `spec.inputs` that have no value for this placement.
+        placement_inputs: Vec<String>,
     },
     /// A part this version cannot run or render yet, e.g. `the kv view`.
     NotAvailable {
@@ -97,12 +100,15 @@ pub struct DashboardView {
 }
 
 /// Precedence: missing, needs approval, needs setup, not available, static, runnable.
-/// `needsSetup` lists only what `setup` doesn't provide yet.
+/// `needsSetup` lists only what `setup` doesn't provide yet. `typed` are the values the user
+/// typed for this placement; `choices` gives an enum input's current choices.
 pub(crate) fn placement_status(
     widget: Option<&Widget>,
     placement: &Placement,
+    typed: &BTreeMap<String, String>,
     setup: &SetupState,
     pending: &CapabilitySet,
+    choices: &dyn Fn(&InputDef) -> Vec<String>,
 ) -> PlacementStatus {
     let Some(widget) = widget else {
         return PlacementStatus::Missing;
@@ -119,10 +125,12 @@ pub(crate) fn placement_status(
     let (mut inputs, mut secrets) = setup_refs(widget, placement, &setup.optional);
     inputs.retain(|k| !setup.inputs.contains(k));
     secrets.retain(|k| !setup.secrets.contains(k));
-    if !inputs.is_empty() || !secrets.is_empty() {
+    let placement_inputs = missing_placement_inputs(widget, placement, typed, choices);
+    if !inputs.is_empty() || !secrets.is_empty() || !placement_inputs.is_empty() {
         return PlacementStatus::NeedsSetup {
             inputs: inputs.into_iter().collect(),
             secrets: secrets.into_iter().collect(),
+            placement_inputs,
         };
     }
     // Containers have no view; their status comes from `container_status`.
@@ -184,6 +192,52 @@ fn rank(status: &PlacementStatus) -> u8 {
         PlacementStatus::Static => 4,
         PlacementStatus::Runnable => 5,
     }
+}
+
+/// The widget's declared inputs with no usable value, sorted: no typed value (an enum one must
+/// still be among the choices), no copied value and no default. An input marked
+/// `required: false` that only command args use is left out: the arg is dropped (D-045).
+fn missing_placement_inputs(
+    widget: &Widget,
+    placement: &Placement,
+    typed: &BTreeMap<String, String>,
+    choices: &dyn Fn(&InputDef) -> Vec<String>,
+) -> Vec<String> {
+    let outside_args = || -> BTreeSet<String> {
+        let mut templates: Vec<&str> = placement.inputs.values().map(String::as_str).collect();
+        if let Some(Source::Http { url, headers, .. }) = &widget.spec.source {
+            templates.push(url);
+            templates.extend(headers.values().map(String::as_str));
+        }
+        templates
+            .into_iter()
+            .flat_map(|t| template_refs(t).unwrap_or_default())
+            .filter(|r| r.namespace == Namespace::Inputs)
+            .map(|r| r.key)
+            .collect()
+    };
+    let mut used_outside_args = None;
+    let mut missing = Vec::new();
+    for (key, def) in &widget.spec.inputs {
+        if let Some(value) = typed.get(key) {
+            if def.kind == InputType::Enum && !choices(def).contains(value) {
+                missing.push(key.clone());
+            }
+            continue;
+        }
+        if placement.inputs.contains_key(key) || def.default.is_some() {
+            continue;
+        }
+        if def.is_optional()
+            && !used_outside_args
+                .get_or_insert_with(outside_args)
+                .contains(key)
+        {
+            continue;
+        }
+        missing.push(key.clone());
+    }
+    missing
 }
 
 /// `user.*` keys and `secrets.*` names in the placement inputs and the templated source
@@ -264,6 +318,17 @@ mod tests {
         }
     }
 
+    fn status_of(
+        widget: Option<&Widget>,
+        placement: &Placement,
+        setup: &SetupState,
+        pending: &CapabilitySet,
+    ) -> PlacementStatus {
+        placement_status(widget, placement, &BTreeMap::new(), setup, pending, &|_| {
+            Vec::new()
+        })
+    }
+
     fn not_available(feature: &str) -> PlacementStatus {
         PlacementStatus::NotAvailable {
             feature: feature.into(),
@@ -275,7 +340,7 @@ mod tests {
     #[test]
     fn missing_widget_is_missing() {
         assert_eq!(
-            placement_status(
+            status_of(
                 None,
                 &placement(&[]),
                 &SetupState::default(),
@@ -299,7 +364,7 @@ mod tests {
                 ..Default::default()
             },
         );
-        let status = placement_status(Some(&w), &placement(&[]), &SetupState::default(), &pending);
+        let status = status_of(Some(&w), &placement(&[]), &SetupState::default(), &pending);
         assert!(
             matches!(&status, PlacementStatus::NeedsApproval { added } if added.hosts.contains("https://g.example")),
             "{status:?}"
@@ -318,7 +383,7 @@ mod tests {
             "  view: { type: raw }\n",
         ));
         assert_eq!(
-            placement_status(
+            status_of(
                 Some(&cmd),
                 &placement(&[]),
                 &optional,
@@ -331,7 +396,7 @@ mod tests {
             "  view: { type: raw }\n",
         ));
         assert!(matches!(
-            placement_status(
+            status_of(
                 Some(&http),
                 &placement(&[]),
                 &optional,
@@ -352,7 +417,7 @@ mod tests {
         ));
         let p = placement(&[("project", "acme%2F{{ user.team }}")]);
         assert_eq!(
-            placement_status(
+            status_of(
                 Some(&w),
                 &p,
                 &SetupState::default(),
@@ -361,6 +426,7 @@ mod tests {
             PlacementStatus::NeedsSetup {
                 inputs: vec!["team".into()],
                 secrets: vec!["GITLAB_TOKEN".into()],
+                placement_inputs: vec![],
             }
         );
     }
@@ -373,7 +439,7 @@ mod tests {
             ("b", "{{ user.team }}"),
         ]);
         assert_eq!(
-            placement_status(
+            status_of(
                 Some(&w),
                 &p,
                 &SetupState::default(),
@@ -382,6 +448,7 @@ mod tests {
             PlacementStatus::NeedsSetup {
                 inputs: vec!["team".into(), "zed".into()],
                 secrets: vec![],
+                placement_inputs: vec![],
             }
         );
     }
@@ -395,7 +462,7 @@ mod tests {
         );
         let p = placement(&[]);
         assert_eq!(
-            placement_status(
+            status_of(
                 Some(&cmd),
                 &p,
                 &SetupState::default(),
@@ -404,7 +471,7 @@ mod tests {
             PlacementStatus::Runnable
         );
         assert_eq!(
-            placement_status(
+            status_of(
                 Some(&http),
                 &p,
                 &SetupState::default(),
@@ -418,7 +485,7 @@ mod tests {
     fn markdown_with_source_is_runnable() {
         let kv = widget("  source: { type: file, path: data/ }\n  view: { type: kv }\n");
         assert_eq!(
-            placement_status(
+            status_of(
                 Some(&kv),
                 &placement(&[]),
                 &SetupState::default(),
@@ -428,7 +495,7 @@ mod tests {
         );
         let md = widget("  source: { type: file, path: data/ }\n  view: { type: markdown }\n");
         assert_eq!(
-            placement_status(
+            status_of(
                 Some(&md),
                 &placement(&[]),
                 &SetupState::default(),
@@ -442,7 +509,7 @@ mod tests {
     fn kv_without_source_is_not_available() {
         let kv = widget("  view: { type: kv }\n");
         assert_eq!(
-            placement_status(
+            status_of(
                 Some(&kv),
                 &placement(&[]),
                 &SetupState::default(),
@@ -458,7 +525,7 @@ mod tests {
         let table = widget("  view: { type: table }\n");
         let p = placement(&[]);
         assert_eq!(
-            placement_status(
+            status_of(
                 Some(&md),
                 &p,
                 &SetupState::default(),
@@ -467,7 +534,7 @@ mod tests {
             PlacementStatus::Static
         );
         assert_eq!(
-            placement_status(
+            status_of(
                 Some(&table),
                 &p,
                 &SetupState::default(),
@@ -476,7 +543,7 @@ mod tests {
             not_available("the table view")
         );
         assert_eq!(
-            placement_status(
+            status_of(
                 Some(&widget(FILE_TABLE)),
                 &p,
                 &SetupState::default(),
@@ -502,7 +569,7 @@ mod tests {
             ..SetupState::default()
         };
         assert_eq!(
-            placement_status(Some(&w), &p, &all, &CapabilitySet::default()),
+            status_of(Some(&w), &p, &all, &CapabilitySet::default()),
             PlacementStatus::Runnable
         );
         let team_only = SetupState {
@@ -510,10 +577,11 @@ mod tests {
             ..SetupState::default()
         };
         assert_eq!(
-            placement_status(Some(&w), &p, &team_only, &CapabilitySet::default()),
+            status_of(Some(&w), &p, &team_only, &CapabilitySet::default()),
             PlacementStatus::NeedsSetup {
                 inputs: vec![],
                 secrets: vec!["GITLAB_TOKEN".into()],
+                placement_inputs: vec![],
             }
         );
     }
@@ -542,6 +610,7 @@ mod tests {
         let setup = PlacementStatus::NeedsSetup {
             inputs: vec!["team".into()],
             secrets: vec![],
+            placement_inputs: vec![],
         };
         let n_a = not_available("a kv view without a data source");
         let status = |exists, kids: Vec<PlacementStatus>| {
@@ -573,5 +642,115 @@ mod tests {
             PlacementStatus::Missing
         );
         assert_eq!(status(true, vec![]), PlacementStatus::Static);
+    }
+
+    fn input_status(
+        inputs: &str,
+        source: &str,
+        copied: &[(&str, &str)],
+        typed: &[(&str, &str)],
+        choices: &[&str],
+    ) -> PlacementStatus {
+        let w = widget(&format!(
+            "  inputs:\n{inputs}{source}  view: {{ type: raw }}\n"
+        ));
+        let typed: BTreeMap<String, String> = typed
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect();
+        let choices: Vec<String> = choices.iter().map(|c| c.to_string()).collect();
+        placement_status(
+            Some(&w),
+            &placement(copied),
+            &typed,
+            &SetupState::default(),
+            &CapabilitySet::default(),
+            &|_| choices.clone(),
+        )
+    }
+
+    fn needs(keys: &[&str]) -> PlacementStatus {
+        PlacementStatus::NeedsSetup {
+            inputs: vec![],
+            secrets: vec![],
+            placement_inputs: keys.iter().map(|k| k.to_string()).collect(),
+        }
+    }
+
+    const CMD_ARG: &str =
+        "  source: { type: command, executable: echo, args: [\"{{ inputs.ns }}\"] }\n";
+    const HTTP_URL: &str = "  source: { type: http, url: \"https://h.dev/{{ inputs.ns }}\" }\n";
+
+    #[test]
+    fn missing_required_placement_input_needs_setup() {
+        let inputs =
+            "    zed: { type: string, required: true }\n    ns: { type: string, required: true }\n";
+        assert_eq!(
+            input_status(inputs, CMD_ARG, &[], &[], &[]),
+            needs(&["ns", "zed"])
+        );
+    }
+
+    #[test]
+    fn input_without_required_needs_setup() {
+        let inputs = "    ns: { type: string }\n";
+        assert_eq!(input_status(inputs, CMD_ARG, &[], &[], &[]), needs(&["ns"]));
+    }
+
+    #[test]
+    fn optional_input_in_url_needs_setup() {
+        let inputs = "    ns: { type: string, required: false }\n";
+        assert_eq!(
+            input_status(inputs, HTTP_URL, &[], &[], &[]),
+            needs(&["ns"])
+        );
+    }
+
+    #[test]
+    fn optional_input_only_in_args_does_not() {
+        let inputs = "    ns: { type: string, required: false }\n";
+        assert_eq!(
+            input_status(inputs, CMD_ARG, &[], &[], &[]),
+            PlacementStatus::Runnable
+        );
+    }
+
+    #[test]
+    fn typed_copied_or_default_satisfies() {
+        let inputs = "    ns: { type: string, required: true }\n";
+        assert_eq!(
+            input_status(inputs, CMD_ARG, &[], &[("ns", "x")], &[]),
+            PlacementStatus::Runnable
+        );
+        assert_eq!(
+            input_status(inputs, CMD_ARG, &[("ns", "{{ user.t }}")], &[], &[]),
+            needs_user("t")
+        );
+        let with_default = "    ns: { type: string, required: true, default: dflt }\n";
+        assert_eq!(
+            input_status(with_default, CMD_ARG, &[], &[], &[]),
+            PlacementStatus::Runnable
+        );
+    }
+
+    fn needs_user(key: &str) -> PlacementStatus {
+        PlacementStatus::NeedsSetup {
+            inputs: vec![key.into()],
+            secrets: vec![],
+            placement_inputs: vec![],
+        }
+    }
+
+    #[test]
+    fn typed_enum_must_be_a_current_choice() {
+        let inputs = "    ns: { type: enum, values: [a, b], required: true }\n";
+        assert_eq!(
+            input_status(inputs, CMD_ARG, &[], &[("ns", "a")], &["a", "b"]),
+            PlacementStatus::Runnable
+        );
+        assert_eq!(
+            input_status(inputs, CMD_ARG, &[], &[("ns", "gone")], &["a", "b"]),
+            needs(&["ns"])
+        );
     }
 }

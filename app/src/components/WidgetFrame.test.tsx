@@ -73,7 +73,7 @@ describe("WidgetFrame", () => {
   it("lists what setup is needed", () => {
     render(() => (
       <WidgetFrame onApproved={() => {}} slot={slot}
-        placement={placement({ status: { kind: "needsSetup", inputs: ["team"], secrets: ["GITLAB_TOKEN"] } })}
+        placement={placement({ status: { kind: "needsSetup", inputs: ["team"], secrets: ["GITLAB_TOKEN"], placement_inputs: [] } })}
         version={0}
       />
     ));
@@ -85,7 +85,7 @@ describe("WidgetFrame", () => {
   it("names inputs by the platform's label when it has one", () => {
     render(() => (
       <WidgetFrame onApproved={() => {}} slot={slot}
-        placement={placement({ status: { kind: "needsSetup", inputs: ["team", "region"], secrets: [] } })}
+        placement={placement({ status: { kind: "needsSetup", inputs: ["team", "region"], secrets: [], placement_inputs: [] } })}
         version={0}
         inputLabel={(key) => (key === "team" ? "Your team" : null)}
       />
@@ -221,7 +221,7 @@ describe("WidgetFrame", () => {
   it("needs setup links to the first missing field", async () => {
     render(() => (
       <WidgetFrame onApproved={() => {}} slot={slot}
-        placement={placement({ status: { kind: "needsSetup", inputs: ["team"], secrets: ["GITLAB_TOKEN"] } })}
+        placement={placement({ status: { kind: "needsSetup", inputs: ["team"], secrets: ["GITLAB_TOKEN"], placement_inputs: [] } })}
         version={0}
       />
     ));
@@ -231,7 +231,7 @@ describe("WidgetFrame", () => {
 
   it("links to the secret when no input is missing", async () => {
     render(() => (
-      <WidgetFrame onApproved={() => {}} slot={slot} placement={placement({ status: { kind: "needsSetup", inputs: [], secrets: ["GITLAB_TOKEN"] } })} version={0} />
+      <WidgetFrame onApproved={() => {}} slot={slot} placement={placement({ status: { kind: "needsSetup", inputs: [], secrets: ["GITLAB_TOKEN"], placement_inputs: [] } })} version={0} />
     ));
     fireEvent.click(screen.getByRole("button", { name: "Open Settings" }));
     await waitFor(() => expect(decodeURIComponent(history.get())).toBe("/settings?focus=secret:GITLAB_TOKEN"));
@@ -487,7 +487,7 @@ describe("WidgetFrame", () => {
     it("no_refresh_controls_for_needs_setup", () => {
       render(() => (
         <WidgetFrame onApproved={() => {}} slot={slot}
-          placement={placement({ status: { kind: "needsSetup", inputs: ["team"], secrets: [] } })}
+          placement={placement({ status: { kind: "needsSetup", inputs: ["team"], secrets: [], placement_inputs: [] } })}
           version={0}
         />
       ));

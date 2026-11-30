@@ -40,10 +40,12 @@ fn home_placements_have_status_and_reads() {
             PlacementStatus::NeedsSetup {
                 inputs: vec![],
                 secrets: vec!["GITLAB_TOKEN".into()],
+                placement_inputs: vec![],
             },
             PlacementStatus::NeedsSetup {
                 inputs: vec!["team".into()],
                 secrets: vec!["GITLAB_TOKEN".into()],
+                placement_inputs: vec![],
             },
         ]
     );
