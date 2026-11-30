@@ -286,6 +286,22 @@ a deliberate `rows` typo producing the clear error.
 
 ---
 
+### Implementation notes (approved S-018)
+
+- **Optional command args (D-045, user choice):** a command arg that uses an optional value that is unset or empty is
+  dropped whole.
+  - Optional means a platform input with `required: false`, or a widget input with `required: false` and no
+    default or placement value.
+  - So `aws-identity` takes `"--profile={{ user.aws_profile }}"` as one arg. `aws_profile` is an optional platform
+    input each developer sets in Settings.
+  - Such an input in a command arg never puts the widget into Needs setup. In URLs and headers it still does, and a
+    missing value there is still an error.
+- my-pull-requests is in the catalog but on no dashboard. Cluster places pods with `namespace: default`.
+- Refresh beyond the table: my-merge-requests and my-pull-requests 2m, aws-identity 5m, pods 30s.
+- The engine integration tests assert the example repo's shape, so they were updated with it.
+- `docs/widget-manifest.md` is a prototype-era doc and is left alone; authoring docs live in the README (5.6–5.10).
+- Demo: `docs/demos/11-data-shaping.md`.
+
 ## Decisions to log (proposals; adjust ids to what's free)
 
 - **D-041** Row selector: `source.rows`, same dot path syntax as columns,
