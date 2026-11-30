@@ -4,3 +4,5 @@ metadata:
   name: platform-team
 spec:
   slack: "#platform-team"
+  oncall: "@platform-oncall"
+  lead: Jonas Weber

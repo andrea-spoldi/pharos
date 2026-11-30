@@ -7,3 +7,4 @@ spec:
   tier: 1
   repo: gitlab.com/example/payment-service
   description: Handles card and SEPA payments
+  runbook: https://runbooks.acme.dev/payment-service

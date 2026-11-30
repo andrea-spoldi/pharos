@@ -1,0 +1,20 @@
+apiVersion: pharos.io/v1alpha1
+kind: Widget
+metadata:
+  name: my-pull-requests
+  title: My Pull Requests
+  version: 0.1.0
+  description: Your open GitHub pull requests, through the gh CLI.
+spec:
+  source:
+    type: command
+    executable: gh
+    args: [search, prs, --author=@me, --state=open, --json, "title,url,repository"]
+    timeout: 15s
+  refresh: 2m
+  view:
+    type: table
+    columns:
+      - { field: title, label: Title }
+      - { field: repository.nameWithOwner, label: Repository }
+      - { field: url, label: Link }

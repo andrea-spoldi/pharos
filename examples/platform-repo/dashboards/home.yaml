@@ -5,13 +5,16 @@ metadata:
   title: Home
 spec:
   widgets:
-    - { widget: service-catalog, x: 0, y: 0, w: 8, h: 4 }
+    - { widget: welcome, x: 0, y: 0, w: 4, h: 2 }
+    - { widget: announcements, x: 4, y: 0, w: 4, h: 4 }
     - { widget: k8s-context, x: 8, y: 0, w: 4, h: 2 }
-    - { widget: welcome, x: 8, y: 2, w: 4, h: 2 }
+    - { widget: aws-identity, x: 8, y: 2, w: 4, h: 2 }
+    - { widget: service-catalog, x: 0, y: 4, w: 12, h: 4 }
+    - { widget: my-merge-requests, x: 0, y: 8, w: 6, h: 4 }
     - widget: my-pipelines
-      x: 0
-      y: 4
-      w: 12
+      x: 6
+      y: 8
+      w: 6
       h: 4
       inputs:
         project: "acme%2F{{ user.team }}"

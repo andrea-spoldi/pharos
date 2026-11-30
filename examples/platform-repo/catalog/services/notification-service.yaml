@@ -7,3 +7,4 @@ spec:
   tier: 2
   repo: gitlab.com/example/notification-service
   description: Email and push notifications
+  runbook: https://runbooks.acme.dev/notification-service

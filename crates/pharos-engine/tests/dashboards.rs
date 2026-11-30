@@ -17,15 +17,30 @@ fn home_placements_have_status_and_reads() {
     let names: Vec<_> = home.placements.iter().map(|p| p.widget.as_str()).collect();
     assert_eq!(
         names,
-        ["service-catalog", "k8s-context", "welcome", "my-pipelines"]
+        [
+            "welcome",
+            "announcements",
+            "k8s-context",
+            "aws-identity",
+            "service-catalog",
+            "my-merge-requests",
+            "my-pipelines"
+        ]
     );
     let statuses: Vec<_> = home.placements.iter().map(|p| p.status.clone()).collect();
     assert_eq!(
         statuses,
         [
-            PlacementStatus::Runnable,
-            PlacementStatus::Runnable,
             PlacementStatus::Static,
+            PlacementStatus::Runnable,
+            PlacementStatus::Runnable,
+            // aws_profile is optional and only used in a command arg (D-045): no setup.
+            PlacementStatus::Runnable,
+            PlacementStatus::Runnable,
+            PlacementStatus::NeedsSetup {
+                inputs: vec![],
+                secrets: vec!["GITLAB_TOKEN".into()],
+            },
             PlacementStatus::NeedsSetup {
                 inputs: vec!["team".into()],
                 secrets: vec!["GITLAB_TOKEN".into()],
@@ -33,7 +48,18 @@ fn home_placements_have_status_and_reads() {
         ]
     );
     let reads: Vec<_> = home.placements.iter().map(|p| p.reads.as_deref()).collect();
-    assert_eq!(reads, [Some("catalog/services/*.yaml"), None, None, None]);
+    assert_eq!(
+        reads,
+        [
+            None,
+            Some("docs/announcements.md"),
+            None,
+            None,
+            Some("catalog/services/*.yaml"),
+            None,
+            None
+        ]
+    );
     assert!(home.placements.iter().all(|p| p.manifest.is_some()));
 }
 
@@ -60,7 +86,7 @@ fn home_comes_first_then_by_name() {
         .into_iter()
         .map(|d| d.metadata.name)
         .collect();
-    assert_eq!(names, ["home", "alpha", "zulu"]);
+    assert_eq!(names, ["home", "alpha", "cluster", "teams", "zulu"]);
 }
 
 #[test]
@@ -106,7 +132,7 @@ fn platform_composite_expands_children() {
     let home = std::fs::read_to_string(f.origin.join("dashboards/home.yaml")).unwrap();
     f.write(
         "dashboards/home.yaml",
-        &format!("{home}    - {{ widget: pair, x: 0, y: 8, w: 12, h: 2 }}\n"),
+        &format!("{home}    - {{ widget: pair, x: 0, y: 12, w: 12, h: 2 }}\n"),
     );
     let engine = {
         f.commit("composite");
@@ -230,7 +256,7 @@ fn stale_landing_falls_back() {
         .map(|d| d.id)
         .collect();
 
-    assert_eq!(ids, ["p:home", "u:1"]);
+    assert_eq!(ids, ["p:home", "p:cluster", "p:teams", "u:1"]);
 }
 
 #[test]
@@ -241,15 +267,27 @@ fn landing_moves_a_valid_dashboard_first_and_clears() {
     engine.create_dashboard("B").unwrap();
     let ids =
         |e: &Engine| -> Vec<String> { e.dashboards().unwrap().into_iter().map(|d| d.id).collect() };
-    assert_eq!(ids(&engine), ["p:home", "u:1", "u:2"]);
+    assert_eq!(
+        ids(&engine),
+        ["p:home", "p:cluster", "p:teams", "u:1", "u:2"]
+    );
 
     engine.set_landing(Some("u:2")).unwrap();
-    assert_eq!(ids(&engine), ["u:2", "p:home", "u:1"]);
+    assert_eq!(
+        ids(&engine),
+        ["u:2", "p:home", "p:cluster", "p:teams", "u:1"]
+    );
     engine.set_landing(Some("p:home")).unwrap();
-    assert_eq!(ids(&engine), ["p:home", "u:1", "u:2"]);
+    assert_eq!(
+        ids(&engine),
+        ["p:home", "p:cluster", "p:teams", "u:1", "u:2"]
+    );
     engine.set_landing(Some("u:2")).unwrap();
     engine.set_landing(None).unwrap();
-    assert_eq!(ids(&engine), ["p:home", "u:1", "u:2"]);
+    assert_eq!(
+        ids(&engine),
+        ["p:home", "p:cluster", "p:teams", "u:1", "u:2"]
+    );
     assert!(engine.set_landing(Some("garbage")).is_err());
 }
 
@@ -301,7 +339,7 @@ fn platform_dashboards_cannot_be_mutated_and_rename_works() {
     let mine = d.iter().find(|d| d.id == "u:1").unwrap();
     assert_eq!(mine.metadata.title.as_deref(), Some("Renamed"));
     let catalog = engine.catalog().unwrap();
-    assert_eq!(catalog.len(), 5);
+    assert_eq!(catalog.len(), 11);
     let containers: Vec<_> = catalog
         .iter()
         .filter(|w| w.container)
@@ -332,7 +370,7 @@ fn over_deep_container_chain_is_not_available_not_a_stack_overflow() {
     let home = std::fs::read_to_string(f.origin.join("dashboards/home.yaml")).unwrap();
     f.write(
         "dashboards/home.yaml",
-        &format!("{home}    - {{ widget: chain-0, x: 0, y: 8, w: 12, h: 2 }}\n"),
+        &format!("{home}    - {{ widget: chain-0, x: 0, y: 12, w: 12, h: 2 }}\n"),
     );
     f.commit("deep chain");
     let engine = f.synced_engine();

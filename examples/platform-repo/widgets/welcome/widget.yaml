@@ -3,10 +3,10 @@ kind: Widget
 metadata:
   name: welcome
   title: Welcome
-  version: 0.1.0
+  version: 0.2.0
 spec:
   view:
     type: markdown
     content: |
       # Welcome to ACME
-      Pharos is managed by the platform team. Ask in #platform for help.
+      Your platform team ships these dashboards from git. Questions go to **#platform-team**.

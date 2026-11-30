@@ -1,0 +1,21 @@
+apiVersion: pharos.io/v1alpha1
+kind: Widget
+metadata:
+  name: aws-identity
+  title: AWS Identity
+  version: 0.1.0
+  description: The AWS account and role your CLI is signed in as. Set an AWS profile in Settings to pick one.
+spec:
+  source:
+    type: command
+    executable: aws
+    # The profile arg is left out while Settings has no AWS profile (D-045).
+    args: [sts, get-caller-identity, --output, json, "--profile={{ user.aws_profile }}"]
+    timeout: 10s
+  refresh: 5m
+  view:
+    type: kv
+    columns:
+      - { field: Account }
+      - { field: Arn }
+      - { field: UserId, label: User ID }
