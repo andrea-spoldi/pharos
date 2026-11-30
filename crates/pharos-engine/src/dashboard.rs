@@ -6,7 +6,7 @@ use pharos_manifest::{
     template_refs,
 };
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// What a placement can show, decided here so the frontend never decides what runs.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -50,6 +50,12 @@ pub struct PlacementView {
     pub w: u32,
     pub h: u32,
     pub manifest: Option<Widget>,
+    /// Manifest-style values for the widget's inputs: the dashboard YAML's, or for a user
+    /// placement those Customize copied. May hold `{{ user.* }}` templates.
+    pub inputs: BTreeMap<String, String>,
+    /// Plain values the user typed for this placement; they win over `inputs`. Empty for
+    /// platform placements and the children a composite widget expands into.
+    pub typed_inputs: BTreeMap<String, String>,
     pub status: PlacementStatus,
     /// For runnable file widgets: what is read, relative to the repo root.
     pub reads: Option<String>,
@@ -523,6 +529,8 @@ mod tests {
             w: 1,
             h: 1,
             manifest: None,
+            inputs: BTreeMap::new(),
+            typed_inputs: BTreeMap::new(),
             status,
             reads: None,
             children: vec![],

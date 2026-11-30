@@ -12,6 +12,7 @@ const MIGRATION_LIST: &[M<'_>] = &[
     M::up(include_str!("migrations/003_dashboards.sql")),
     M::up(include_str!("migrations/004_user_groups.sql")),
     M::up(include_str!("migrations/005_seen_capabilities.sql")),
+    M::up(include_str!("migrations/006_typed_inputs.sql")),
 ];
 const MIGRATIONS: Migrations<'_> = Migrations::from_slice(MIGRATION_LIST);
 
@@ -314,8 +315,10 @@ pub struct PlacementRow {
     pub w: u32,
     pub h: u32,
     pub position: i64,
-    /// JSON object text.
+    /// JSON object text: manifest-style values (templates allowed), e.g. copied by Customize.
     pub inputs: String,
+    /// JSON object text: plain values the user typed (`set_placement_inputs`).
+    pub typed_inputs: String,
 }
 
 /// Appends after the existing dashboards.
@@ -417,6 +420,14 @@ pub fn set_placement_geometry(
     .map(drop)
 }
 
+pub fn set_typed_inputs(conn: &Connection, id: i64, json: &str) -> rusqlite::Result<()> {
+    conn.execute(
+        "UPDATE placements SET typed_inputs = ?2 WHERE id = ?1",
+        params![id, json],
+    )
+    .map(drop)
+}
+
 /// Child placements go with it (`ON DELETE CASCADE`).
 pub fn delete_placement(conn: &Connection, id: i64) -> rusqlite::Result<()> {
     conn.execute("DELETE FROM placements WHERE id = ?1", [id])
@@ -425,7 +436,7 @@ pub fn delete_placement(conn: &Connection, id: i64) -> rusqlite::Result<()> {
 
 pub fn placements_of(conn: &Connection, dashboard_id: i64) -> rusqlite::Result<Vec<PlacementRow>> {
     let mut stmt = conn.prepare(
-        "SELECT id, parent_id, widget, title, x, y, w, h, position, inputs
+        "SELECT id, parent_id, widget, title, x, y, w, h, position, inputs, typed_inputs
          FROM placements WHERE dashboard_id = ?1 ORDER BY position, id",
     )?;
     stmt.query_map([dashboard_id], |r| {
@@ -440,6 +451,7 @@ pub fn placements_of(conn: &Connection, dashboard_id: i64) -> rusqlite::Result<V
             h: r.get(7)?,
             position: r.get(8)?,
             inputs: r.get(9)?,
+            typed_inputs: r.get(10)?,
         })
     })?
     .collect()

@@ -43,6 +43,8 @@ function placement(
       spec: { source, refresh: null, inputs: {}, view, permissions: { hosts: [] } },
     },
     status: { kind: "runnable" },
+    inputs: {},
+    typed_inputs: {},
     reads: "catalog/services/*.yaml",
     id: null,
     children: [],

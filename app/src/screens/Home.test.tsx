@@ -97,6 +97,8 @@ const home: DashboardView = {
         },
       },
       status: { kind: "notAvailable", feature: "command sources" },
+      inputs: {},
+      typed_inputs: {},
       reads: null,
       id: null,
       children: [],
