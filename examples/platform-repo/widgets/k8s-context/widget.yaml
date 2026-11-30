@@ -3,13 +3,20 @@ kind: Widget
 metadata:
   name: k8s-context
   title: Kubernetes Context
-  version: 0.1.0
+  version: 0.2.0
+  description: The cluster, namespace and user kubectl talks to right now.
 spec:
   source:
     type: command
     executable: kubectl
-    args: [config, current-context]
+    args: [config, view, --minify, -o, json]
     timeout: 5s
+    rows: contexts
   refresh: 30s
   view:
-    type: raw
+    type: kv
+    columns:
+      - { field: name, label: Context }
+      - { field: context.cluster, label: Cluster }
+      - { field: context.namespace, label: Namespace }
+      - { field: context.user, label: User }

@@ -4,3 +4,5 @@ metadata:
   name: payments-team
 spec:
   slack: "#payments-team"
+  oncall: "@payments-oncall"
+  lead: Priya Raman

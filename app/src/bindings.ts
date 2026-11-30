@@ -168,7 +168,11 @@ export type HttpMethod = "GET" | "POST";
 
 export type InputDef = {
 	type: InputType,
-	required?: boolean,
+	/**
+	 *  Absent means "not required" for setup, but only an explicit `false` marks the input
+	 *  optional for D-045 (a command arg using it is dropped while it has no value).
+	 */
+	required?: boolean | null,
 	label?: string | null,
 	default?: string | null,
 	/**  Static choices for `type: enum`. */

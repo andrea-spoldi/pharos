@@ -1,0 +1,20 @@
+apiVersion: pharos.io/v1alpha1
+kind: Widget
+metadata:
+  name: my-merge-requests
+  title: My Merge Requests
+  version: 0.1.0
+spec:
+  source:
+    type: http
+    url: https://gitlab.com/api/v4/merge_requests?scope=assigned_to_me&state=opened
+    headers:
+      PRIVATE-TOKEN: "{{ secrets.GITLAB_TOKEN }}"
+  refresh: 2m
+  view:
+    type: table
+    columns:
+      - { field: title, label: Title }
+      - { field: references.full, label: Reference }
+      - { field: author.username, label: Author }
+      - { field: web_url, label: Link }

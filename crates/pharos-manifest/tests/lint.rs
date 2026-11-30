@@ -73,7 +73,7 @@ fn example_repo_is_clean() {
             report.summary.dashboards,
             report.summary.catalog_files
         ),
-        (5, 1, 4)
+        (11, 3, 4)
     );
     insta::assert_json_snapshot!(report.capabilities);
 }

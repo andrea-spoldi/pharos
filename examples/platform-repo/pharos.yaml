@@ -12,6 +12,10 @@ spec:
       field: metadata.name
       required: true
       label: Your team
+    aws_profile:
+      type: string
+      required: false
+      label: AWS profile
   secrets:
     - name: GITLAB_TOKEN
       description: Personal access token (read_api)

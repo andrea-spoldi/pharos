@@ -35,7 +35,7 @@ fn service_catalog_reads_catalog_files_with_their_source() {
     let f = Fixture::new();
     let engine = f.synced_engine();
 
-    let data = engine.run_placement("p:home", &[0]).unwrap();
+    let data = engine.run_placement("p:home", &[4]).unwrap();
 
     assert!(!data.truncated);
     let names: Vec<_> = data.rows.iter().map(|r| &r["metadata"]["name"]).collect();
@@ -62,7 +62,7 @@ fn runs_the_applied_snapshot_not_the_files_on_disk() {
     f.commit("widen glob");
     engine.plan_sync().unwrap();
 
-    let data = engine.run_placement("p:home", &[0]).unwrap();
+    let data = engine.run_placement("p:home", &[4]).unwrap();
 
     assert_eq!(data.rows.len(), 2);
 }
@@ -81,7 +81,7 @@ fn denies_files_symlinked_out_of_the_repo() {
     f.commit("symlink out");
     let engine = f.synced_engine();
 
-    let err = engine.run_placement("p:home", &[0]).unwrap_err();
+    let err = engine.run_placement("p:home", &[4]).unwrap_err();
 
     assert!(
         matches!(&err, EngineError::File(FileError::Denied { path, .. }) if path == "catalog/services/evil.yaml"),
@@ -103,12 +103,12 @@ fn runs_only_runnable_placements() {
         Err(EngineError::UnknownDashboard(_))
     ));
     assert!(matches!(
-        engine.run_placement("p:home", &[2]),
+        engine.run_placement("p:home", &[0]),
         Err(EngineError::NoDataSource(name)) if name == "welcome"
     ));
     // My Pipelines: no team and no token yet.
     assert!(matches!(
-        engine.run_placement("p:home", &[3]),
+        engine.run_placement("p:home", &[6]),
         Err(EngineError::NeedsSetup(name)) if name == "my-pipelines"
     ));
 }
@@ -301,24 +301,24 @@ fn first_sync_applied_without_approval_blocks_capable_widgets() {
             p.widget
         );
     }
-    let PlacementStatus::NeedsApproval { added } = &home.placements[0].status else {
+    let PlacementStatus::NeedsApproval { added } = &home.placements[4].status else {
         panic!("service-catalog should be blocked");
     };
     assert!(added.paths.contains("catalog/services"), "{added:?}");
-    assert!(home.placements[0].reads.is_none());
+    assert!(home.placements[4].reads.is_none());
     assert!(matches!(
-        engine.run_placement("p:home", &[0]),
+        engine.run_placement("p:home", &[4]),
         Err(EngineError::NeedsApproval(name)) if name == "service-catalog"
     ));
 
     engine.approve_widget("service-catalog").unwrap();
 
     let home = engine.dashboards().unwrap().remove(0);
-    assert_eq!(home.placements[0].status, PlacementStatus::Runnable);
-    assert_eq!(engine.run_placement("p:home", &[0]).unwrap().rows.len(), 2);
+    assert_eq!(home.placements[4].status, PlacementStatus::Runnable);
+    assert_eq!(engine.run_placement("p:home", &[4]).unwrap().rows.len(), 2);
     // Approving one widget leaves the others blocked.
     assert!(matches!(
-        home.placements[1].status,
+        home.placements[2].status,
         PlacementStatus::NeedsApproval { .. }
     ));
 }

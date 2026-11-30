@@ -1,0 +1,15 @@
+apiVersion: pharos.io/v1alpha1
+kind: Widget
+metadata:
+  name: announcements
+  title: Announcements
+  version: 0.1.0
+  description: News from the platform team, kept in docs/announcements.md.
+spec:
+  source:
+    type: file
+    path: ../../docs/
+    glob: announcements.md
+  refresh: 5m
+  view:
+    type: markdown

@@ -1,0 +1,15 @@
+apiVersion: pharos.io/v1alpha1
+kind: Dashboard
+metadata:
+  name: cluster
+  title: Cluster
+spec:
+  widgets:
+    - { widget: k8s-context, x: 0, y: 0, w: 4, h: 3 }
+    - widget: pods
+      x: 4
+      y: 0
+      w: 8
+      h: 6
+      inputs:
+        namespace: default

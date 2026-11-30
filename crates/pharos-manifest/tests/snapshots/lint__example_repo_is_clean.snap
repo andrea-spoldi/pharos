@@ -3,14 +3,34 @@ source: crates/pharos-manifest/tests/lint.rs
 expression: report.capabilities
 ---
 {
+  "announcements": {
+    "paths": [
+      "docs"
+    ]
+  },
+  "aws-identity": {
+    "executables": [
+      "aws"
+    ]
+  },
   "k8s-context": {
     "executables": [
       "kubectl"
     ]
   },
+  "my-merge-requests": {
+    "hosts": [
+      "https://gitlab.com"
+    ]
+  },
   "my-pipelines": {
     "hosts": [
       "https://gitlab.com"
+    ]
+  },
+  "my-pull-requests": {
+    "executables": [
+      "gh"
     ]
   },
   "on-call-overview": {
@@ -21,9 +41,19 @@ expression: report.capabilities
       "catalog/services"
     ]
   },
+  "pods": {
+    "executables": [
+      "kubectl"
+    ]
+  },
   "service-catalog": {
     "paths": [
       "catalog/services"
+    ]
+  },
+  "team-directory": {
+    "paths": [
+      "catalog/teams"
     ]
   }
 }

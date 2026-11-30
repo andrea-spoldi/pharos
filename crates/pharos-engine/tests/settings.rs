@@ -190,7 +190,7 @@ fn settings_lists_inputs_secrets_and_choices() {
     let platform = view.platform.unwrap();
     assert_eq!(platform.name, "acme-platform");
     assert_eq!(platform.title.as_deref(), Some("ACME Developer Portal"));
-    let team = &view.inputs[0];
+    let team = view.inputs.iter().find(|i| i.key == "team").unwrap();
     assert_eq!(team.key, "team");
     assert_eq!(team.kind, InputType::Enum);
     assert!(team.required);
@@ -250,7 +250,15 @@ fn a_default_counts_as_set() {
         }
     );
     assert_eq!(
-        engine.settings().unwrap().inputs[0].default.as_deref(),
+        engine
+            .settings()
+            .unwrap()
+            .inputs
+            .iter()
+            .find(|i| i.key == "team")
+            .unwrap()
+            .default
+            .as_deref(),
         Some("platform-team")
     );
 }
@@ -264,7 +272,8 @@ fn a_removed_choice_goes_stale() {
     f.delete("catalog/teams/payments-team.yaml");
     f.resync(&mut engine, "drop payments");
 
-    let team = &engine.settings().unwrap().inputs[0];
+    let settings = engine.settings().unwrap();
+    let team = settings.inputs.iter().find(|i| i.key == "team").unwrap();
     assert_eq!(team.value.as_deref(), Some("payments-team"));
     assert!(team.stale);
     assert_eq!(
@@ -304,7 +313,17 @@ fn enum_with_missing_catalog_has_no_choices() {
     }
     engine.apply_sync(true).unwrap();
 
-    assert!(engine.settings().unwrap().inputs[0].choices.is_empty());
+    assert!(
+        engine
+            .settings()
+            .unwrap()
+            .inputs
+            .iter()
+            .find(|i| i.key == "team")
+            .unwrap()
+            .choices
+            .is_empty()
+    );
     let err = engine.set_input("team", Some("platform-team")).unwrap_err();
     assert!(matches!(err, EngineError::InvalidValue { .. }), "{err:?}");
 }
@@ -318,12 +337,13 @@ fn undeclared_rows_are_listed_as_unused() {
     let platform = fs::read_to_string(f.origin.join("pharos.yaml")).unwrap();
     let without = &platform[..platform.find("  secrets:").unwrap()];
     f.write("pharos.yaml", without);
-    // my-pipelines still references the secret, so drop that widget from the repo too.
+    // my-merge-requests and my-pipelines still reference the secret, so drop them too.
     f.remove("widgets/my-pipelines");
+    f.remove("widgets/my-merge-requests");
     let home = fs::read_to_string(f.origin.join("dashboards/home.yaml")).unwrap();
     f.write(
         "dashboards/home.yaml",
-        &home[..home.find("    - widget: my-pipelines").unwrap()],
+        &home[..home.find("    - { widget: my-merge-requests").unwrap()],
     );
     f.resync(&mut engine, "no secrets");
 
@@ -364,7 +384,15 @@ fn disconnect_keeps_details_for_the_same_platform() {
     assert!(!clone.exists());
     reconnect(&f, &mut engine);
     let view = engine.settings().unwrap();
-    assert_eq!(view.inputs[0].value.as_deref(), Some("payments-team"));
+    assert_eq!(
+        view.inputs
+            .iter()
+            .find(|i| i.key == "team")
+            .unwrap()
+            .value
+            .as_deref(),
+        Some("payments-team")
+    );
     assert!(view.secrets[0].set);
     assert_eq!(store.get(ACCOUNT).as_deref(), Some("tok"));
 }
@@ -434,7 +462,16 @@ fn a_stale_value_counts_as_missing_even_with_a_default() {
     f.delete("catalog/teams/payments-team.yaml");
     f.resync(&mut engine, "drop payments");
 
-    assert!(engine.settings().unwrap().inputs[0].stale);
+    assert!(
+        engine
+            .settings()
+            .unwrap()
+            .inputs
+            .iter()
+            .find(|i| i.key == "team")
+            .unwrap()
+            .stale
+    );
     assert_eq!(
         pipelines_status(&engine),
         PlacementStatus::NeedsSetup {

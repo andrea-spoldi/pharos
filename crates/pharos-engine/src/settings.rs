@@ -46,6 +46,10 @@ pub struct InputView {
     #[serde(rename = "type")]
     pub kind: InputType,
     pub required: bool,
+    /// Declared `required: false` (D-045); engine-only, not sent to the app.
+    #[serde(skip)]
+    #[cfg_attr(feature = "specta", specta(skip))]
+    pub optional: bool,
     pub value: Option<String>,
     pub default: Option<String>,
     pub choices: Vec<String>,
@@ -74,6 +78,9 @@ pub struct StoredRef {
 pub struct SetupState {
     pub inputs: BTreeSet<String>,
     pub secrets: BTreeSet<String>,
+    /// `user.*` keys the platform declares optional: a command arg that uses one is dropped
+    /// while it has no value (D-045), so it never asks for setup there.
+    pub optional: BTreeSet<String>,
 }
 
 /// The applied platform's inputs and secrets, with stored values. `stored_inputs` and
@@ -121,7 +128,8 @@ pub(crate) fn view(
                 key: key.clone(),
                 label: def.label.clone(),
                 kind: def.kind,
-                required: def.required,
+                required: def.is_required(),
+                optional: def.is_optional(),
                 value,
                 default: def.default.clone(),
                 choices,
@@ -192,6 +200,13 @@ impl SettingsView {
                 .iter()
                 .filter(|s| s.set)
                 .map(|s| s.name.clone())
+                .collect(),
+            optional: self
+                .inputs
+                .iter()
+                // A stale value counts as missing, so it asks for setup rather than dropping.
+                .filter(|i| i.optional && !i.stale)
+                .map(|i| i.key.clone())
                 .collect(),
         }
     }

@@ -31,22 +31,38 @@ fn first_sync_needs_consent_then_stores_snapshot() {
     assert_eq!(
         plan.widgets.added,
         [
+            "announcements",
+            "aws-identity",
             "k8s-context",
+            "my-merge-requests",
             "my-pipelines",
+            "my-pull-requests",
             "on-call-overview",
+            "pods",
             "service-catalog",
+            "team-directory",
             "welcome"
         ]
     );
-    assert_eq!(plan.dashboards.added, ["home"]);
+    assert_eq!(plan.dashboards.added, ["cluster", "home", "teams"]);
     assert!(plan.platform_changed);
     assert!(plan.needs_consent);
     assert_eq!(plan.errors(), 0);
-    assert_eq!(plan.capabilities.widgets.len(), 4);
+    assert_eq!(plan.capabilities.widgets.len(), 10);
     // The container `on-call-overview` is never diffed.
     assert_eq!(
         plan.capability_changes.keys().collect::<Vec<_>>(),
-        ["k8s-context", "my-pipelines", "service-catalog"]
+        [
+            "announcements",
+            "aws-identity",
+            "k8s-context",
+            "my-merge-requests",
+            "my-pipelines",
+            "my-pull-requests",
+            "pods",
+            "service-catalog",
+            "team-directory"
+        ]
     );
 
     engine.apply_sync(true).unwrap();
@@ -67,17 +83,26 @@ fn first_sync_needs_consent_then_stores_snapshot() {
     assert_eq!(
         names,
         [
+            "announcements",
+            "aws-identity",
             "k8s-context",
+            "my-merge-requests",
             "my-pipelines",
+            "my-pull-requests",
             "on-call-overview",
+            "pods",
             "service-catalog",
+            "team-directory",
             "welcome"
         ]
     );
-    assert_eq!(
-        engine.dashboard_templates().unwrap()[0].metadata.name,
-        "home"
-    );
+    let templates: Vec<_> = engine
+        .dashboard_templates()
+        .unwrap()
+        .into_iter()
+        .map(|d| d.metadata.name)
+        .collect();
+    assert_eq!(templates, ["cluster", "home", "teams"]);
 
     // Nothing changed upstream: the next plan is a no-op.
     assert!(engine.plan_sync().unwrap().is_up_to_date());
@@ -153,7 +178,7 @@ fn rows_change_needs_no_consent() {
     let k8s = fs::read_to_string(f.origin.join("widgets/k8s-context/widget.yaml")).unwrap();
     f.write(
         "widgets/k8s-context/widget.yaml",
-        &k8s.replace("timeout: 5s", "timeout: 5s\n    rows: items"),
+        &k8s.replace("rows: contexts", "rows: contexts.0"),
     );
     f.commit("select rows");
 
@@ -184,7 +209,7 @@ fn hosts_of(engine: &Engine, widget: &str) -> BTreeSet<String> {
 fn declined_change_is_not_asked_again() {
     let f = Fixture::new();
     let mut engine = f.synced_engine();
-    // service-catalog is placed first on the platform home dashboard.
+    // service-catalog is the fifth placement on the platform home dashboard.
     let widget = "widgets/service-catalog/widget.yaml";
     let body = fs::read_to_string(f.origin.join(widget)).unwrap();
     f.write(
@@ -212,17 +237,17 @@ fn declined_change_is_not_asked_again() {
     // Not asked again, but still blocked: declined is not approved.
     engine.apply_sync(false).unwrap();
     let home = engine.dashboards().unwrap().remove(0);
-    assert_eq!(home.placements[0].widget, "service-catalog");
+    assert_eq!(home.placements[4].widget, "service-catalog");
     assert!(
         matches!(
-            home.placements[0].status,
+            home.placements[4].status,
             PlacementStatus::NeedsApproval { .. }
         ),
         "{:?}",
-        home.placements[0].status
+        home.placements[4].status
     );
     assert!(matches!(
-        engine.run_placement("p:home", &[0]),
+        engine.run_placement("p:home", &[4]),
         Err(EngineError::NeedsApproval(name)) if name == "service-catalog"
     ));
 }
@@ -377,7 +402,7 @@ fn lint_errors_block_apply_and_discard_restores_the_clone() {
     let source = engine.source().unwrap().unwrap();
     assert_eq!(git(&source.local_path, &["rev-parse", "HEAD"]), good);
     assert!(!source.local_path.join("widgets/escape").exists());
-    assert_eq!(engine.widgets().unwrap().len(), 5);
+    assert_eq!(engine.widgets().unwrap().len(), 11);
     assert!(matches!(
         engine.apply_sync(true),
         Err(EngineError::NoPendingSync)
@@ -433,6 +458,6 @@ fn state_survives_reopen() {
 
     let engine = Engine::open(&f.data).unwrap();
     assert_eq!(engine.source().unwrap(), source);
-    assert_eq!(engine.widgets().unwrap().len(), 5);
+    assert_eq!(engine.widgets().unwrap().len(), 11);
     assert!(engine.pending_sync().is_none());
 }

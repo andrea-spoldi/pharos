@@ -1,0 +1,19 @@
+apiVersion: pharos.io/v1alpha1
+kind: Widget
+metadata:
+  name: team-directory
+  title: Team Directory
+  version: 0.1.0
+  description: Who owns what, and how to reach them.
+spec:
+  source:
+    type: file
+    path: ../../catalog/teams/
+    glob: "*.yaml"
+  view:
+    type: table
+    columns:
+      - { field: metadata.name, label: Team }
+      - { field: spec.slack, label: Slack }
+      - { field: spec.oncall, label: On-call }
+      - { field: spec.lead, label: Lead }

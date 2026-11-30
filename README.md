@@ -145,13 +145,20 @@ The demo plays both roles: the **platform team** writing and linting the repo, a
 `examples/platform-repo` is what a platform team would maintain:
 
 ```
-pharos.yaml                         kind: Platform (inputs, secrets, discovery dirs)
-widgets/welcome/widget.yaml          static markdown, no data source
-widgets/k8s-context/widget.yaml      runs `kubectl`
-widgets/my-pipelines/widget.yaml     calls the GitLab API
-widgets/service-catalog/widget.yaml  reads catalog/services/*.yaml
-dashboards/home.yaml                 kind: Dashboard (12-column grid)
-catalog/services, catalog/teams      catalog data as YAML
+pharos.yaml                  kind: Platform (inputs incl. an optional AWS profile, secrets)
+widgets/welcome              static markdown, no data source
+widgets/announcements        renders docs/announcements.md (markdown from a file)
+widgets/service-catalog      reads catalog/services/*.yaml into a table
+widgets/team-directory       reads catalog/teams/*.yaml into a table
+widgets/k8s-context          runs `kubectl config view` → kv card (rows: contexts)
+widgets/aws-identity         runs `aws sts get-caller-identity` → kv card
+widgets/pods                 runs `kubectl get pods` → table (rows: items)
+widgets/my-pull-requests     runs `gh search prs` → table
+widgets/my-merge-requests    calls the GitLab API → table
+widgets/my-pipelines         calls the GitLab API → table, refreshes every minute
+widgets/on-call-overview     a composite: service-catalog next to k8s-context
+dashboards/                  home, cluster, teams (12-column grid)
+catalog/services, catalog/teams, docs/announcements.md   data as files
 ```
 
 1. Lint it:
@@ -160,11 +167,12 @@ catalog/services, catalog/teams      catalog data as YAML
    cargo run -q -p pharos-cli -- lint examples/platform-repo
    ```
 
-   → `4 widgets, 1 dashboard, 4 catalog files: 0 errors, 0 warnings`, followed by the
-   **capability summary**, which is what developers will be asked to approve:
-   `k8s-context` runs `kubectl`, `my-pipelines` calls `https://gitlab.com`,
-   `service-catalog` reads `catalog/services`. Nobody declares these by hand; they are
-   derived from each widget's `spec.source`.
+   → `11 widgets, 3 dashboards, 4 catalog files: 0 errors, 0 warnings`, followed by the
+   **capability summary**, which is what developers will be asked to approve: for
+   example `k8s-context` and `pods` run `kubectl`, `aws-identity` runs `aws`,
+   `my-pipelines` calls `https://gitlab.com`, and `service-catalog` reads
+   `catalog/services`. Nobody declares these by hand; they are derived from each widget's
+   `spec.source`.
 
 2. Break it in a copy:
 
@@ -214,16 +222,17 @@ npm run dev
 ### 5.4 First sync: review and consent
 
 6. **Review the platform repo** shows:
-   - `Widgets: added k8s-context, my-pipelines, service-catalog, welcome`
-   - `Dashboards: added home`, and `Platform settings changed`
-   - **What these widgets can do on your machine**: k8s-context *Run* `kubectl`,
-     my-pipelines *Call* `https://gitlab.com`, service-catalog *Read* `catalog/services`
+   - `Widgets: added` the eleven starter widgets, from announcements to welcome
+   - `Dashboards: added cluster, home, teams`, and `Platform settings changed`
+   - **What these widgets can do on your machine**, per widget: for example k8s-context
+     *Run* `kubectl`, aws-identity *Run* `aws`, my-pipelines *Call* `https://gitlab.com`,
+     service-catalog *Read* `catalog/services`
 7. **Discard** → *Nothing from the platform repo is applied yet.* → **Review the repo**
    brings the same review back. Quitting and relaunching also skips onboarding and
    comes back to this review, because nothing has been applied yet.
-8. **Approve and apply** → the header shows `/tmp/platform · main · <short sha>` and
-   **Widgets** lists four cards, e.g. *Kubernetes Context* · `k8s-context` · raw view ·
-   command · kubectl.
+8. **Approve and apply** → the sidebar lists *Home*, *Cluster* and *Teams* under Platform,
+   and Home opens. Widgets that need a token or your team show **Needs setup** with a
+   link to Settings; the others run.
 
 ### 5.5 Later syncs: Sync now and the changelog
 
@@ -287,6 +296,95 @@ List items are addressed by index (`contexts.0.items`). `rows` is applied before
 `gh --jq` remain a fine alternative when the tool can shape its own output. There are
 no filters or expressions in `rows`; filtering arrives in slice 14. `rows` does not
 change what a widget may do, so it never needs fresh consent.
+
+### 5.7 Identity cards with `kv`
+
+A `kv` view shows **one** row as label/value pairs, which suits "who am I" answers:
+
+```yaml
+spec:
+  source:
+    type: command
+    executable: kubectl
+    args: [config, view, --minify, -o, json]
+    rows: contexts
+  view:
+    type: kv
+    columns:
+      - { field: name, label: Context }
+      - { field: context.cluster, label: Cluster }
+      - { field: context.namespace, label: Namespace }
+```
+
+Without `columns`, every top-level field is listed in key order, nested values as compact
+JSON. If the source returns more than one row, the first is shown with a "+ N more rows"
+note: use a table for lists.
+
+### 5.8 Refreshing on a schedule
+
+`refresh` re-runs a widget on its own while its dashboard is on screen:
+
+```yaml
+spec:
+  refresh: 1m        # <n>s, <n>m or <n>h; at least 15s
+```
+
+- Lint refuses anything shorter than **15s** (`refresh-too-short`).
+- Widgets run one at a time, with a little jitter so equal intervals don't line up.
+- Refreshing pauses while the window is hidden, after a minute without focus, in edit
+  mode and during a sync review. When it resumes, an overdue widget runs once.
+- After a failed run the interval doubles, up to 10 minutes (or the widget's own interval,
+  if longer), and resets on success.
+- Every widget with a data source shows "updated … ago" and a **Refresh** button; **Sync now** re-runs all of
+  them and resets their timers. Without `refresh`, a widget runs only on those occasions.
+
+### 5.9 Markdown from a file or a command
+
+A `markdown` view with a source renders text instead of a table. `.md` and `.txt` files are
+read as text, a command's non-JSON output is text already, and an http source may return
+`text/markdown` or `text/plain`:
+
+```yaml
+spec:
+  source:
+    type: file
+    path: ../../docs/
+    glob: announcements.md
+  refresh: 5m
+  view:
+    type: markdown
+```
+
+The first row's `value` is rendered (or the field named by a single `columns` entry), up to
+256 KB. `content` is for static widgets only: a widget with both `content` and a source
+fails lint.
+
+### 5.10 Optional command arguments
+
+A command argument that uses an **optional** input which has no value is left out, so an
+optional flag disappears instead of being passed empty. Optional means the input says
+`required: false` explicitly: an input that leaves `required` out still asks for setup before
+a command uses it. The whole argument is dropped, so write the flag and its value as one
+argument:
+
+```yaml
+# pharos.yaml
+spec:
+  inputs:
+    aws_profile: { type: string, required: false, label: AWS profile }
+
+# widgets/aws-identity/widget.yaml
+spec:
+  source:
+    type: command
+    executable: aws
+    args: [sts, get-caller-identity, --output, json, "--profile={{ user.aws_profile }}"]
+```
+
+With no AWS profile in Settings the CLI runs as `aws sts get-caller-identity --output json`.
+This applies to command arguments only: in an http URL or header, a missing value is still
+an error, and a **required** input always asks for setup first. So does an optional enum
+value that went stale because its choice disappeared.
 
 ## 6. How trust works
 
