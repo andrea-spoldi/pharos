@@ -9,7 +9,7 @@ spec:
     project:
       type: string
       required: true
-      label: GitLab project path (URL-encoded)
+      label: GitLab project path, e.g. acme/backend
   source:
     type: http
     url: https://gitlab.com/api/v4/projects/{{ inputs.project }}/pipelines?per_page=10

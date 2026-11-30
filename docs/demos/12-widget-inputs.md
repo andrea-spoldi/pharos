@@ -24,13 +24,13 @@ Connect `/tmp/platform` (branch `main`).
 
 1. Review the widgets and **Approve and apply**.
 2. An **About you** panel appears before the dashboards. It lists the platform's inputs (required
-   first) and secrets. Set **Team** to `payments` and **Continue**. Pressing **Continue** with
+   first) and secrets. Set **Team** to `payments-team` and **Continue**. Pressing **Continue** with
    fields empty also works: those widgets then show **Needs setup**.
 3. Trigger **Sync now** later: About you does not show again. Disconnect and reconnect: it does.
 
 ## Inferred values on a platform dashboard
 
-4. Open **Cluster**. **Pods** lists the pods of the `payments` namespace (your team), not `default`.
+4. Open **Cluster**. **Pods** lists the pods of the `payments-team` namespace (your team), not `default`.
    The dashboard is read-only: no Inputs link and no form on the card.
 
 ## Your own dashboard: in-card setup

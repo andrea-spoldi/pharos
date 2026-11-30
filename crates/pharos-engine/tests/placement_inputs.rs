@@ -92,6 +92,18 @@ spec:
             ),
         );
     }
+    if origin.is_some() {
+        f.write(
+            "dashboards/remote.yaml",
+            r#"apiVersion: pharos.io/v1alpha1
+kind: Dashboard
+metadata: { name: remote }
+spec:
+  widgets:
+    - { widget: local-api, x: 0, y: 0, w: 6, h: 2, inputs: { project: "{{ user.aws_profile }}" } }
+"#,
+        );
+    }
     f.write(
         "dashboards/local.yaml",
         r#"apiVersion: pharos.io/v1alpha1
@@ -200,6 +212,60 @@ fn typed_value_is_encoded_whole_in_urls() {
         requests[0].starts_with("GET /api/acme%2Fbackend/pipelines "),
         "{}",
         requests[0]
+    );
+}
+
+#[test]
+fn dot_segment_typed_value_refused() {
+    let mut engine = engine(None);
+    let (id, rows) = user_dashboard(&mut engine, "echo-ns", 1);
+    for value in [".", "..", "  .. "] {
+        let err = engine
+            .set_placement_inputs(&id, rows[0], &values(&[("ns", Some(value))]))
+            .unwrap_err();
+        assert_eq!(invalid_key(&err), Some("ns"), "{value:?}: {err:?}");
+    }
+    let view = engine
+        .dashboards()
+        .unwrap()
+        .into_iter()
+        .find(|d| d.id == id)
+        .unwrap();
+    assert!(typed(&view, 0).is_empty());
+}
+
+#[test]
+fn dot_segment_user_value_fails_before_sending() {
+    let server = serve(vec![json_ok(r#"[{"id": 1}]"#)]);
+    let mut engine = engine(Some(&server.origin));
+    engine.set_input("aws_profile", Some("..")).unwrap();
+
+    let err = engine.run_placement("p:remote", &[0]).unwrap_err();
+    assert_eq!(invalid_key(&err), Some("user.aws_profile"), "{err:?}");
+    assert!(server.requests.lock().unwrap().is_empty());
+}
+
+#[test]
+fn dots_and_delimiters_inside_a_value_stay_one_segment() {
+    let server = serve(vec![json_ok("[]"), json_ok("[]")]);
+    let mut engine = engine(Some(&server.origin));
+    let (id, rows) = user_dashboard(&mut engine, "local-api", 1);
+    for value in ["../x", "a?b#c"] {
+        engine
+            .set_placement_inputs(&id, rows[0], &values(&[("project", Some(value))]))
+            .unwrap();
+        engine.run_placement(&id, &[0]).unwrap();
+    }
+    let requests = server.requests.lock().unwrap();
+    assert!(
+        requests[0].starts_with("GET /api/..%2Fx/pipelines "),
+        "{}",
+        requests[0]
+    );
+    assert!(
+        requests[1].starts_with("GET /api/a%3Fb%23c/pipelines "),
+        "{}",
+        requests[1]
     );
 }
 

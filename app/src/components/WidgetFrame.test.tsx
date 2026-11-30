@@ -529,6 +529,20 @@ describe("WidgetFrame", () => {
       expect(screen.getByRole("button", { name: "Open Settings" })).toBeTruthy();
     });
 
+    it("saving_inputs_on_a_runnable_card_reruns_it", async () => {
+      vi.mocked(commands.setPlacementInputs).mockReset().mockResolvedValue(ok({} as never));
+      const onApproved = vi.fn();
+      render(() => <WidgetFrame onApproved={onApproved} slot={own} edit={edit} placement={withInputs({ id: 3 })} version={0} />);
+      await screen.findByText("payment-service");
+      expect(commands.runPlacement).toHaveBeenCalledTimes(1);
+      fireEvent.click(screen.getByRole("button", { name: "Inputs for Service Catalog" }));
+      fireEvent.input(screen.getByLabelText(/Namespace/), { target: { value: "payments-team" } });
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() => expect(onApproved).toHaveBeenCalled());
+      await waitFor(() => expect(commands.runPlacement).toHaveBeenCalledTimes(2));
+      expect(vi.mocked(commands.runPlacement).mock.calls[1]).toEqual(["u:1", [0]]);
+    });
+
     it("inputs_link_only_in_edit_mode_on_declared_leaves", async () => {
       const view = (over: Partial<PlacementView>, e?: typeof edit) =>
         render(() => <WidgetFrame onApproved={() => {}} slot={own} edit={e} placement={withInputs(over)} version={0} />);

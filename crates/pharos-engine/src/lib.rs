@@ -737,6 +737,9 @@ impl Engine {
             if value.len() > MAX_INPUT_BYTES {
                 return Err(invalid("too long"));
             }
+            if is_dot_segment(value) {
+                return Err(invalid("\".\" and \"..\" are not allowed"));
+            }
             if def.kind == pharos_manifest::InputType::Enum
                 && !settings::choices(&root, def).iter().any(|c| c == value)
             {
@@ -1404,21 +1407,32 @@ impl Values<'_> {
     /// With `encode`, each value that comes from the user (an input or a secret) is
     /// percent-encoded for a URL; text written in the manifests is kept as is, so a
     /// placement input like `acme%2F{{ user.team }}` stays a single path segment. A typed
-    /// placement value is user data: never a template, and encoded whole.
+    /// placement value is user data: never a template, and encoded whole. A user value that
+    /// is exactly `.` or `..` is refused in a URL: encoding can't stop URL parsing from
+    /// treating it as a dot segment that changes the path.
     fn get(&self, r: &TemplateRef, encode: bool) -> Result<String> {
         let escape = |v: &String| {
-            if encode {
-                http::encode_component(v)
+            if !encode {
+                Ok(v.clone())
+            } else if is_dot_segment(v) {
+                Err(EngineError::InvalidValue {
+                    key: ref_name(r),
+                    reason: "\".\" and \"..\" can't be used in a URL".into(),
+                })
             } else {
-                v.clone()
+                Ok(http::encode_component(v))
             }
         };
         let missing = || EngineError::MissingValue(ref_name(r));
         match r.namespace {
-            Namespace::User => self.user.get(&r.key).map(escape).ok_or_else(missing),
-            Namespace::Secrets => self.secrets.get(&r.key).map(escape).ok_or_else(missing),
+            Namespace::User => self.user.get(&r.key).ok_or_else(missing).and_then(escape),
+            Namespace::Secrets => self
+                .secrets
+                .get(&r.key)
+                .ok_or_else(missing)
+                .and_then(escape),
             // A placement's inputs may only refer to `user.*` (lint); their defaults are text.
-            Namespace::Inputs if self.typed.contains_key(&r.key) => Ok(escape(&self.typed[&r.key])),
+            Namespace::Inputs if self.typed.contains_key(&r.key) => escape(&self.typed[&r.key]),
             Namespace::Inputs => match self.placement.inputs.get(&r.key) {
                 Some(template) => render_template(template, |inner| match inner.namespace {
                     Namespace::User => self.get(inner, encode),
@@ -1462,6 +1476,11 @@ impl Values<'_> {
         })?;
         Ok((!dropped).then_some(out))
     }
+}
+
+/// `.` or `..`: a URL path segment that URL parsing resolves away, encoded or not.
+fn is_dot_segment(value: &str) -> bool {
+    value == "." || value == ".."
 }
 
 fn ref_name(r: &TemplateRef) -> String {

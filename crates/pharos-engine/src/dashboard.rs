@@ -225,7 +225,12 @@ fn missing_placement_inputs(
             }
             continue;
         }
-        if placement.inputs.contains_key(key) || def.default.is_some() {
+        // An empty copied value counts as no value.
+        let copied = placement
+            .inputs
+            .get(key)
+            .is_some_and(|v| !v.trim().is_empty());
+        if copied || def.default.is_some() {
             continue;
         }
         if def.is_optional()
@@ -731,6 +736,18 @@ mod tests {
             input_status(with_default, CMD_ARG, &[], &[], &[]),
             PlacementStatus::Runnable
         );
+    }
+
+    #[test]
+    fn empty_copied_value_is_missing() {
+        let inputs = "    ns: { type: string, required: true }\n";
+        for copied in ["", "   "] {
+            assert_eq!(
+                input_status(inputs, CMD_ARG, &[("ns", copied)], &[], &[]),
+                needs(&["ns"]),
+                "{copied:?}"
+            );
+        }
     }
 
     fn needs_user(key: &str) -> PlacementStatus {

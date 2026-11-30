@@ -166,7 +166,11 @@ export function WidgetFrame(props: {
       typed={p().typed_inputs}
       copied={p().inputs}
       missing={missing}
-      onSaved={props.onApproved}
+      onSaved={() => {
+        props.onApproved();
+        // A card that already runs keeps its slot and version: re-run it for the new values.
+        refresh()?.refresh();
+      }}
     />
   );
   const setupFormShown = () => {
