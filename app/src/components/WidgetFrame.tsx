@@ -1,6 +1,7 @@
 import { useNavigate } from "@solidjs/router";
 import { createComputed, createMemo, createResource, createSignal, Index, type JSX, Match, onCleanup, Show, Switch, untrack, useContext } from "solid-js";
 import { Dynamic } from "solid-js/web";
+import { PlacementInputs } from "./PlacementInputs";
 import { commands, type Capabilities, type Manifest, type PlacementView, type WidgetSpec } from "../bindings";
 import { type Box, type DragController, type DragMode } from "./grid-layout";
 import { toIpcError, unwrap, type IpcError } from "../ipc";
@@ -148,6 +149,34 @@ export function WidgetFrame(props: {
     return last == null ? undefined : updatedAgo(last, scheduler?.now() ?? Date.now());
   };
   const navigate = useNavigate();
+  const [inputsOpen, setInputsOpen] = createSignal(false);
+  /** Edit mode on one's own leaf whose widget declares inputs: the Inputs link and its form. */
+  const inputsEditable = () => {
+    const id = p().id;
+    const declared = Object.keys(p().manifest?.spec.inputs ?? {}).length > 0;
+    return props.edit?.editable && id !== null && !p().container && declared ? id : undefined;
+  };
+  /** The user's own placement, even outside edit mode (platform dashboards are "p:"). */
+  const ownPlacementId = () => (props.slot.dashboardId.startsWith("u:") ? p().id : null);
+  const placementForm = (id: number, missing: string[]) => (
+    <PlacementInputs
+      dashboardId={props.slot.dashboardId}
+      placementId={id}
+      defs={p().manifest?.spec.inputs ?? {}}
+      typed={p().typed_inputs}
+      copied={p().inputs}
+      missing={missing}
+      onSaved={() => {
+        props.onApproved();
+        // A card that already runs keeps its slot and version: re-run it for the new values.
+        refresh()?.refresh();
+      }}
+    />
+  );
+  const setupFormShown = () => {
+    const s = status();
+    return s.kind === "needsSetup" && (s as { placement_inputs: string[] }).placement_inputs.length > 0 && ownPlacementId() !== null;
+  };
   /** Settings, focused on the first missing input, else the first missing secret. */
   const openSettings = (s: { inputs: string[]; secrets: string[] }) => {
     const focus = s.inputs.length ? `input:${s.inputs[0]}` : `secret:${s.secrets[0]}`;
@@ -196,6 +225,17 @@ export function WidgetFrame(props: {
               </button>
             )}
           </Show>
+          <Show when={inputsEditable() !== undefined}>
+            <button
+              type="button"
+              class="link"
+              aria-label={`Inputs for ${heading()}`}
+              aria-expanded={inputsOpen()}
+              onClick={() => setInputsOpen(!inputsOpen())}
+            >
+              Inputs
+            </button>
+          </Show>
           <Show when={remove()}>
             {(rm) => (
               <button type="button" class="link" aria-label={`Remove ${heading()}`} onClick={() => rm()()}>
@@ -206,6 +246,9 @@ export function WidgetFrame(props: {
         </span>
       </header>
       <div class="widget-body">
+        <Show when={inputsOpen() && !setupFormShown() ? inputsEditable() : undefined}>
+          {(id) => <div class="state">{placementForm(id(), [])}</div>}
+        </Show>
         <Switch>
           <Match when={p().container}>
             {/* A container, even an empty one: its parts, each run by this placement's path plus its index. */}
@@ -244,9 +287,28 @@ export function WidgetFrame(props: {
           <Match when={status().kind === "needsApproval" && (status() as { added: Capabilities })}>
             {(s) => <NeedsApproval widget={p().widget} added={s().added} onApproved={props.onApproved} />}
           </Match>
-          <Match when={status().kind === "needsSetup" && (status() as { inputs: string[]; secrets: string[] })}>
+          <Match when={status().kind === "needsSetup" && (status() as { inputs: string[]; secrets: string[]; placement_inputs: string[] })}>
             {(s) => (
               <State tone="setup" title="Needs setup">
+                <Show when={s().placement_inputs.length > 0}>
+                  <Show
+                    when={ownPlacementId()}
+                    fallback={
+                      <p>
+                        This dashboard doesn't set{" "}
+                        {s().placement_inputs.map((k, i) => (
+                          <>
+                            {i ? ", " : ""}
+                            <code>{k}</code>
+                          </>
+                        ))}
+                        ; ask your platform team.
+                      </p>
+                    }
+                  >
+                    {(id) => placementForm(id(), s().placement_inputs)}
+                  </Show>
+                </Show>
                 {[
                   ...s().inputs.map((i) => {
                     const label = props.inputLabel?.(i);
@@ -266,11 +328,13 @@ export function WidgetFrame(props: {
                     </>
                   )),
                 ].flatMap((el, i) => (i ? [" · ", el] : [el]))}
-                <div>
-                  <button type="button" onClick={() => openSettings(s())}>
-                    Open Settings
-                  </button>
-                </div>
+                <Show when={s().inputs.length > 0 || s().secrets.length > 0}>
+                  <div>
+                    <button type="button" onClick={() => openSettings(s())}>
+                      Open Settings
+                    </button>
+                  </div>
+                </Show>
               </State>
             )}
           </Match>

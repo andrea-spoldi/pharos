@@ -329,7 +329,7 @@ impl Engine {
                 .spec
                 .widgets
                 .iter()
-                .map(|p| self.placement_view(&ctx, p, 0))
+                .map(|p| self.placement_view(&ctx, p, &BTreeMap::new(), 0))
                 .collect::<Result<_>>()?;
             views.push(DashboardView {
                 id: format!("p:{}", d.metadata.name),
@@ -383,8 +383,10 @@ impl Engine {
         depth: usize,
     ) -> Result<PlacementView> {
         if row.widget.is_some() {
-            let mut view = self.placement_view(ctx, &placement_of(row), 0)?;
+            let typed = typed_of(row);
+            let mut view = self.placement_view(ctx, &placement_of(row), &typed, 0)?;
             view.id = Some(row.id as u32);
+            view.typed_inputs = typed;
             return Ok(view);
         }
         let too_deep = depth >= MAX_PLACEMENT_DEPTH;
@@ -413,6 +415,8 @@ impl Engine {
             w: row.w,
             h: row.h,
             manifest: None,
+            inputs: BTreeMap::new(),
+            typed_inputs: BTreeMap::new(),
             status,
             reads: None,
             children,
@@ -684,6 +688,70 @@ impl Engine {
         self.user_view_by_id(row_id)
     }
 
+    /// Merges values the user typed into the leaf widget placement `placement_id` of a user
+    /// dashboard (D-046). Each key must be one of the widget's declared `spec.inputs`; values
+    /// are trimmed, and `None` or blank removes the key. A value is plain data: it may not
+    /// contain `{{`/`}}`, is at most `MAX_INPUT_BYTES`, and an enum value must be one of
+    /// the current choices. Keys absent from `values` keep their value; stored keys the
+    /// widget no longer declares are dropped. All-or-nothing: every key is checked first.
+    pub fn set_placement_inputs(
+        &mut self,
+        dashboard_id: &str,
+        placement_id: u32,
+        values: &BTreeMap<String, Option<String>>,
+    ) -> Result<DashboardView> {
+        let row_id = self.user_dashboard_id(dashboard_id)?;
+        let row = self.placement_row(dashboard_id, row_id, placement_id)?;
+        let not_a_leaf = |reason: &str| EngineError::InvalidValue {
+            key: "placement".into(),
+            reason: reason.into(),
+        };
+        let name = row.widget.as_deref().ok_or_else(|| not_a_leaf("a group"))?;
+        let (_, root) = self.applied_platform()?;
+        let source = self.source()?.ok_or(EngineError::NoSource)?;
+        let (_, json) = db::widget(&self.conn, source.id, name)?
+            .ok_or_else(|| EngineError::UnknownWidget(name.into()))?;
+        let widget: Widget = serde_json::from_str(&json).expect("stored manifests are valid JSON");
+        if !widget.spec.widgets.is_empty() {
+            return Err(not_a_leaf("a composite widget"));
+        }
+        let mut typed = typed_of(&row);
+        typed.retain(|k, _| widget.spec.inputs.contains_key(k));
+        for (key, value) in values {
+            let def = widget
+                .spec
+                .inputs
+                .get(key)
+                .ok_or_else(|| EngineError::Undeclared(key.clone()))?;
+            let Some(value) = value.as_deref().map(str::trim).filter(|v| !v.is_empty()) else {
+                typed.remove(key);
+                continue;
+            };
+            let invalid = |reason: &str| EngineError::InvalidValue {
+                key: key.clone(),
+                reason: reason.into(),
+            };
+            if value.contains("{{") || value.contains("}}") {
+                return Err(invalid("templates are not allowed"));
+            }
+            if value.len() > MAX_INPUT_BYTES {
+                return Err(invalid("too long"));
+            }
+            if is_dot_segment(value) {
+                return Err(invalid("\".\" and \"..\" are not allowed"));
+            }
+            if def.kind == pharos_manifest::InputType::Enum
+                && !settings::choices(&root, def).iter().any(|c| c == value)
+            {
+                return Err(invalid("not one of the choices"));
+            }
+            typed.insert(key.clone(), value.to_string());
+        }
+        let json = serde_json::to_string(&typed).expect("string maps serialize");
+        db::set_typed_inputs(&self.conn, row.id, &json)?;
+        self.user_view_by_id(row_id)
+    }
+
     /// Persists new grid geometry for top-level placements of a user dashboard. Touches
     /// only `x, y, w, h`: runs resolve a top-level placement by its `position` index, so
     /// `position` must not follow the visual order. All-or-nothing: every item is
@@ -810,7 +878,13 @@ impl Engine {
     /// One placement with its widget and status; a container's children are expanded
     /// recursively (the manifest lint refuses cycles; `MAX_PLACEMENT_DEPTH` bounds a
     /// pathologically deep acyclic chain so one widget cannot break the whole list).
-    fn placement_view(&self, ctx: &ViewCtx, p: &Placement, depth: usize) -> Result<PlacementView> {
+    fn placement_view(
+        &self,
+        ctx: &ViewCtx,
+        p: &Placement,
+        typed: &BTreeMap<String, String>,
+        depth: usize,
+    ) -> Result<PlacementView> {
         let stored = db::widget(&self.conn, ctx.source.id, &p.widget)?;
         let manifest = stored.as_ref().map(|(_, json)| {
             serde_json::from_str::<Widget>(json).expect("stored manifests are valid JSON")
@@ -829,6 +903,8 @@ impl Engine {
                 w: p.w,
                 h: p.h,
                 manifest,
+                inputs: p.inputs.clone(),
+                typed_inputs: BTreeMap::new(),
                 status: PlacementStatus::NotAvailable {
                     feature: "widgets nested this deeply".to_string(),
                 },
@@ -841,14 +917,21 @@ impl Engine {
                 .spec
                 .widgets
                 .iter()
-                .map(|c| self.placement_view(ctx, c, depth + 1))
+                .map(|c| self.placement_view(ctx, c, &BTreeMap::new(), depth + 1))
                 .collect::<Result<Vec<_>>>()?,
             None => Vec::new(),
         };
         let status = if is_container || manifest.is_none() {
             dashboard::container_status(manifest.is_some(), &children)
         } else {
-            dashboard::placement_status(manifest.as_ref(), p, ctx.setup, ctx.pending)
+            dashboard::placement_status(
+                manifest.as_ref(),
+                p,
+                typed,
+                ctx.setup,
+                ctx.pending,
+                &|def| settings::choices(ctx.root, def),
+            )
         };
         let reads = match (&status, &stored, &manifest) {
             (PlacementStatus::Runnable, Some((file, _)), Some(w)) if !is_container => {
@@ -866,6 +949,8 @@ impl Engine {
             w: p.w,
             h: p.h,
             manifest,
+            inputs: p.inputs.clone(),
+            typed_inputs: BTreeMap::new(),
             status,
             reads,
             children,
@@ -1027,7 +1112,7 @@ impl Engine {
     /// reference on a container's own placement is not checked for `NeedsSetup`.
     pub fn run_placement(&self, dashboard_id: &str, path: &[usize]) -> Result<WidgetData> {
         let source = self.source()?.ok_or(EngineError::NoSource)?;
-        let placement = self.resolve_path(&source, dashboard_id, path)?;
+        let (placement, typed) = self.resolve_path(&source, dashboard_id, path)?;
         let name = &placement.widget;
         if name.is_empty() {
             // A user group has no widget of its own to run.
@@ -1043,11 +1128,14 @@ impl Engine {
         let settings = self.settings()?;
         // The same decision the dashboard showed: only runnable placements run.
         let pending = self.pending_capabilities(&source)?;
+        let root = fs::canonicalize(&source.local_path)?;
         match dashboard::placement_status(
             Some(&widget),
             &placement,
+            &typed,
             &settings.setup_state(),
             &pending,
+            &|def| settings::choices(&root, def),
         ) {
             PlacementStatus::Runnable => {}
             PlacementStatus::NeedsApproval { .. } => {
@@ -1094,6 +1182,7 @@ impl Engine {
                 let values = Values {
                     user: settings.usable_inputs(),
                     placement: &placement,
+                    typed: &typed,
                     widget_inputs: &widget.spec.inputs,
                     secrets: self.secret_values(std::iter::once(url).chain(headers.values()))?,
                 };
@@ -1128,6 +1217,7 @@ impl Engine {
                 let values = Values {
                     user: settings.usable_inputs(),
                     placement: &placement,
+                    typed: &typed,
                     widget_inputs: &widget.spec.inputs,
                     secrets: BTreeMap::new(),
                 };
@@ -1158,19 +1248,20 @@ impl Engine {
 
     /// Walks `path` from the addressed dashboard's top-level placements down through
     /// container widgets (read fresh from the stored snapshot) and returns the placement
-    /// it ends on. Every step is bounds-checked.
+    /// it ends on, with the values the user typed into it (only a user dashboard's own
+    /// widget rows have any). Every step is bounds-checked.
     fn resolve_path(
         &self,
         source: &Source,
         dashboard_id: &str,
         path: &[usize],
-    ) -> Result<Placement> {
+    ) -> Result<(Placement, BTreeMap<String, String>)> {
         let unknown = |index| EngineError::UnknownPlacement {
             dashboard: dashboard_id.into(),
             index,
         };
         let (&first, rest) = path.split_first().ok_or_else(|| unknown(0))?;
-        let (mut current, rest) = match parse_id(dashboard_id)? {
+        let (mut current, mut typed, rest) = match parse_id(dashboard_id)? {
             DashboardId::Platform(name) => {
                 let top = self
                     .dashboard_templates()?
@@ -1179,7 +1270,8 @@ impl Engine {
                     .ok_or_else(|| EngineError::UnknownDashboard(dashboard_id.into()))?
                     .spec
                     .widgets;
-                (top.get(first).cloned().ok_or_else(|| unknown(first))?, rest)
+                let placement = top.get(first).cloned().ok_or_else(|| unknown(first))?;
+                (placement, BTreeMap::new(), rest)
             }
             DashboardId::User(row_id) => {
                 if !db::user_dashboards(&self.conn)?
@@ -1207,7 +1299,7 @@ impl Engine {
                         .ok_or_else(|| unknown(index))?;
                     rest = tail;
                 }
-                (placement_of(row), rest)
+                (placement_of(row), typed_of(row), rest)
             }
         };
         for &index in rest {
@@ -1221,8 +1313,10 @@ impl Engine {
                 .into_iter()
                 .nth(index)
                 .ok_or_else(|| unknown(index))?;
+            // A composite's parts take no values from the placement that holds it.
+            typed.clear();
         }
-        Ok(current)
+        Ok((current, typed))
     }
 
     /// Folders where command sources look up bare executable names, in order (D-033).
@@ -1303,6 +1397,8 @@ struct Values<'a> {
     /// Platform inputs with a usable value (stored and not stale, else the default).
     user: BTreeMap<String, String>,
     placement: &'a Placement,
+    /// Values the user typed into the placement; they win over `placement.inputs`.
+    typed: &'a BTreeMap<String, String>,
     widget_inputs: &'a BTreeMap<String, InputDef>,
     secrets: BTreeMap<String, String>,
 }
@@ -1310,20 +1406,33 @@ struct Values<'a> {
 impl Values<'_> {
     /// With `encode`, each value that comes from the user (an input or a secret) is
     /// percent-encoded for a URL; text written in the manifests is kept as is, so a
-    /// placement input like `acme%2F{{ user.team }}` stays a single path segment.
+    /// placement input like `acme%2F{{ user.team }}` stays a single path segment. A typed
+    /// placement value is user data: never a template, and encoded whole. A user value that
+    /// is exactly `.` or `..` is refused in a URL: encoding can't stop URL parsing from
+    /// treating it as a dot segment that changes the path.
     fn get(&self, r: &TemplateRef, encode: bool) -> Result<String> {
         let escape = |v: &String| {
-            if encode {
-                http::encode_component(v)
+            if !encode {
+                Ok(v.clone())
+            } else if is_dot_segment(v) {
+                Err(EngineError::InvalidValue {
+                    key: ref_name(r),
+                    reason: "\".\" and \"..\" can't be used in a URL".into(),
+                })
             } else {
-                v.clone()
+                Ok(http::encode_component(v))
             }
         };
         let missing = || EngineError::MissingValue(ref_name(r));
         match r.namespace {
-            Namespace::User => self.user.get(&r.key).map(escape).ok_or_else(missing),
-            Namespace::Secrets => self.secrets.get(&r.key).map(escape).ok_or_else(missing),
+            Namespace::User => self.user.get(&r.key).ok_or_else(missing).and_then(escape),
+            Namespace::Secrets => self
+                .secrets
+                .get(&r.key)
+                .ok_or_else(missing)
+                .and_then(escape),
             // A placement's inputs may only refer to `user.*` (lint); their defaults are text.
+            Namespace::Inputs if self.typed.contains_key(&r.key) => escape(&self.typed[&r.key]),
             Namespace::Inputs => match self.placement.inputs.get(&r.key) {
                 Some(template) => render_template(template, |inner| match inner.namespace {
                     Namespace::User => self.get(inner, encode),
@@ -1369,6 +1478,11 @@ impl Values<'_> {
     }
 }
 
+/// `.` or `..`: a URL path segment that URL parsing resolves away, encoded or not.
+fn is_dot_segment(value: &str) -> bool {
+    value == "." || value == ".."
+}
+
 fn ref_name(r: &TemplateRef) -> String {
     let ns = match r.namespace {
         Namespace::User => "user",
@@ -1395,6 +1509,8 @@ fn file_reads(root: &Path, widget_file: &str, widget: &Widget) -> Option<String>
 }
 
 const SEARCH_PATH_KEY: &str = "command.search_path";
+/// Longest value `set_placement_inputs` stores for one input, in bytes.
+const MAX_INPUT_BYTES: usize = 1024;
 const LANDING_KEY: &str = "home.landing";
 
 /// A widget a user can place.
@@ -1432,6 +1548,11 @@ fn placement_of(row: &db::PlacementRow) -> Placement {
         h: row.h,
         inputs: serde_json::from_str(&row.inputs).unwrap_or_default(),
     }
+}
+
+/// The values the user typed into a placement row; unreadable JSON counts as none.
+fn typed_of(row: &db::PlacementRow) -> BTreeMap<String, String> {
+    serde_json::from_str(&row.typed_inputs).unwrap_or_default()
 }
 
 /// Lowercase ASCII letters and digits joined by single dashes; `dashboard` if nothing is left.

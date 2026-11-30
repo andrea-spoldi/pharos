@@ -9,6 +9,7 @@ use pharos_engine::{
 };
 use pharos_manifest::{Platform, Widget};
 use serde::Serialize;
+use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 use tauri::State;
 use tauri_plugin_opener::OpenerExt;
@@ -429,6 +430,20 @@ pub async fn rename_placement(
 ) -> CmdResult<DashboardView> {
     with_engine(state, move |e| {
         e.rename_placement(&dashboard_id, placement_id, &title)
+    })
+    .await
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn set_placement_inputs(
+    state: State<'_, AppState>,
+    dashboard_id: String,
+    placement_id: u32,
+    values: BTreeMap<String, Option<String>>,
+) -> CmdResult<DashboardView> {
+    with_engine(state, move |e| {
+        e.set_placement_inputs(&dashboard_id, placement_id, &values)
     })
     .await
 }

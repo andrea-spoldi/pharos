@@ -1,11 +1,11 @@
 import { createMemoryHistory, MemoryRouter, Route } from "@solidjs/router";
-import { fireEvent, render as renderUi, screen, waitFor } from "@solidjs/testing-library";
+import { cleanup, fireEvent, render as renderUi, screen, waitFor } from "@solidjs/testing-library";
 import { createSignal, type JSX } from "solid-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { commands, type WidgetData, type PlacementView, type WidgetSpec } from "../bindings";
 import { WidgetFrame } from "./WidgetFrame";
 
-vi.mock("../bindings", () => ({ commands: { runPlacement: vi.fn(), approveWidget: vi.fn(), reportWidget: vi.fn() } }));
+vi.mock("../bindings", () => ({ commands: { runPlacement: vi.fn(), approveWidget: vi.fn(), reportWidget: vi.fn(), setPlacementInputs: vi.fn() } }));
 
 window.scrollTo = vi.fn() as typeof window.scrollTo;
 
@@ -43,6 +43,8 @@ function placement(
       spec: { source, refresh: null, inputs: {}, view, permissions: { hosts: [] } },
     },
     status: { kind: "runnable" },
+    inputs: {},
+    typed_inputs: {},
     reads: "catalog/services/*.yaml",
     id: null,
     children: [],
@@ -71,7 +73,7 @@ describe("WidgetFrame", () => {
   it("lists what setup is needed", () => {
     render(() => (
       <WidgetFrame onApproved={() => {}} slot={slot}
-        placement={placement({ status: { kind: "needsSetup", inputs: ["team"], secrets: ["GITLAB_TOKEN"] } })}
+        placement={placement({ status: { kind: "needsSetup", inputs: ["team"], secrets: ["GITLAB_TOKEN"], placement_inputs: [] } })}
         version={0}
       />
     ));
@@ -83,7 +85,7 @@ describe("WidgetFrame", () => {
   it("names inputs by the platform's label when it has one", () => {
     render(() => (
       <WidgetFrame onApproved={() => {}} slot={slot}
-        placement={placement({ status: { kind: "needsSetup", inputs: ["team", "region"], secrets: [] } })}
+        placement={placement({ status: { kind: "needsSetup", inputs: ["team", "region"], secrets: [], placement_inputs: [] } })}
         version={0}
         inputLabel={(key) => (key === "team" ? "Your team" : null)}
       />
@@ -219,7 +221,7 @@ describe("WidgetFrame", () => {
   it("needs setup links to the first missing field", async () => {
     render(() => (
       <WidgetFrame onApproved={() => {}} slot={slot}
-        placement={placement({ status: { kind: "needsSetup", inputs: ["team"], secrets: ["GITLAB_TOKEN"] } })}
+        placement={placement({ status: { kind: "needsSetup", inputs: ["team"], secrets: ["GITLAB_TOKEN"], placement_inputs: [] } })}
         version={0}
       />
     ));
@@ -229,7 +231,7 @@ describe("WidgetFrame", () => {
 
   it("links to the secret when no input is missing", async () => {
     render(() => (
-      <WidgetFrame onApproved={() => {}} slot={slot} placement={placement({ status: { kind: "needsSetup", inputs: [], secrets: ["GITLAB_TOKEN"] } })} version={0} />
+      <WidgetFrame onApproved={() => {}} slot={slot} placement={placement({ status: { kind: "needsSetup", inputs: [], secrets: ["GITLAB_TOKEN"], placement_inputs: [] } })} version={0} />
     ));
     fireEvent.click(screen.getByRole("button", { name: "Open Settings" }));
     await waitFor(() => expect(decodeURIComponent(history.get())).toBe("/settings?focus=secret:GITLAB_TOKEN"));
@@ -485,12 +487,78 @@ describe("WidgetFrame", () => {
     it("no_refresh_controls_for_needs_setup", () => {
       render(() => (
         <WidgetFrame onApproved={() => {}} slot={slot}
-          placement={placement({ status: { kind: "needsSetup", inputs: ["team"], secrets: [] } })}
+          placement={placement({ status: { kind: "needsSetup", inputs: ["team"], secrets: [], placement_inputs: [] } })}
           version={0}
         />
       ));
       expect(screen.queryByRole("button", { name: /^Refresh/ })).toBeNull();
       expect(screen.queryByText(/^updated/)).toBeNull();
+    });
+  });
+
+  describe("placement inputs", () => {
+    const withInputs = (over: Partial<PlacementView>): PlacementView => {
+      const p = placement(over);
+      p.manifest!.spec.inputs = { namespace: { type: "string", required: true, label: "Namespace" } };
+      return p;
+    };
+    const setup = (placement_inputs: string[], inputs: string[] = []) =>
+      ({ kind: "needsSetup" as const, inputs, secrets: [], placement_inputs });
+    const edit = { editable: true, onAdd: vi.fn(), onRename: vi.fn(), onRemove: vi.fn() };
+    const own = { dashboardId: "u:1", path: [0] };
+
+    it("platform_placement_shows_ask_your_team", () => {
+      render(() => <WidgetFrame onApproved={() => {}} slot={slot} placement={withInputs({ status: setup(["namespace"]) })} version={0} />);
+      expect(document.body.textContent).toContain("This dashboard doesn't set namespace; ask your platform team.");
+      expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+    });
+
+    it("own_placement_shows_form_outside_edit_mode", () => {
+      render(() => <WidgetFrame onApproved={() => {}} slot={own} placement={withInputs({ id: 3, status: setup(["namespace"]) })} version={0} />);
+      expect(screen.getByLabelText(/Namespace/)).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
+    });
+
+    it("open_settings_hidden_when_only_placement_inputs_missing", () => {
+      render(() => <WidgetFrame onApproved={() => {}} slot={own} placement={withInputs({ id: 3, status: setup(["namespace"]) })} version={0} />);
+      expect(screen.queryByRole("button", { name: "Open Settings" })).toBeNull();
+    });
+
+    it("open_settings_shown_with_user_inputs_missing", () => {
+      render(() => <WidgetFrame onApproved={() => {}} slot={own} placement={withInputs({ id: 3, status: setup(["namespace"], ["team"]) })} version={0} />);
+      expect(screen.getByRole("button", { name: "Open Settings" })).toBeTruthy();
+    });
+
+    it("saving_inputs_on_a_runnable_card_reruns_it", async () => {
+      vi.mocked(commands.setPlacementInputs).mockReset().mockResolvedValue(ok({} as never));
+      const onApproved = vi.fn();
+      render(() => <WidgetFrame onApproved={onApproved} slot={own} edit={edit} placement={withInputs({ id: 3 })} version={0} />);
+      await screen.findByText("payment-service");
+      expect(commands.runPlacement).toHaveBeenCalledTimes(1);
+      fireEvent.click(screen.getByRole("button", { name: "Inputs for Service Catalog" }));
+      fireEvent.input(screen.getByLabelText(/Namespace/), { target: { value: "payments-team" } });
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() => expect(onApproved).toHaveBeenCalled());
+      await waitFor(() => expect(commands.runPlacement).toHaveBeenCalledTimes(2));
+      expect(vi.mocked(commands.runPlacement).mock.calls[1]).toEqual(["u:1", [0]]);
+    });
+
+    it("inputs_link_only_in_edit_mode_on_declared_leaves", async () => {
+      const view = (over: Partial<PlacementView>, e?: typeof edit) =>
+        render(() => <WidgetFrame onApproved={() => {}} slot={own} edit={e} placement={withInputs(over)} version={0} />);
+      const first = view({ id: 3 }, edit);
+      const link = await screen.findByRole("button", { name: "Inputs for Service Catalog" });
+      expect(screen.queryByLabelText(/Namespace/)).toBeNull();
+      fireEvent.click(link);
+      expect(screen.getByLabelText(/Namespace/)).toBeTruthy();
+      first.unmount();
+      view({ id: 3 }, { ...edit, editable: false });
+      await screen.findByText("payment-service");
+      expect(screen.queryByRole("button", { name: /^Inputs for/ })).toBeNull();
+      cleanup();
+      render(() => <WidgetFrame onApproved={() => {}} slot={own} edit={edit} placement={placement({ id: 3 })} version={0} />);
+      await screen.findByText("payment-service");
+      expect(screen.queryByRole("button", { name: /^Inputs for/ })).toBeNull();
     });
   });
 });

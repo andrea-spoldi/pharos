@@ -67,6 +67,7 @@ export const commands = {
 	addWidget: (dashboardId: string, widget: string, parentId: number | null) => typedError<DashboardView, CommandError>(__TAURI_INVOKE("add_widget", { dashboardId, widget, parentId })),
 	createGroup: (dashboardId: string, title: string, parentId: number | null) => typedError<DashboardView, CommandError>(__TAURI_INVOKE("create_group", { dashboardId, title, parentId })),
 	renamePlacement: (dashboardId: string, placementId: number, title: string) => typedError<DashboardView, CommandError>(__TAURI_INVOKE("rename_placement", { dashboardId, placementId, title })),
+	setPlacementInputs: (dashboardId: string, placementId: number, values: { [key in string]: string | null }) => typedError<DashboardView, CommandError>(__TAURI_INVOKE("set_placement_inputs", { dashboardId, placementId, values })),
 	setLayout: (dashboardId: string, placements: PlacementGeometry[]) => typedError<DashboardView, CommandError>(__TAURI_INVOKE("set_layout", { dashboardId, placements })),
 	customizeDashboard: (platformId: string) => typedError<DashboardView, CommandError>(__TAURI_INVOKE("customize_dashboard", { platformId })),
 	removeWidget: (dashboardId: string, placementId: number) => typedError<DashboardView, CommandError>(__TAURI_INVOKE("remove_widget", { dashboardId, placementId })),
@@ -250,8 +251,13 @@ export type PlacementStatus =
 { kind: "missing" } | 
 /**  Declares capabilities the user has not approved; `added` is all of them. */
 { kind: "needsApproval"; added: Capabilities } | 
-/**  `user.*` inputs and secrets the placement or its source refers to. */
-{ kind: "needsSetup"; inputs: string[]; secrets: string[] } | 
+/**
+ *  `user.*` inputs and secrets the placement or its source refers to, and the widget's own
+ *  inputs that still need a value.
+ */
+{ kind: "needsSetup"; inputs: string[]; secrets: string[]; 
+/**  The widget's own `spec.inputs` that have no value for this placement. */
+placement_inputs: string[] } | 
 /**  A part this version cannot run or render yet, e.g. `the kv view`. */
 { kind: "notAvailable"; feature: string } | 
 /**  No source; the view renders the manifest's own content. */
@@ -274,6 +280,16 @@ export type PlacementView = {
 	w: number,
 	h: number,
 	manifest: Manifest<WidgetSpec> | null,
+	/**
+	 *  Manifest-style values for the widget's inputs: the dashboard YAML's, or for a user
+	 *  placement those Customize copied. May hold `{{ user.* }}` templates.
+	 */
+	inputs: { [key in string]: string },
+	/**
+	 *  Plain values the user typed for this placement; they win over `inputs`. Empty for
+	 *  platform placements and the children a composite widget expands into.
+	 */
+	typed_inputs: { [key in string]: string },
 	status: PlacementStatus,
 	/**  For runnable file widgets: what is read, relative to the repo root. */
 	reads: string | null,

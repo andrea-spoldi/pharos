@@ -224,6 +224,7 @@ fn setting_everything_clears_needs_setup() {
         PlacementStatus::NeedsSetup {
             inputs: vec![],
             secrets: vec!["GITLAB_TOKEN".into()],
+            placement_inputs: vec![],
         }
     );
 }
@@ -247,6 +248,7 @@ fn a_default_counts_as_set() {
         PlacementStatus::NeedsSetup {
             inputs: vec![],
             secrets: vec!["GITLAB_TOKEN".into()],
+            placement_inputs: vec![],
         }
     );
     assert_eq!(
@@ -281,6 +283,7 @@ fn a_removed_choice_goes_stale() {
         PlacementStatus::NeedsSetup {
             inputs: vec!["team".into()],
             secrets: vec!["GITLAB_TOKEN".into()],
+            placement_inputs: vec![],
         }
     );
 }
@@ -477,6 +480,7 @@ fn a_stale_value_counts_as_missing_even_with_a_default() {
         PlacementStatus::NeedsSetup {
             inputs: vec!["team".into()],
             secrets: vec!["GITLAB_TOKEN".into()],
+            placement_inputs: vec![],
         }
     );
 }

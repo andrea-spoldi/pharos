@@ -1,6 +1,6 @@
 import { createMemoryHistory, MemoryRouter, Route } from "@solidjs/router";
 import { fireEvent, render as renderUi, screen, waitFor, within } from "@solidjs/testing-library";
-import type { JSX } from "solid-js";
+import { createSignal, type JSX } from "solid-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { commands, type DashboardView, type RepoSource, type SyncPlan } from "../bindings";
 import { setSidebarMode } from "../sidebar";
@@ -30,6 +30,7 @@ vi.mock("../bindings", () => ({
     getPlatform: vi.fn(),
     runPlacement: vi.fn(),
     getSettings: vi.fn(),
+    setInput: vi.fn(),
     getSearchPath: vi.fn(),
     createDashboard: vi.fn(),
     renameDashboard: vi.fn(),
@@ -97,6 +98,8 @@ const home: DashboardView = {
         },
       },
       status: { kind: "notAvailable", feature: "command sources" },
+      inputs: {},
+      typed_inputs: {},
       reads: null,
       id: null,
       children: [],
@@ -189,6 +192,70 @@ describe("Home", () => {
     expect(await screen.findByText("Nothing from the platform repo is applied yet.")).toBeTruthy();
     expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
     expect(commands.discardSync).toHaveBeenCalled();
+  });
+
+  describe("about you", () => {
+    const view = (inputs: object[], secrets: object[] = []) =>
+      ok({ source: synced, platform: null, inputs, secrets, unused: [] }) as never;
+    const team = {
+      key: "team",
+      type: "string",
+      label: "Team",
+      required: true,
+      default: null,
+      value: null,
+      choices: [],
+      stale: false,
+    };
+
+    it("about_you_only_after_first_apply", async () => {
+      vi.mocked(commands.getSettings).mockResolvedValue(view([team]));
+      render(() => <Home source={fresh} onSynced={() => {}} onDisconnected={() => {}} />);
+      fireEvent.click(await screen.findByText("Approve and apply"));
+      expect(await screen.findByRole("heading", { name: "About you" })).toBeTruthy();
+      expect(screen.getByLabelText(/Team/)).toBeTruthy();
+    });
+
+    it("about_you_not_shown_for_later_syncs", async () => {
+      vi.mocked(commands.getSettings).mockResolvedValue(view([team]));
+      vi.mocked(commands.planSync).mockResolvedValue(
+        ok({ ...firstPlan, from_commit: "a".repeat(40), needs_consent: true }),
+      );
+      render(() => <Home source={synced} onSynced={() => {}} onDisconnected={() => {}} />);
+      fireEvent.click(await screen.findByText("Approve and apply"));
+      await screen.findByTestId("changelog");
+      expect(screen.queryByRole("heading", { name: "About you" })).toBeNull();
+    });
+
+    it("about_you_skipped_when_nothing_to_ask", async () => {
+      vi.mocked(commands.getSettings).mockResolvedValue(view([]));
+      render(() => <Home source={fresh} onSynced={() => {}} onDisconnected={() => {}} />);
+      fireEvent.click(await screen.findByText("Approve and apply"));
+      await screen.findByTestId("changelog");
+      expect(screen.queryByRole("heading", { name: "About you" })).toBeNull();
+    });
+
+    it("continue_shows_dashboards", async () => {
+      vi.mocked(commands.getSettings).mockResolvedValue(view([team]));
+      const [source, setSource] = createSignal(fresh);
+      render(() => <Home source={source()} onSynced={() => setSource(synced)} onDisconnected={() => {}} />);
+      fireEvent.click(await screen.findByText("Approve and apply"));
+      await screen.findByRole("heading", { name: "About you" });
+      fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+      expect(await screen.findByText("Kubernetes Context")).toBeTruthy();
+      expect(screen.queryByRole("heading", { name: "About you" })).toBeNull();
+    });
+
+    it("about_you_saves_an_input", async () => {
+      vi.mocked(commands.getSettings).mockResolvedValue(view([team]));
+      vi.mocked(commands.setInput).mockResolvedValue(ok(null) as never);
+      render(() => <Home source={fresh} onSynced={() => {}} onDisconnected={() => {}} />);
+      fireEvent.click(await screen.findByText("Approve and apply"));
+      const field = await screen.findByLabelText(/Team/);
+      fireEvent.input(field, { target: { value: "platform" } });
+      fireEvent.blur(field);
+      await waitFor(() => expect(commands.setInput).toHaveBeenCalledWith("team", "platform"));
+    });
   });
 
   describe("once synced", () => {
@@ -468,5 +535,4 @@ describe("Home", () => {
       });
     });
   });
-
 });

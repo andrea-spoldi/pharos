@@ -9,6 +9,7 @@ import { sidebarMode } from "../sidebar";
 import { narrow } from "../viewport";
 import { Dashboards, safeDecode } from "./Dashboards";
 import { Settings } from "./Settings";
+import { AboutYou } from "../components/AboutYou";
 
 const errorCount = (plan: SyncPlan) => plan.diagnostics.filter((d) => d.severity === "error").length;
 
@@ -49,6 +50,8 @@ export function Home(props: {
   // Whether the changelog's plan was applied with approval; if not, widgets with new permissions wait.
   const [changelogApproved, setChangelogApproved] = createSignal(false);
   const [upToDate, setUpToDate] = createSignal(false);
+  // The one-time "About you" step after the first apply.
+  const [aboutYou, setAboutYou] = createSignal(false);
   const [widgetsVersion, setWidgetsVersion] = createSignal(0);
   const neverSynced = () => props.source.synced_commit == null;
   const [platform] = createResource(
@@ -88,7 +91,16 @@ export function Home(props: {
     }
   };
 
-  const applied = (p: SyncPlan, approve: boolean) => {
+  const applied = async (p: SyncPlan, approve: boolean, first: boolean) => {
+    if (first) {
+      // Settled before onSynced() so the empty state never flashes between review and the step.
+      try {
+        const s = await unwrap(commands.getSettings());
+        setAboutYou(s.inputs.length > 0 || s.secrets.length > 0);
+      } catch {
+        // Nothing to ask is better than a blocked landing; Settings still has the fields.
+      }
+    }
     setPlan(null);
     setChangelog(p);
     setChangelogApproved(approve);
@@ -109,16 +121,17 @@ export function Home(props: {
         setWidgetsVersion((v) => v + 1);
       } else {
         await unwrap(commands.applySync(false));
-        applied(next, false);
+        await applied(next, false, neverSynced());
       }
     });
 
   const apply = (approve: boolean) => {
     const p = plan();
     if (!p) return;
+    const first = neverSynced();
     return run("Applying…", async () => {
       await unwrap(commands.applySync(approve));
-      applied(p, approve);
+      await applied(p, approve, first);
     });
   };
 
@@ -237,6 +250,14 @@ export function Home(props: {
               source={props.source}
               onChanged={() => setWidgetsVersion((v) => v + 1)}
               onDisconnected={props.onDisconnected}
+            />
+          </Match>
+          <Match when={aboutYou()}>
+            <AboutYou
+              onContinue={() => {
+                setAboutYou(false);
+                setWidgetsVersion((v) => v + 1);
+              }}
             />
           </Match>
           <Match when={!neverSynced()}>
