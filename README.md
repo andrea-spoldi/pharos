@@ -335,7 +335,7 @@ spec:
   mode and during a sync review. When it resumes, an overdue widget runs once.
 - After a failed run the interval doubles, up to 10 minutes (or the widget's own interval,
   if longer), and resets on success.
-- Every widget shows "updated … ago" and a **Refresh** button; **Sync now** re-runs all of
+- Every widget with a data source shows "updated … ago" and a **Refresh** button; **Sync now** re-runs all of
   them and resets their timers. Without `refresh`, a widget runs only on those occasions.
 
 ### 5.9 Markdown from a file or a command
@@ -362,7 +362,9 @@ fails lint.
 ### 5.10 Optional command arguments
 
 A command argument that uses an **optional** input which has no value is left out, so an
-optional flag disappears instead of being passed empty. Write the flag and its value as one
+optional flag disappears instead of being passed empty. Optional means the input says
+`required: false` explicitly: an input that leaves `required` out still asks for setup before
+a command uses it. The whole argument is dropped, so write the flag and its value as one
 argument:
 
 ```yaml
@@ -381,7 +383,8 @@ spec:
 
 With no AWS profile in Settings the CLI runs as `aws sts get-caller-identity --output json`.
 This applies to command arguments only: in an http URL or header, a missing value is still
-an error, and a **required** input always asks for setup first.
+an error, and a **required** input always asks for setup first. So does an optional enum
+value that went stale because its choice disappeared.
 
 ## 6. How trust works
 

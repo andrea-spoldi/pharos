@@ -290,8 +290,10 @@ a deliberate `rows` typo producing the clear error.
 
 - **Optional command args (D-045, user choice):** a command arg that uses an optional value that is unset or empty is
   dropped whole.
-  - Optional means a platform input with `required: false`, or a widget input with `required: false` and no
-    default or placement value.
+  - Optional means an input that says `required: false` **explicitly** (`InputDef.required` is `Option<bool>`; leaving
+    it out keeps the old Needs setup behaviour, so existing repos don't silently lose args). For a widget input, it also
+    needs no default or placement value.
+  - A stale optional enum value counts as missing (Needs setup), never as a dropped arg.
   - So `aws-identity` takes `"--profile={{ user.aws_profile }}"` as one arg. `aws_profile` is an optional platform
     input each developer sets in Settings.
   - Such an input in a command arg never puts the widget into Needs setup. In URLs and headers it still does, and a

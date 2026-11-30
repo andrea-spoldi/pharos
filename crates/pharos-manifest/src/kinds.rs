@@ -77,8 +77,10 @@ fn default_dashboards_dir() -> String {
 pub struct InputDef {
     #[serde(rename = "type")]
     pub kind: InputType,
+    /// Absent means "not required" for setup, but only an explicit `false` marks the input
+    /// optional for D-045 (a command arg using it is dropped while it has no value).
     #[serde(default)]
-    pub required: bool,
+    pub required: Option<bool>,
     #[serde(default)]
     pub label: Option<String>,
     #[serde(default)]
@@ -91,6 +93,18 @@ pub struct InputDef {
     pub from: Option<String>,
     #[serde(default)]
     pub field: Option<String>,
+}
+
+impl InputDef {
+    /// `required: true`: setup asks for it before the widget runs.
+    pub fn is_required(&self) -> bool {
+        self.required == Some(true)
+    }
+
+    /// `required: false` written out: a command arg using it may be dropped (D-045).
+    pub fn is_optional(&self) -> bool {
+        self.required == Some(false)
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]

@@ -1347,7 +1347,10 @@ impl Values<'_> {
     fn render_arg(&self, arg: &str, optional: &BTreeSet<String>) -> Result<Option<String>> {
         let is_optional = |r: &TemplateRef| match r.namespace {
             Namespace::User => optional.contains(&r.key),
-            Namespace::Inputs => self.widget_inputs.get(&r.key).is_some_and(|d| !d.required),
+            Namespace::Inputs => self
+                .widget_inputs
+                .get(&r.key)
+                .is_some_and(InputDef::is_optional),
             Namespace::Secrets | Namespace::Env => false,
         };
         let mut dropped = false;

@@ -46,6 +46,10 @@ pub struct InputView {
     #[serde(rename = "type")]
     pub kind: InputType,
     pub required: bool,
+    /// Declared `required: false` (D-045); engine-only, not sent to the app.
+    #[serde(skip)]
+    #[cfg_attr(feature = "specta", specta(skip))]
+    pub optional: bool,
     pub value: Option<String>,
     pub default: Option<String>,
     pub choices: Vec<String>,
@@ -124,7 +128,8 @@ pub(crate) fn view(
                 key: key.clone(),
                 label: def.label.clone(),
                 kind: def.kind,
-                required: def.required,
+                required: def.is_required(),
+                optional: def.is_optional(),
                 value,
                 default: def.default.clone(),
                 choices,
@@ -199,7 +204,8 @@ impl SettingsView {
             optional: self
                 .inputs
                 .iter()
-                .filter(|i| !i.required)
+                // A stale value counts as missing, so it asks for setup rather than dropping.
+                .filter(|i| i.optional && !i.stale)
                 .map(|i| i.key.clone())
                 .collect(),
         }

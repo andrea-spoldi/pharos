@@ -121,6 +121,12 @@ fn search_path_defaults_validates_and_resets() {
 
 /// Widgets whose args reference optional values (D-045), on a `optional` dashboard.
 fn optional_engine() -> Engine {
+    let (f, engine) = optional_fixture();
+    std::mem::forget(f);
+    engine
+}
+
+fn optional_fixture() -> (Fixture, Engine) {
     let f = Fixture::new();
     f.write(
         "pharos.yaml",
@@ -131,6 +137,8 @@ spec:
   inputs:
     team: { type: enum, from: catalog/teams/, field: metadata.name, required: true }
     aws_profile: { type: string, required: false, label: AWS profile }
+    kube_context: { type: string, label: Kube context }
+    cluster: { type: enum, values: [blue, green], required: false }
   secrets:
     - name: GITLAB_TOKEN
 "#,
@@ -177,6 +185,19 @@ spec:
 "#,
     );
     f.write(
+        "widgets/context/widget.yaml",
+        r#"apiVersion: pharos.io/v1alpha1
+kind: Widget
+metadata: { name: context, version: 0.1.0 }
+spec:
+  source:
+    type: command
+    executable: echo
+    args: ["--context={{ user.kube_context }}", "--cluster={{ user.cluster }}"]
+  view: { type: raw }
+"#,
+    );
+    f.write(
         "dashboards/optional.yaml",
         r#"apiVersion: pharos.io/v1alpha1
 kind: Dashboard
@@ -187,13 +208,13 @@ spec:
     - { widget: literal, x: 6, y: 0, w: 6, h: 2 }
     - { widget: profile, x: 0, y: 2, w: 6, h: 2, inputs: { region: eu-west-1 } }
     - { widget: needs-zone, x: 6, y: 2, w: 6, h: 2 }
+    - { widget: context, x: 0, y: 4, w: 6, h: 2 }
 "#,
     );
     f.commit("optional args");
     let mut engine = f.synced_engine();
     engine.set_input("team", Some("payments-team")).unwrap();
-    std::mem::forget(f);
-    engine
+    (f, engine)
 }
 
 fn printed(engine: &Engine, index: usize) -> serde_json::Value {
@@ -244,4 +265,31 @@ fn missing_required_arg_still_errors() {
         ),
         "{err:?}"
     );
+}
+
+#[test]
+fn input_without_required_still_needs_setup() {
+    // Leaving `required` out is not an opt-in to D-045: the arg must not silently vanish.
+    let mut engine = optional_engine();
+    let err = engine.run_placement("p:optional", &[4]).unwrap_err();
+    assert!(matches!(&err, EngineError::NeedsSetup(_)), "{err:?}");
+    engine.set_input("kube_context", Some("prod")).unwrap();
+    assert_eq!(printed(&engine, 4), json!("--context=prod"));
+}
+
+#[test]
+fn stale_optional_value_needs_setup_not_a_dropped_arg() {
+    let (f, mut engine) = optional_fixture();
+    engine.set_input("kube_context", Some("prod")).unwrap();
+    engine.set_input("cluster", Some("blue")).unwrap();
+    assert_eq!(printed(&engine, 4), json!("--context=prod --cluster=blue"));
+
+    let platform = std::fs::read_to_string(f.origin.join("pharos.yaml")).unwrap();
+    f.write(
+        "pharos.yaml",
+        &platform.replace("values: [blue, green]", "values: [green]"),
+    );
+    f.resync(&mut engine, "blue is gone");
+    let err = engine.run_placement("p:optional", &[4]).unwrap_err();
+    assert!(matches!(&err, EngineError::NeedsSetup(_)), "{err:?}");
 }

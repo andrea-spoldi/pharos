@@ -546,7 +546,7 @@ fn validate_dashboard(
             check_templates(sink, &scope, &input_path, value);
         }
         for (key, def) in declared {
-            if def.required && def.default.is_none() && !p.inputs.contains_key(key) {
+            if def.is_required() && def.default.is_none() && !p.inputs.contains_key(key) {
                 sink.error(
                     "missing-input",
                     &format!("{path}.inputs"),
