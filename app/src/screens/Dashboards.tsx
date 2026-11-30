@@ -19,6 +19,7 @@ import {
 } from "../components/DashboardEditor";
 import { narrow } from "../viewport";
 import { WidgetFrame, type WidgetEdit } from "../components/WidgetFrame";
+import { createRefreshScheduler, RefreshContext } from "../refresh";
 import {
   type Box,
   type DragController,
@@ -95,6 +96,11 @@ export function Dashboards(props: {
   // id, and must not knock the user out of edit mode mid-compose. An empty editable dashboard
   // opens in edit mode, since its only content is the add-widget call to action.
   const [editing, setEditing] = createSignal(false);
+  // One refresh ticker for the visible dashboard (D-043). It lives as long as this screen, which
+  // Home unmounts during a sync review and on Settings: those pauses need no code here.
+  const refresh = createRefreshScheduler();
+  onCleanup(refresh.dispose);
+  createEffect(() => refresh.setEditing(editing()));
   let settledFor: string | undefined;
   createEffect(() => {
     if (dashboards.error) return;
@@ -203,127 +209,129 @@ export function Dashboards(props: {
   });
 
   return (
-    <Switch>
-      <Match when={dashboards.error}>
-        <div class="notice danger" role="alert">
-          <strong>Could not load dashboards</strong>
-          <pre>{String(dashboards.error?.message ?? dashboards.error)}</pre>
-          <button type="button" onClick={() => refetch()}>
-            Try again
-          </button>
-        </div>
-      </Match>
-      <Match when={dashboards.latest?.length === 0}>
-        <section class="stack">
-          <header class="page-head">
-            <h1>Dashboards</h1>
-          </header>
-          <div class="notice">
-            <p>No dashboards yet. Click + New dashboard to create one.</p>
+    <RefreshContext.Provider value={refresh}>
+      <Switch>
+        <Match when={dashboards.error}>
+          <div class="notice danger" role="alert">
+            <strong>Could not load dashboards</strong>
+            <pre>{String(dashboards.error?.message ?? dashboards.error)}</pre>
+            <button type="button" onClick={() => refetch()}>
+              Try again
+            </button>
           </div>
-        </section>
-      </Match>
-      <Match when={current()}>
-        {(d) => (
+        </Match>
+        <Match when={dashboards.latest?.length === 0}>
           <section class="stack">
-            <header class="row spread page-head">
-              <div>
-                <h1>{d().metadata.title ?? d().metadata.name}</h1>
-                <p class="muted">
-                  {d().origin === "platform"
-                    ? "Platform dashboard · read-only"
-                    : "Your dashboard"}
-                </p>
-              </div>
-              <DashboardToolbar
-                dashboard={d()}
-                landing={d().id === props.landing}
-                editing={editing()}
-                onToggleEdit={() => setEditing((v) => !v)}
-                onChanged={refetch}
-                onCreated={props.onCreated}
-                onDeleted={refetch}
-              />
+            <header class="page-head">
+              <h1>Dashboards</h1>
             </header>
-            <RemoveWidgetDialog
-              target={removing()}
-              onClose={() => setRemoving(undefined)}
-              onRemoved={refetch}
-            />
-            <AddWidgetDialog
-              open={adding() !== undefined}
-              dashboardId={adding()?.dashboardId ?? d().id}
-              parentId={adding()?.parentId}
-              onClose={() => setAdding(undefined)}
-              onAdded={refetch}
-            />
-            <TitleDialog
-              heading="Rename group"
-              confirm="Rename"
-              initial={renaming()?.title ?? ""}
-              open={renaming() !== undefined}
-              onClose={() => setRenaming(undefined)}
-              onSubmit={async (t) => {
-                const r = renaming();
-                if (!r) return;
-                await unwrap(
-                  commands.renamePlacement(r.dashboardId, r.placementId, t),
-                );
-                await refetch();
-              }}
-            />
-            <Show
-              when={d().placements.length}
-              fallback={
-                <div class="notice">
-                  <Show
-                    when={d().editable}
-                    fallback={<p>This dashboard is empty.</p>}
-                  >
-                    <strong>Add your first widget</strong>
-                    <p>Use Add widget to pick one from the platform catalog.</p>
-                  </Show>
-                </div>
-              }
-            >
-              <div
-                class="grid"
-                classList={{ reflowing: dragController.active() }}
-                ref={(el) => controllers.set(el, dragController)}
-              >
-                {/* Index, not For: a sync returns new objects, and keying by identity would
-                    remount every widget and flash its skeleton. Each keeps its position in the
-                    dashboard file, which is how the engine finds it to run. */}
-                <Index
-                  each={d()
-                    .placements.map((placement, index) => ({
-                      placement,
-                      index,
-                    }))
-                    .sort(
-                      (a, b) =>
-                        a.placement.y - b.placement.y ||
-                        a.placement.x - b.placement.x,
-                    )}
-                >
-                  {(p) => (
-                    <WidgetFrame
-                      placement={p().placement}
-                      slot={{ dashboardId: d().id, path: [p().index] }}
-                      version={props.version}
-                      inputLabel={props.inputLabel}
-                      edit={editFor(d().id, d().editable && editing())}
-                      drag={dragController}
-                      onApproved={refetch}
-                    />
-                  )}
-                </Index>
-              </div>
-            </Show>
+            <div class="notice">
+              <p>No dashboards yet. Click + New dashboard to create one.</p>
+            </div>
           </section>
-        )}
-      </Match>
-    </Switch>
+        </Match>
+        <Match when={current()}>
+          {(d) => (
+            <section class="stack">
+              <header class="row spread page-head">
+                <div>
+                  <h1>{d().metadata.title ?? d().metadata.name}</h1>
+                  <p class="muted">
+                    {d().origin === "platform"
+                      ? "Platform dashboard · read-only"
+                      : "Your dashboard"}
+                  </p>
+                </div>
+                <DashboardToolbar
+                  dashboard={d()}
+                  landing={d().id === props.landing}
+                  editing={editing()}
+                  onToggleEdit={() => setEditing((v) => !v)}
+                  onChanged={refetch}
+                  onCreated={props.onCreated}
+                  onDeleted={refetch}
+                />
+              </header>
+              <RemoveWidgetDialog
+                target={removing()}
+                onClose={() => setRemoving(undefined)}
+                onRemoved={refetch}
+              />
+              <AddWidgetDialog
+                open={adding() !== undefined}
+                dashboardId={adding()?.dashboardId ?? d().id}
+                parentId={adding()?.parentId}
+                onClose={() => setAdding(undefined)}
+                onAdded={refetch}
+              />
+              <TitleDialog
+                heading="Rename group"
+                confirm="Rename"
+                initial={renaming()?.title ?? ""}
+                open={renaming() !== undefined}
+                onClose={() => setRenaming(undefined)}
+                onSubmit={async (t) => {
+                  const r = renaming();
+                  if (!r) return;
+                  await unwrap(
+                    commands.renamePlacement(r.dashboardId, r.placementId, t),
+                  );
+                  await refetch();
+                }}
+              />
+              <Show
+                when={d().placements.length}
+                fallback={
+                  <div class="notice">
+                    <Show
+                      when={d().editable}
+                      fallback={<p>This dashboard is empty.</p>}
+                    >
+                      <strong>Add your first widget</strong>
+                      <p>Use Add widget to pick one from the platform catalog.</p>
+                    </Show>
+                  </div>
+                }
+              >
+                <div
+                  class="grid"
+                  classList={{ reflowing: dragController.active() }}
+                  ref={(el) => controllers.set(el, dragController)}
+                >
+                  {/* Index, not For: a sync returns new objects, and keying by identity would
+                      remount every widget and flash its skeleton. Each keeps its position in the
+                      dashboard file, which is how the engine finds it to run. */}
+                  <Index
+                    each={d()
+                      .placements.map((placement, index) => ({
+                        placement,
+                        index,
+                      }))
+                      .sort(
+                        (a, b) =>
+                          a.placement.y - b.placement.y ||
+                          a.placement.x - b.placement.x,
+                      )}
+                  >
+                    {(p) => (
+                      <WidgetFrame
+                        placement={p().placement}
+                        slot={{ dashboardId: d().id, path: [p().index] }}
+                        version={props.version}
+                        inputLabel={props.inputLabel}
+                        edit={editFor(d().id, d().editable && editing())}
+                        drag={dragController}
+                        onApproved={refetch}
+                      />
+                    )}
+                  </Index>
+                </div>
+              </Show>
+            </section>
+          )}
+        </Match>
+      </Switch>
+    </RefreshContext.Provider>
   );
 }
 

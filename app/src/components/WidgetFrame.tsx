@@ -1,5 +1,5 @@
 import { useNavigate } from "@solidjs/router";
-import { createResource, createSignal, Index, type JSX, Match, Show, Switch } from "solid-js";
+import { createComputed, createMemo, createResource, createSignal, Index, type JSX, Match, onCleanup, Show, Switch, untrack, useContext } from "solid-js";
 import { Dynamic } from "solid-js/web";
 import { commands, type Capabilities, type Manifest, type PlacementView, type WidgetSpec } from "../bindings";
 import { type Box, type DragController, type DragMode } from "./grid-layout";
@@ -7,6 +7,7 @@ import { toIpcError, unwrap, type IpcError } from "../ipc";
 import { CardView, KvView, ListView, RawView, TableView } from "../views";
 import { MarkdownSourceView, MarkdownView } from "../views/markdown";
 import { CapabilityList } from "./SyncReview";
+import { localHandle, parseRefresh, RefreshContext, type RefreshHandle, updatedAgo } from "../refresh";
 
 const views = { table: TableView, list: ListView, card: CardView, kv: KvView, raw: RawView, markdown: MarkdownSourceView } as const;
 
@@ -139,6 +140,13 @@ export function WidgetFrame(props: {
     if (!grips() || (e.target as HTMLElement).closest("button")) return;
     startGesture("move")(e);
   };
+  // The running leaf's refresh handle, published by `Run` while it is mounted (runnable leaves only).
+  const [refresh, setRefresh] = createSignal<RefreshHandle>();
+  const scheduler = useContext(RefreshContext);
+  const updated = () => {
+    const last = refresh()?.lastRun();
+    return last == null ? undefined : updatedAgo(last, scheduler?.now() ?? Date.now());
+  };
   const navigate = useNavigate();
   /** Settings, focused on the first missing input, else the first missing secret. */
   const openSettings = (s: { inputs: string[]; secrets: string[] }) => {
@@ -160,6 +168,22 @@ export function WidgetFrame(props: {
       >
         <strong>{p().title ?? p().manifest?.metadata.title ?? <code>{p().widget}</code>}</strong>
         <span class="widget-actions">
+          <Show when={refresh()}>
+            {(h) => (
+              <>
+                <Show when={updated()}>{(text) => <span class="muted widget-updated">{text()}</span>}</Show>
+                <button
+                  type="button"
+                  class="link"
+                  aria-label={`Refresh ${heading()}`}
+                  disabled={h().running()}
+                  onClick={() => h().refresh()}
+                >
+                  Refresh
+                </button>
+              </>
+            )}
+          </Show>
           <Show when={p().container && editing()}>
             {(ed) => (
               <button
@@ -266,6 +290,7 @@ export function WidgetFrame(props: {
                 slot={props.slot}
                 reads={p().reads}
                 version={props.version}
+                onRefresh={setRefresh}
                 onSettings={(focus) => navigate(focus ? `/settings?focus=${encodeURIComponent(focus)}` : "/settings")}
               />
             )}
@@ -372,14 +397,42 @@ function Run(props: {
   slot: { dashboardId: string; path: number[] };
   reads: string | null;
   version: number;
+  /** Publishes this run's refresh handle to the frame's header (undefined once unmounted). */
+  onRefresh: (h: RefreshHandle | undefined) => void;
   onSettings: (focus?: string) => void;
 }) {
-  // A string key, so a new manifest object for the same slot and version doesn't re-run.
-  const [data] = createResource(
+  // One handle per slot, registered with the visible dashboard's scheduler (D-043). A sync that
+  // changes `spec.refresh` re-times the same handle: its re-run may already be in flight.
+  const scheduler = useContext(RefreshContext);
+  const rerun = () => void refetch();
+  // Primitive memos: a sync hands back new objects for the same slot, which must not re-register.
+  const interval = createMemo(() => parseRefresh(props.widget.spec.refresh));
+  const key = createMemo(() => JSON.stringify([props.slot.dashboardId, props.slot.path]));
+  const handle = createMemo(() => {
+    const k = key();
+    const h = scheduler?.register(k, untrack(interval), rerun) ?? localHandle(rerun);
+    onCleanup(h.unregister);
+    return h;
+  });
+  createComputed(() => handle().setInterval(interval()));
+  createMemo(() => props.onRefresh(handle()));
+  onCleanup(() => props.onRefresh(undefined));
+  // A string key, so a new manifest object for the same slot and version doesn't re-run. Every
+  // fetch (mount, version bump, manual or scheduled refresh) reports to the handle.
+  const [data, { refetch }] = createResource(
     () => JSON.stringify([props.version, props.slot.dashboardId, props.slot.path]),
-    (key) => {
+    async (key) => {
       const [, dashboardId, path] = JSON.parse(key) as [number, string, number[]];
-      return unwrap(commands.runPlacement(dashboardId, path));
+      const h = handle();
+      h.started();
+      let ok = false;
+      try {
+        const d = await unwrap(commands.runPlacement(dashboardId, path));
+        ok = true;
+        return d;
+      } finally {
+        h.finished(ok);
+      }
     },
   );
   // A refused token is fixed in Settings; a file outside the approval is not.

@@ -166,3 +166,45 @@ fn support_address_must_be_plain() {
     }
     assert!(support_diags("{ type: email, address: platform-team@acme.dev }").is_empty());
 }
+
+/// The codes `lint` reports at `spec.refresh` for a command widget refreshing every `refresh`.
+fn refresh_codes(refresh: &str) -> Vec<&'static str> {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(
+        dir.path().join("pharos.yaml"),
+        "apiVersion: pharos.io/v1alpha1\nkind: Platform\nmetadata: { name: t }\n",
+    )
+    .unwrap();
+    std::fs::create_dir_all(dir.path().join("widgets/w")).unwrap();
+    std::fs::write(
+        dir.path().join("widgets/w/widget.yaml"),
+        format!(
+            "apiVersion: pharos.io/v1alpha1\nkind: Widget\nmetadata: {{ name: w }}\nspec:\n  source: {{ type: command, executable: date }}\n  refresh: {refresh}\n  view: {{ type: raw }}\n"
+        ),
+    )
+    .unwrap();
+    lint(dir.path())
+        .diagnostics
+        .into_iter()
+        .filter(|d| d.path.as_deref() == Some("spec.refresh"))
+        .map(|d| d.code)
+        .collect()
+}
+
+#[test]
+fn refresh_below_minimum_is_an_error() {
+    assert_eq!(refresh_codes("10s"), vec!["refresh-too-short"]);
+    assert_eq!(refresh_codes("14s"), vec!["refresh-too-short"]);
+}
+
+#[test]
+fn refresh_at_minimum_is_fine() {
+    assert!(refresh_codes("15s").is_empty());
+    assert!(refresh_codes("1m").is_empty());
+    assert_eq!(pharos_manifest::MIN_REFRESH.as_secs(), 15);
+}
+
+#[test]
+fn malformed_refresh_reports_only_invalid_duration() {
+    assert_eq!(refresh_codes("fast"), vec!["invalid-duration"]);
+}

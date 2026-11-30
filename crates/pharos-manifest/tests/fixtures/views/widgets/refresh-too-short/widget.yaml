@@ -1,0 +1,7 @@
+apiVersion: pharos.io/v1alpha1
+kind: Widget
+metadata: { name: refresh-too-short }
+spec:
+  source: { type: command, executable: date }
+  refresh: 10s
+  view: { type: raw }

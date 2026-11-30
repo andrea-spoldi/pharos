@@ -1,5 +1,8 @@
 use std::time::Duration;
 
+/// The shortest `spec.refresh` a widget may ask for.
+pub const MIN_REFRESH: Duration = Duration::from_secs(15);
+
 /// Parses `<n>s`, `<n>m` or `<n>h` with `n > 0` (e.g. `30s`, `5m`).
 pub fn parse_duration(s: &str) -> Option<Duration> {
     let unit = s.chars().last()?;
