@@ -1,7 +1,9 @@
-import { fireEvent, render, screen, within } from "@solidjs/testing-library";
+import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
 import { describe, expect, it, vi } from "vitest";
-import type { DashboardView } from "../bindings";
+import { commands, type DashboardView } from "../bindings";
 import { NarrowBar } from "./NarrowBar";
+
+vi.mock("../bindings", () => ({ commands: { createDashboard: vi.fn() } }));
 
 function view(id: string, title: string): DashboardView {
   const user = id.startsWith("u:");
@@ -74,5 +76,51 @@ describe("NarrowBar", () => {
   it("falls_back_to_the_platform_title", () => {
     render(() => <NarrowBar {...base} dashboards={[]} />);
     expect(screen.getByRole("button", { name: /ACME/ })).toBeTruthy();
+  });
+
+  it("creating_returns_focus_to_the_trigger", async () => {
+    const created = view("u:2", "Fresh");
+    vi.mocked(commands.createDashboard).mockResolvedValue({ status: "ok", data: created });
+    const onCreated = vi.fn();
+    render(() => <NarrowBar {...base} current="p:home" onCreated={onCreated} />);
+    const button = trigger();
+    fireEvent.click(button);
+    fireEvent.click(screen.getByRole("button", { name: /New dashboard/ }));
+    const dialog = within(screen.getByRole("dialog"));
+    fireEvent.input(dialog.getByLabelText("Title"), { target: { value: "Fresh" } });
+    fireEvent.click(dialog.getByRole("button", { name: "Create" }));
+    await waitFor(() => expect(onCreated).toHaveBeenCalledWith(created));
+    expect(document.querySelector(".menu")).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(button));
+  });
+
+  it("menu_closes_when_focus_tabs_out", () => {
+    render(() => <NarrowBar {...base} current="p:home" />);
+    const outside = document.createElement("button");
+    document.body.append(outside);
+    fireEvent.click(trigger());
+    const settings = screen.getByRole("button", { name: "Settings" });
+    fireEvent.focusOut(settings, { relatedTarget: outside });
+    expect(document.querySelector(".menu")).toBeNull();
+    outside.remove();
+  });
+
+  it("focus_moving_within_the_menu_keeps_it_open", () => {
+    render(() => <NarrowBar {...base} current="p:home" />);
+    fireEvent.click(trigger());
+    fireEvent.focusOut(screen.getByRole("button", { name: "Ops" }), {
+      relatedTarget: screen.getByRole("button", { name: "Settings" }),
+    });
+    expect(document.querySelector(".menu")).not.toBeNull();
+  });
+
+  it("mousedown_in_the_new_dashboard_dialog_keeps_the_menu_open", () => {
+    render(() => <NarrowBar {...base} current="p:home" />);
+    fireEvent.click(trigger());
+    fireEvent.click(screen.getByRole("button", { name: /New dashboard/ }));
+    fireEvent.mouseDown(screen.getByRole("dialog"));
+    expect(document.querySelector(".menu")).not.toBeNull();
+    fireEvent.mouseDown(document.body);
+    expect(document.querySelector(".menu")).toBeNull();
   });
 });

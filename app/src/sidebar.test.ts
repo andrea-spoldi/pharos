@@ -27,6 +27,12 @@ describe("sidebar state", () => {
     expect(sidebarMode()).toBe("rail");
   });
 
+  it("invalid_saved_value_falls_back_to_width", async () => {
+    localStorage.setItem("pharos.sidebar", "banana");
+    const { sidebarMode } = await import("./sidebar");
+    expect(sidebarMode()).toBe("open");
+  });
+
   it("toggle_persists", async () => {
     const { sidebarMode, toggleSidebar, SIDEBAR_KEY } = await import("./sidebar");
     expect(sidebarMode()).toBe("open");

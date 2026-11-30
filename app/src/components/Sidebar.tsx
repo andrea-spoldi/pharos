@@ -117,6 +117,8 @@ export function Sidebar(props: {
       onFocusIn={showTip}
       onMouseLeave={() => setTip(undefined)}
       onFocusOut={() => setTip(undefined)}
+      // The tooltip is fixed-position: scrolling the rail would leave it beside the wrong item.
+      onScroll={() => setTip(undefined)}
     >
       <div class="sidebar-top">
         <p class="brand" data-testid="brand">
@@ -136,6 +138,8 @@ export function Sidebar(props: {
           class="sidebar-toggle"
           aria-expanded={!rail()}
           aria-label={rail() ? "Expand sidebar" : "Collapse sidebar"}
+          // The rail shows its own tooltip; the open sidebar gets a native one with the shortcut.
+          title={rail() ? undefined : "Collapse sidebar (⌘\\)"}
           onClick={toggleSidebar}
         >
           <span aria-hidden="true">{rail() ? "»" : "«"}</span>
@@ -183,8 +187,13 @@ export function Sidebar(props: {
               type="button"
               classList={{ "nav-item": rail(), "sync-icon": rail() }}
               aria-label={rail() ? (props.syncing ? "Syncing…" : "Sync now") : undefined}
-              onClick={sync()}
-              disabled={props.syncing}
+              onClick={() => {
+                if (!props.syncing) sync()();
+              }}
+              // In the rail a disabled button would get no mouse events, so no tooltip: mark it
+              // aria-disabled and ignore clicks instead.
+              disabled={props.syncing && !rail()}
+              aria-disabled={props.syncing && rail() ? "true" : undefined}
             >
               <Show when={rail()} fallback={props.syncing ? "Syncing…" : "Sync now"}>
                 <span class="nav-mono" aria-hidden="true">
