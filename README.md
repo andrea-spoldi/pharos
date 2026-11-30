@@ -386,6 +386,29 @@ This applies to command arguments only: in an http URL or header, a missing valu
 an error, and a **required** input always asks for setup first. So does an optional enum
 value that went stale because its choice disappeared.
 
+### 5.11 Inputs: who provides them
+
+A widget can declare inputs (a namespace, a project). Where the value comes from depends on where the widget is placed:
+
+- **Platform inputs** (`spec.inputs` in `pharos.yaml`) are set once per person: in **About you**, shown after the first
+  Approve and apply, or later in Settings.
+- **Platform dashboards** are read-only and the same for everyone, so they should place widgets with a literal or an
+  inferred value only. Leave the value out for a general widget:
+
+  ```yaml
+  # dashboards/cluster.yaml
+  - widget: pods
+    inputs:
+      namespace: "{{ user.team }}"
+  ```
+
+  A platform placement that leaves out a value its widget needs shows "ask your platform team".
+- **Your own dashboards**: add the widget and the card asks for what is missing (**Needs setup**). Save, and it runs.
+  In edit mode, **Inputs** in the card header changes any input later, so two Pods cards can watch different
+  namespaces. A value copied by Customize shows as read-only text with **Replace**.
+
+What you type is plain data: it is never read as a template, and it is percent-encoded whole in URLs.
+
 ## 6. How trust works
 
 - **Capabilities are derived, not declared.** Hosts, executables and repo paths come
