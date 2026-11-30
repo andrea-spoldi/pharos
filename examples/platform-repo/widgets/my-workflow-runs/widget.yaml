@@ -1,0 +1,36 @@
+apiVersion: pharos.io/v1alpha1
+kind: Widget
+metadata:
+  name: my-workflow-runs
+  title: My Workflow Runs
+  version: 0.1.0
+  description: Recent GitHub Actions runs of a repository, through the gh CLI. The GitHub twin of My Pipelines.
+spec:
+  inputs:
+    repo:
+      type: string
+      required: true
+      label: GitHub repository, e.g. acme/payments
+  source:
+    type: command
+    executable: gh
+    args:
+      - run
+      - list
+      - --repo
+      - "{{ inputs.repo }}"
+      - --limit
+      - "10"
+      - --json
+      - "databaseId,displayTitle,workflowName,status,conclusion,headBranch,url"
+    timeout: 15s
+  refresh: 1m
+  view:
+    type: table
+    columns:
+      - { field: displayTitle, label: Run }
+      - { field: workflowName, label: Workflow }
+      - { field: status, label: Status }
+      - { field: conclusion, label: Result }
+      - { field: headBranch, label: Branch }
+      - { field: url, label: Link }

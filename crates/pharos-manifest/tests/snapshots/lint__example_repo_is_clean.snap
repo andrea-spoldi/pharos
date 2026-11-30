@@ -33,6 +33,11 @@ expression: report.capabilities
       "gh"
     ]
   },
+  "my-workflow-runs": {
+    "executables": [
+      "gh"
+    ]
+  },
   "on-call-overview": {
     "executables": [
       "kubectl"

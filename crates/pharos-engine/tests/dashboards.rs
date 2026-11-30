@@ -24,7 +24,9 @@ fn home_placements_have_status_and_reads() {
             "aws-identity",
             "service-catalog",
             "my-merge-requests",
-            "my-pipelines"
+            "my-pipelines",
+            "my-pull-requests",
+            "my-workflow-runs"
         ]
     );
     let statuses: Vec<_> = home.placements.iter().map(|p| p.status.clone()).collect();
@@ -47,6 +49,14 @@ fn home_placements_have_status_and_reads() {
                 secrets: vec!["GITLAB_TOKEN".into()],
                 placement_inputs: vec![],
             },
+            // gh brings its own sign-in: no token to set up.
+            PlacementStatus::Runnable,
+            // The repo is inferred from the team on the platform dashboard.
+            PlacementStatus::NeedsSetup {
+                inputs: vec!["team".into()],
+                secrets: vec![],
+                placement_inputs: vec![],
+            },
         ]
     );
     let reads: Vec<_> = home.placements.iter().map(|p| p.reads.as_deref()).collect();
@@ -58,6 +68,8 @@ fn home_placements_have_status_and_reads() {
             None,
             None,
             Some("catalog/services/*.yaml"),
+            None,
+            None,
             None,
             None
         ]
@@ -134,7 +146,7 @@ fn platform_composite_expands_children() {
     let home = std::fs::read_to_string(f.origin.join("dashboards/home.yaml")).unwrap();
     f.write(
         "dashboards/home.yaml",
-        &format!("{home}    - {{ widget: pair, x: 0, y: 12, w: 12, h: 2 }}\n"),
+        &format!("{home}    - {{ widget: pair, x: 0, y: 16, w: 12, h: 2 }}\n"),
     );
     let engine = {
         f.commit("composite");
@@ -341,7 +353,7 @@ fn platform_dashboards_cannot_be_mutated_and_rename_works() {
     let mine = d.iter().find(|d| d.id == "u:1").unwrap();
     assert_eq!(mine.metadata.title.as_deref(), Some("Renamed"));
     let catalog = engine.catalog().unwrap();
-    assert_eq!(catalog.len(), 11);
+    assert_eq!(catalog.len(), 12);
     let containers: Vec<_> = catalog
         .iter()
         .filter(|w| w.container)
@@ -372,7 +384,7 @@ fn over_deep_container_chain_is_not_available_not_a_stack_overflow() {
     let home = std::fs::read_to_string(f.origin.join("dashboards/home.yaml")).unwrap();
     f.write(
         "dashboards/home.yaml",
-        &format!("{home}    - {{ widget: chain-0, x: 0, y: 12, w: 12, h: 2 }}\n"),
+        &format!("{home}    - {{ widget: chain-0, x: 0, y: 16, w: 12, h: 2 }}\n"),
     );
     f.commit("deep chain");
     let engine = f.synced_engine();
