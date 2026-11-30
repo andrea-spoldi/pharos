@@ -74,6 +74,9 @@ pub struct StoredRef {
 pub struct SetupState {
     pub inputs: BTreeSet<String>,
     pub secrets: BTreeSet<String>,
+    /// `user.*` keys the platform declares optional: a command arg that uses one is dropped
+    /// while it has no value (D-045), so it never asks for setup there.
+    pub optional: BTreeSet<String>,
 }
 
 /// The applied platform's inputs and secrets, with stored values. `stored_inputs` and
@@ -192,6 +195,12 @@ impl SettingsView {
                 .iter()
                 .filter(|s| s.set)
                 .map(|s| s.name.clone())
+                .collect(),
+            optional: self
+                .inputs
+                .iter()
+                .filter(|i| !i.required)
+                .map(|i| i.key.clone())
                 .collect(),
         }
     }

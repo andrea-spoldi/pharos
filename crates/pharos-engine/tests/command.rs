@@ -118,3 +118,130 @@ fn search_path_defaults_validates_and_resets() {
     engine.set_search_path(&[]).unwrap();
     assert_eq!(engine.search_path().unwrap(), default);
 }
+
+/// Widgets whose args reference optional values (D-045), on a `optional` dashboard.
+fn optional_engine() -> Engine {
+    let f = Fixture::new();
+    f.write(
+        "pharos.yaml",
+        r#"apiVersion: pharos.io/v1alpha1
+kind: Platform
+metadata: { name: acme-platform }
+spec:
+  inputs:
+    team: { type: enum, from: catalog/teams/, field: metadata.name, required: true }
+    aws_profile: { type: string, required: false, label: AWS profile }
+  secrets:
+    - name: GITLAB_TOKEN
+"#,
+    );
+    f.write(
+        "widgets/profile/widget.yaml",
+        r#"apiVersion: pharos.io/v1alpha1
+kind: Widget
+metadata: { name: profile, version: 0.1.0 }
+spec:
+  inputs:
+    region: { type: string, required: false }
+  source:
+    type: command
+    executable: echo
+    args: [a, "--profile={{ user.aws_profile }}", "--region={{ inputs.region }}", b]
+  view: { type: raw }
+"#,
+    );
+    f.write(
+        "widgets/literal/widget.yaml",
+        r#"apiVersion: pharos.io/v1alpha1
+kind: Widget
+metadata: { name: literal, version: 0.1.0 }
+spec:
+  source:
+    type: command
+    executable: printf
+    args: ["[%s]", a, "", b]
+  view: { type: raw }
+"#,
+    );
+    f.write(
+        "widgets/needs-zone/widget.yaml",
+        r#"apiVersion: pharos.io/v1alpha1
+kind: Widget
+metadata: { name: needs-zone, version: 0.1.0 }
+spec:
+  source:
+    type: command
+    executable: echo
+    args: ["--team={{ user.team }}"]
+  view: { type: raw }
+"#,
+    );
+    f.write(
+        "dashboards/optional.yaml",
+        r#"apiVersion: pharos.io/v1alpha1
+kind: Dashboard
+metadata: { name: optional }
+spec:
+  widgets:
+    - { widget: profile, x: 0, y: 0, w: 6, h: 2 }
+    - { widget: literal, x: 6, y: 0, w: 6, h: 2 }
+    - { widget: profile, x: 0, y: 2, w: 6, h: 2, inputs: { region: eu-west-1 } }
+    - { widget: needs-zone, x: 6, y: 2, w: 6, h: 2 }
+"#,
+    );
+    f.commit("optional args");
+    let mut engine = f.synced_engine();
+    engine.set_input("team", Some("payments-team")).unwrap();
+    std::mem::forget(f);
+    engine
+}
+
+fn printed(engine: &Engine, index: usize) -> serde_json::Value {
+    engine.run_placement("p:optional", &[index]).unwrap().rows[0]["value"].clone()
+}
+
+#[test]
+fn optional_user_arg_is_dropped() {
+    assert_eq!(printed(&optional_engine(), 0), json!("a b"));
+}
+
+#[test]
+fn optional_user_arg_is_passed_when_set() {
+    let mut engine = optional_engine();
+    engine.set_input("aws_profile", Some("dev")).unwrap();
+    assert_eq!(printed(&engine, 0), json!("a --profile=dev b"));
+}
+
+#[test]
+fn empty_optional_arg_is_dropped() {
+    let mut engine = optional_engine();
+    engine.set_input("aws_profile", Some("")).unwrap();
+    assert_eq!(printed(&engine, 0), json!("a b"));
+}
+
+#[test]
+fn optional_widget_input_arg_is_dropped_unless_placed() {
+    let engine = optional_engine();
+    assert_eq!(printed(&engine, 0), json!("a b"));
+    assert_eq!(printed(&engine, 2), json!("a --region=eu-west-1 b"));
+}
+
+#[test]
+fn literal_empty_arg_is_kept() {
+    assert_eq!(printed(&optional_engine(), 1), json!("[a][][b]"));
+}
+
+#[test]
+fn missing_required_arg_still_errors() {
+    let mut engine = optional_engine();
+    assert_eq!(printed(&engine, 3), json!("--team=payments-team"));
+    engine.set_input("team", None).unwrap();
+    let err = engine.run_placement("p:optional", &[3]).unwrap_err();
+    assert!(
+        matches!(
+            &err,
+            EngineError::NeedsSetup { .. } | EngineError::MissingValue(_)
+        ),
+        "{err:?}"
+    );
+}

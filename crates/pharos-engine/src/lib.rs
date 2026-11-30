@@ -22,7 +22,7 @@ use pharos_manifest::{
 };
 use rusqlite::Connection;
 use serde::de::DeserializeOwned;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -1131,10 +1131,14 @@ impl Engine {
                     widget_inputs: &widget.spec.inputs,
                     secrets: BTreeMap::new(),
                 };
-                let args = args
-                    .iter()
-                    .map(|a| render_template(a, |r| values.get(r, false)))
-                    .collect::<Result<Vec<_>>>()?;
+                let optional = settings.setup_state().optional;
+                let mut rendered = Vec::with_capacity(args.len());
+                for arg in args {
+                    if let Some(a) = values.render_arg(arg, &optional)? {
+                        rendered.push(a);
+                    }
+                }
+                let args = rendered;
                 let invocation = command::Invocation {
                     executable,
                     args: &args,
@@ -1333,6 +1337,32 @@ impl Values<'_> {
             },
             Namespace::Env => Err(missing()),
         }
+    }
+}
+
+impl Values<'_> {
+    /// A command arg, or `None` when it uses an optional value that is unset or empty (D-045):
+    /// an optional platform input (`optional`), or an optional widget input with no placement
+    /// value and no default. Any other missing value is still `MissingValue`.
+    fn render_arg(&self, arg: &str, optional: &BTreeSet<String>) -> Result<Option<String>> {
+        let is_optional = |r: &TemplateRef| match r.namespace {
+            Namespace::User => optional.contains(&r.key),
+            Namespace::Inputs => self.widget_inputs.get(&r.key).is_some_and(|d| !d.required),
+            Namespace::Secrets | Namespace::Env => false,
+        };
+        let mut dropped = false;
+        let out = render_template(arg, |r| match self.get(r, false) {
+            Ok(v) if v.is_empty() && is_optional(r) => {
+                dropped = true;
+                Ok(v)
+            }
+            Err(EngineError::MissingValue(_)) if is_optional(r) => {
+                dropped = true;
+                Ok(String::new())
+            }
+            other => other,
+        })?;
+        Ok((!dropped).then_some(out))
     }
 }
 

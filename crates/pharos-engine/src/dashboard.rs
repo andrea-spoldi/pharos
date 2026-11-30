@@ -110,7 +110,7 @@ pub(crate) fn placement_status(
             added: added.clone(),
         };
     }
-    let (mut inputs, mut secrets) = setup_refs(widget, placement);
+    let (mut inputs, mut secrets) = setup_refs(widget, placement, &setup.optional);
     inputs.retain(|k| !setup.inputs.contains(k));
     secrets.retain(|k| !setup.secrets.contains(k));
     if !inputs.is_empty() || !secrets.is_empty() {
@@ -182,24 +182,37 @@ fn rank(status: &PlacementStatus) -> u8 {
 
 /// `user.*` keys and `secrets.*` names in the placement inputs and the templated source
 /// fields. File paths are literal (D-010); a template that does not parse adds nothing,
-/// because lint already refuses it.
-fn setup_refs(widget: &Widget, placement: &Placement) -> (BTreeSet<String>, BTreeSet<String>) {
-    let mut templates: Vec<&str> = placement.inputs.values().map(String::as_str).collect();
+/// because lint already refuses it. An `optional` user input used directly in a command arg
+/// is not counted: that arg is dropped while the input has no value (D-045).
+fn setup_refs(
+    widget: &Widget,
+    placement: &Placement,
+    optional: &BTreeSet<String>,
+) -> (BTreeSet<String>, BTreeSet<String>) {
+    let mut templates: Vec<(&str, bool)> = placement
+        .inputs
+        .values()
+        .map(|t| (t.as_str(), false))
+        .collect();
     match &widget.spec.source {
         Some(Source::Http { url, headers, .. }) => {
-            templates.push(url);
-            templates.extend(headers.values().map(String::as_str));
+            templates.push((url, false));
+            templates.extend(headers.values().map(|h| (h.as_str(), false)));
         }
-        Some(Source::Command { args, .. }) => templates.extend(args.iter().map(String::as_str)),
+        Some(Source::Command { args, .. }) => {
+            templates.extend(args.iter().map(|a| (a.as_str(), true)));
+        }
         Some(Source::File { .. }) | None => {}
     }
     let (mut inputs, mut secrets) = (BTreeSet::new(), BTreeSet::new());
-    for r in templates
-        .into_iter()
-        .filter_map(|t| template_refs(t).ok())
-        .flatten()
-    {
+    for (r, in_arg) in templates.into_iter().flat_map(|(t, in_arg)| {
+        template_refs(t)
+            .unwrap_or_default()
+            .into_iter()
+            .map(move |r| (r, in_arg))
+    }) {
         match r.namespace {
+            Namespace::User if in_arg && optional.contains(&r.key) => false,
             Namespace::User => inputs.insert(r.key),
             Namespace::Secrets => secrets.insert(r.key),
             Namespace::Inputs | Namespace::Env => false,
@@ -286,6 +299,40 @@ mod tests {
             "{status:?}"
         );
         assert_eq!(rank(&status), 1);
+    }
+
+    #[test]
+    fn optional_input_needs_setup_only_outside_command_args() {
+        let optional = SetupState {
+            optional: ["profile".to_string()].into(),
+            ..SetupState::default()
+        };
+        let cmd = widget(concat!(
+            "  source: { type: command, executable: aws, args: [\"--profile={{ user.profile }}\"] }\n",
+            "  view: { type: raw }\n",
+        ));
+        assert_eq!(
+            placement_status(
+                Some(&cmd),
+                &placement(&[]),
+                &optional,
+                &CapabilitySet::default()
+            ),
+            PlacementStatus::Runnable
+        );
+        let http = widget(concat!(
+            "  source: { type: http, url: \"https://h.dev/{{ user.profile }}\" }\n",
+            "  view: { type: raw }\n",
+        ));
+        assert!(matches!(
+            placement_status(
+                Some(&http),
+                &placement(&[]),
+                &optional,
+                &CapabilitySet::default()
+            ),
+            PlacementStatus::NeedsSetup { .. }
+        ));
     }
 
     #[test]
@@ -446,6 +493,7 @@ mod tests {
         let all = SetupState {
             inputs: ["team".to_string()].into(),
             secrets: ["GITLAB_TOKEN".to_string()].into(),
+            ..SetupState::default()
         };
         assert_eq!(
             placement_status(Some(&w), &p, &all, &CapabilitySet::default()),
