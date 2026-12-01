@@ -154,6 +154,7 @@ widgets/k8s-context          runs `kubectl config view` → kv card (rows: conte
 widgets/aws-identity         runs `aws sts get-caller-identity` → kv card
 widgets/pods                 runs `kubectl get pods` → table (rows: items)
 widgets/my-pull-requests     runs `gh search prs` → table
+widgets/my-workflow-runs     runs `gh run list` → table (GitHub twin of my-pipelines)
 widgets/my-merge-requests    calls the GitLab API → table
 widgets/my-pipelines         calls the GitLab API → table, refreshes every minute
 widgets/on-call-overview     a composite: service-catalog next to k8s-context

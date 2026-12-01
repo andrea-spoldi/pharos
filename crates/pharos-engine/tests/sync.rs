@@ -37,6 +37,7 @@ fn first_sync_needs_consent_then_stores_snapshot() {
             "my-merge-requests",
             "my-pipelines",
             "my-pull-requests",
+            "my-workflow-runs",
             "on-call-overview",
             "pods",
             "service-catalog",
@@ -48,7 +49,7 @@ fn first_sync_needs_consent_then_stores_snapshot() {
     assert!(plan.platform_changed);
     assert!(plan.needs_consent);
     assert_eq!(plan.errors(), 0);
-    assert_eq!(plan.capabilities.widgets.len(), 10);
+    assert_eq!(plan.capabilities.widgets.len(), 11);
     // The container `on-call-overview` is never diffed.
     assert_eq!(
         plan.capability_changes.keys().collect::<Vec<_>>(),
@@ -59,6 +60,7 @@ fn first_sync_needs_consent_then_stores_snapshot() {
             "my-merge-requests",
             "my-pipelines",
             "my-pull-requests",
+            "my-workflow-runs",
             "pods",
             "service-catalog",
             "team-directory"
@@ -89,6 +91,7 @@ fn first_sync_needs_consent_then_stores_snapshot() {
             "my-merge-requests",
             "my-pipelines",
             "my-pull-requests",
+            "my-workflow-runs",
             "on-call-overview",
             "pods",
             "service-catalog",
@@ -402,7 +405,7 @@ fn lint_errors_block_apply_and_discard_restores_the_clone() {
     let source = engine.source().unwrap().unwrap();
     assert_eq!(git(&source.local_path, &["rev-parse", "HEAD"]), good);
     assert!(!source.local_path.join("widgets/escape").exists());
-    assert_eq!(engine.widgets().unwrap().len(), 11);
+    assert_eq!(engine.widgets().unwrap().len(), 12);
     assert!(matches!(
         engine.apply_sync(true),
         Err(EngineError::NoPendingSync)
@@ -458,6 +461,6 @@ fn state_survives_reopen() {
 
     let engine = Engine::open(&f.data).unwrap();
     assert_eq!(engine.source().unwrap(), source);
-    assert_eq!(engine.widgets().unwrap().len(), 11);
+    assert_eq!(engine.widgets().unwrap().len(), 12);
     assert!(engine.pending_sync().is_none());
 }

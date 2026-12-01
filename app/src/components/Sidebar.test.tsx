@@ -228,6 +228,43 @@ describe("Sidebar", () => {
       expect(screen.queryByRole("tooltip")).toBeNull();
     });
 
+    it("open_toggle_has_a_title", () => {
+      mount();
+      expect(screen.getByRole("button", { name: "Collapse sidebar" }).getAttribute("title")).toBe("Collapse sidebar (⌘\\)");
+    });
+
+    it("syncing_in_rail_keeps_its_tooltip_and_ignores_clicks", () => {
+      setSidebarMode("rail");
+      const onSync = vi.fn();
+      mount({ syncing: true, onSync });
+      const icon = screen.getByRole("button", { name: "Syncing…" }) as HTMLButtonElement;
+      // aria-disabled, not disabled: a disabled button gets no mouse events, so no tooltip.
+      expect(icon.disabled).toBe(false);
+      expect(icon.getAttribute("aria-disabled")).toBe("true");
+      fireEvent.mouseOver(icon);
+      expect(screen.getByRole("tooltip").textContent).toBe("Syncing…");
+      fireEvent.click(icon);
+      expect(onSync).not.toHaveBeenCalled();
+    });
+
+    it("tooltip_clears_on_mouse_leave", () => {
+      setSidebarMode("rail");
+      mount();
+      fireEvent.mouseOver(screen.getByRole("button", { name: "Ops" }));
+      expect(screen.getByRole("tooltip")).toBeTruthy();
+      fireEvent.mouseLeave(document.querySelector("aside.sidebar") as HTMLElement);
+      expect(screen.queryByRole("tooltip")).toBeNull();
+    });
+
+    it("tooltip_clears_when_the_rail_scrolls", () => {
+      setSidebarMode("rail");
+      mount();
+      fireEvent.mouseOver(screen.getByRole("button", { name: "Ops" }));
+      expect(screen.getByRole("tooltip")).toBeTruthy();
+      fireEvent.scroll(document.querySelector("aside.sidebar") as HTMLElement);
+      expect(screen.queryByRole("tooltip")).toBeNull();
+    });
+
     it("no_tooltip_when_open", () => {
       mount();
       fireEvent.focusIn(screen.getByRole("button", { name: "Ops" }));

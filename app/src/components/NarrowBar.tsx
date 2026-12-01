@@ -93,6 +93,18 @@ export function NarrowBar(props: {
       <div
         class="narrow-menu"
         ref={root}
+        onFocusOut={(e) => {
+          // Tabbing out closes the menu; focus moving inside it, or into the portalled
+          // new-dashboard dialog, does not.
+          const next = e.relatedTarget;
+          if (
+            open() &&
+            next instanceof Element &&
+            !root?.contains(next) &&
+            !next.closest(".dialog-backdrop")
+          )
+            close(false);
+        }}
         onKeyDown={(e) => {
           if (e.key === "Escape" && open()) {
             e.stopPropagation();
@@ -126,7 +138,7 @@ export function NarrowBar(props: {
                 <NewDashboardButton
                   class="menu-item"
                   onCreated={(d) => {
-                    close(false);
+                    close(true);
                     props.onCreated(d);
                   }}
                 />

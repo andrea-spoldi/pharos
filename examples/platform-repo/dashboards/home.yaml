@@ -18,3 +18,11 @@ spec:
       h: 4
       inputs:
         project: "acme%2F{{ user.team }}"
+    - { widget: my-pull-requests, x: 0, y: 12, w: 6, h: 4 }
+    - widget: my-workflow-runs
+      x: 6
+      y: 12
+      w: 6
+      h: 4
+      inputs:
+        repo: "acme/{{ user.team }}"

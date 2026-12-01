@@ -33,6 +33,10 @@ Connect `/tmp/platform` (branch `main`).
 4. Open **Cluster**. **Pods** lists the pods of the `payments-team` namespace (your team), not `default`.
    The dashboard is read-only: no Inputs link and no form on the card.
 
+4b. Scroll to the GitHub row on **Home**: **My Pull Requests** and **My Workflow Runs**, which lists runs of
+   `acme/payments-team` through `gh run list`. It needs `gh auth login`. In your own dashboard, **Add widget** →
+   **My Workflow Runs** asks for a repository in the card; type one you can read.
+
 ## Your own dashboard: in-card setup
 
 5. Create a dashboard (for example **Scratch**) and **Add widget**: **Pods on Cluster**.

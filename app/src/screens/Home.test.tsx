@@ -35,6 +35,8 @@ vi.mock("../bindings", () => ({
     createDashboard: vi.fn(),
     renameDashboard: vi.fn(),
     deleteDashboard: vi.fn(),
+    customizeDashboard: vi.fn(),
+    setLanding: vi.fn(),
   },
 }));
 
@@ -171,6 +173,9 @@ describe("Home", () => {
     expect(alert.textContent).toContain("widgets/x/widget.yaml spec.source.path");
     expect(screen.queryByText("Approve and apply")).toBeNull();
     expect(screen.queryByTestId("capabilities")).toBeNull();
+    // Nothing is applied yet, so the sidebar lists no dashboard sections.
+    expect(screen.queryByRole("navigation", { name: "Platform dashboards" })).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "Your dashboards" })).toBeNull();
   });
 
   it("offers a new review when the clone moved under the plan", async () => {
@@ -431,6 +436,41 @@ describe("Home", () => {
       await waitFor(() => expect(within(nav).queryByRole("button", { name: "Renamed" })).toBeNull());
       expect(screen.getByRole("navigation", { name: "Your dashboards" })).toBe(nav);
       await waitFor(() => expect(history.get()).toBe("/d/p%3Ahome"));
+    });
+
+    it("sidebar_refreshes_after_customize_and_landing", async () => {
+      vi.mocked(commands.planSync).mockResolvedValue(ok(upToDate));
+      const ops: DashboardView = { ...home, id: "p:ops", metadata: { ...home.metadata, name: "ops", title: "Ops" } };
+      const fork: DashboardView = {
+        ...home,
+        id: "u:7",
+        origin: "user",
+        editable: true,
+        placements: [],
+        metadata: { ...home.metadata, name: "ops-copy", title: "Ops copy" },
+      };
+      vi.mocked(commands.listDashboards).mockResolvedValue(ok([home, ops]));
+      vi.mocked(commands.customizeDashboard).mockResolvedValue(ok(fork));
+      vi.mocked(commands.setLanding).mockResolvedValue(ok(null));
+      render(() => <Home source={synced} onSynced={() => {}} onDisconnected={() => {}} />);
+      await screen.findByTestId("up-to-date");
+      const mineNav = screen.getByRole("navigation", { name: "Your dashboards" });
+      fireEvent.click(sidebar().getByRole("button", { name: "Ops" }));
+      await waitFor(() => expect(history.get()).toBe("/d/p%3Aops"));
+
+      vi.mocked(commands.listDashboards).mockResolvedValue(ok([home, ops, fork]));
+      fireEvent.click(await screen.findByRole("button", { name: "Customize" }));
+      expect(await within(mineNav).findByRole("button", { name: "Ops copy" })).toBeTruthy();
+      await waitFor(() => expect(history.get()).toBe("/d/u%3A7"));
+
+      vi.mocked(commands.listDashboards).mockResolvedValue(ok([fork, home, ops]));
+      fireEvent.click(await screen.findByRole("button", { name: "Set as landing" }));
+      expect(await within(mineNav).findByRole("button", { name: /^Ops copy\s*\(Landing dashboard\)$/ })).toBeTruthy();
+
+      vi.mocked(commands.listDashboards).mockResolvedValue(ok([home, ops, fork]));
+      fireEvent.click(await screen.findByRole("button", { name: "Clear landing" }));
+      expect(await within(mineNav).findByRole("button", { name: "Ops copy" })).toBeTruthy();
+      expect(screen.getByRole("navigation", { name: "Your dashboards" })).toBe(mineNav);
     });
 
     it("sync_status_region_is_mounted_before_sync", () => {
