@@ -70,6 +70,8 @@ background periodic sync, Windows.
 | 12 | Migrations = re-run `CREATE IF NOT EXISTS` files | No versioning | `rusqlite_migration` with `user_version` |
 | 13 | `csp: null` | Default | Strict CSP from day one |
 | 14 | Specs/tasks drifted from code; all tasks ✅ but flows broken | Manual verification only | Every slice ends with an automated check + a demo script |
+| 15 | **Catalog** (2026-12-01, D-047): Backstage descriptors, refs + relations, lint, `pharos catalog`, SQLite index, explorer, entity and group pages; dashboard Customize → Duplicate | M×3 + S×2 | Browse Components, open `payment-service`, follow a dependency, open `payments-team`; a broken `owner` in the sync review |
+| 16 | **Entity sections + personal views** (D-048, D-049): `EntityPage` templates, `entity`/`annotations` templating, Customize panel with presets and scopes, approval on enable | M×4 + S | Developer view on `payment-service`, switch to On-call, enable Incidents and approve inline; sections that are off run nothing |
 
 ---
 
