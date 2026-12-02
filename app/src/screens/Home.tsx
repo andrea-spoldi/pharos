@@ -10,6 +10,9 @@ import { narrow } from "../viewport";
 import { Dashboards, safeDecode } from "./Dashboards";
 import { Settings } from "./Settings";
 import { AboutYou } from "../components/AboutYou";
+import { kindsPresent, refFromParams, refKind } from "../catalog";
+import { CatalogExplorer } from "./CatalogExplorer";
+import { EntityPage } from "./EntityPage";
 
 const errorCount = (plan: SyncPlan) => plan.diagnostics.filter((d) => d.severity === "error").length;
 
@@ -40,8 +43,14 @@ export function Home(props: {
 }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const params = useParams<{ id?: string }>();
+  const params = useParams<{ id?: string; kind?: string; namespace?: string; name?: string }>();
   const onSettings = () => location.pathname === "/settings";
+  const onExplorer = () => location.pathname.startsWith("/catalog/");
+  const onEntity = () => location.pathname.startsWith("/e/");
+  const entityRef = () => refFromParams(params.kind ?? "", params.namespace ?? "", params.name ?? "");
+  // The kind whose explorer or entity page is open, for the sidebar's current item.
+  const catalogCurrent = () => (onExplorer() ? safeDecode(params.kind ?? "") : onEntity() ? refKind(entityRef()) : undefined);
+  const openCatalog = (kind: string) => navigate(`/catalog/${encodeURIComponent(kind)}`);
   const [plan, setPlan] = createSignal<SyncPlan | null>(null);
   const [busy, setBusy] = createSignal<string | null>(null);
   const [error, setError] = createSignal<IpcError>();
@@ -64,6 +73,18 @@ export function Home(props: {
     () => widgetsVersion(),
     () => unwrap(commands.listDashboards()),
   );
+  // Kinds for the sidebar's Catalog group; a failed read just hides the group.
+  const [entities] = createResource(
+    () => widgetsVersion(),
+    async () => {
+      try {
+        return await unwrap(commands.listEntities({}));
+      } catch {
+        return [];
+      }
+    },
+  );
+  const catalogKinds = () => kindsPresent(entities.latest ?? []);
   const dashboardList = () => (dashboards.error ? [] : (dashboards.latest ?? []));
   // The engine puts the landing dashboard first; computed once, for the sidebar and the page header.
   const landingId = () => dashboardList()[0]?.id;
@@ -168,6 +189,9 @@ export function Home(props: {
             syncing={!!busy()}
             onSettings={() => navigate("/settings")}
             settingsCurrent={onSettings()}
+            catalog={catalogKinds()}
+            catalogCurrent={catalogCurrent()}
+            onCatalog={openCatalog}
           />
         }
       >
@@ -185,6 +209,9 @@ export function Home(props: {
           onSettings={() => navigate("/settings")}
           settingsCurrent={onSettings()}
           neverSynced={neverSynced()}
+          catalog={catalogKinds()}
+          catalogCurrent={catalogCurrent()}
+          onCatalog={openCatalog}
         />
       </Show>
       <main class="main">
@@ -252,6 +279,12 @@ export function Home(props: {
               onChanged={() => setWidgetsVersion((v) => v + 1)}
               onDisconnected={props.onDisconnected}
             />
+          </Match>
+          <Match when={onExplorer() && !neverSynced()}>
+            <CatalogExplorer kind={safeDecode(params.kind ?? "")} />
+          </Match>
+          <Match when={onEntity() && !neverSynced()}>
+            <EntityPage entityRef={entityRef()} />
           </Match>
           <Match when={aboutYou()}>
             <AboutYou

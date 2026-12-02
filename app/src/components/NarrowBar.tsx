@@ -9,6 +9,7 @@ import {
 import type { DashboardView } from "../bindings";
 import { NewDashboardButton } from "./DashboardEditor";
 import { PharosMark } from "./PharosMark";
+import { type CatalogKind, kindLabel } from "../catalog";
 
 const label = (d: DashboardView) => d.metadata.title ?? d.metadata.name;
 
@@ -32,6 +33,9 @@ export function NarrowBar(props: {
   syncing: boolean;
   onSettings: () => void;
   settingsCurrent?: boolean;
+  catalog?: CatalogKind[];
+  catalogCurrent?: string;
+  onCatalog?: (kind: string) => void;
 }) {
   const [open, setOpen] = createSignal(false);
   let root: HTMLDivElement | undefined;
@@ -46,6 +50,8 @@ export function NarrowBar(props: {
   const heading = () =>
     props.settingsCurrent
       ? "Settings"
+      : props.catalogCurrent
+        ? kindLabel(props.catalogCurrent)
       : shown()
         ? label(shown() as DashboardView)
         : props.title;
@@ -125,6 +131,25 @@ export function NarrowBar(props: {
         </button>
         <Show when={open()}>
           <div class="menu">
+            <Show when={props.catalog?.length}>
+              <h2 class="nav-heading">Catalog</h2>
+              <ul class="plain">
+                <For each={props.catalog}>
+                  {(k) => (
+                    <li>
+                      <button
+                        type="button"
+                        class="menu-item"
+                        aria-current={k.kind === props.catalogCurrent ? "page" : undefined}
+                        onClick={choose(() => props.onCatalog?.(k.kind))}
+                      >
+                        {k.label}
+                      </button>
+                    </li>
+                  )}
+                </For>
+              </ul>
+            </Show>
             <Show when={platform().length}>
               <h2 class="nav-heading">Platform</h2>
               <ul class="plain">

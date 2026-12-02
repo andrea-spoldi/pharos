@@ -20,7 +20,24 @@ const list = [view("p:home", "Home"), view("p:ops", "Ops"), view("u:1", "My work
 const base = { dashboards: list, onCreated: () => {}, title: "ACME", status: null, syncing: false, onSettings: () => {}, onOpen: () => {} };
 const trigger = () => screen.getByRole("button", { name: /Home/ });
 
+const catalog = [
+  { kind: "component", label: "Components", mono: "C", count: 3 },
+  { kind: "api", label: "APIs", mono: "A", count: 2 },
+];
+
 describe("NarrowBar", () => {
+  it("lists catalog kinds in the menu", () => {
+    const onCatalog = vi.fn();
+    render(() => <NarrowBar {...base} catalog={catalog} catalogCurrent="api" onCatalog={onCatalog} />);
+    const button = screen.getByRole("button", { name: /APIs/ });
+    fireEvent.click(button);
+    expect(screen.getByRole("heading", { name: "Catalog" })).toBeTruthy();
+    const menu = within(document.querySelector(".menu") as HTMLElement);
+    expect(menu.getByRole("button", { name: "APIs" }).getAttribute("aria-current")).toBe("page");
+    fireEvent.click(menu.getByRole("button", { name: "Components" }));
+    expect(onCatalog).toHaveBeenCalledWith("component");
+  });
+
   it("narrow_bar_menu_lists_both_groups", () => {
     render(() => <NarrowBar {...base} current="p:home" onSync={() => {}} />);
     const button = trigger();

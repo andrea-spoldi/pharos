@@ -11,7 +11,7 @@ initTheme();
 render(
   () => (
     <HashRouter>
-      <Route path={["/", "/d/:id", "/settings"]} component={App} />
+      <Route path={["/", "/d/:id", "/settings", "/catalog/:kind", "/e/:kind/:namespace/:name"]} component={App} />
       <Route path="*" component={() => <Navigate href="/" />} />
     </HashRouter>
   ),

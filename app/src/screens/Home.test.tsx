@@ -11,11 +11,12 @@ window.scrollTo = vi.fn() as typeof window.scrollTo;
 
 /** Home lives inside the router (`#/d/:id`), as in index.tsx. */
 let history = createMemoryHistory();
-const render = (ui: () => JSX.Element) => {
+const render = (ui: () => JSX.Element, path?: string) => {
   history = createMemoryHistory();
+  if (path) history.set({ value: path });
   return renderUi(() => (
     <MemoryRouter history={history}>
-      <Route path={["/", "/d/:id", "/settings"]} component={ui} />
+      <Route path={["/", "/d/:id", "/settings", "/catalog/:kind", "/e/:kind/:namespace/:name"]} component={ui} />
     </MemoryRouter>
   ));
 };
@@ -37,6 +38,7 @@ vi.mock("../bindings", () => ({
     deleteDashboard: vi.fn(),
     customizeDashboard: vi.fn(),
     setLanding: vi.fn(),
+    listEntities: vi.fn(),
   },
 }));
 
@@ -324,6 +326,44 @@ describe("Home", () => {
       expect(changelog.textContent).toContain("added component:default/ledger");
       expect(commands.applySync).toHaveBeenCalledWith(false);
       expect(commands.discardSync).not.toHaveBeenCalled();
+    });
+
+    describe("catalog", () => {
+      const ledger = {
+        ref: "component:default/ledger",
+        kind: "component",
+        namespace: "default",
+        name: "ledger",
+        title: "Ledger",
+        description: null,
+        owner: null,
+        system: null,
+        lifecycle: null,
+        type: null,
+        tags: [],
+      };
+      beforeEach(() => {
+        vi.mocked(commands.planSync).mockResolvedValue(ok(upToDate));
+        vi.mocked(commands.listEntities).mockResolvedValue(ok([ledger]));
+      });
+
+      it("lists catalog kinds in the sidebar", async () => {
+        render(() => <Home source={synced} onSynced={() => {}} onDisconnected={() => {}} />);
+        const nav = await screen.findByRole("navigation", { name: "Catalog" });
+        expect(within(nav).getByRole("button", { name: "Components" })).toBeTruthy();
+      });
+
+      it("renders the explorer at /catalog/:kind", async () => {
+        render(() => <Home source={synced} onSynced={() => {}} onDisconnected={() => {}} />, "/catalog/component");
+        expect(await screen.findByTestId("catalog-explorer")).toBeTruthy();
+        const nav = await screen.findByRole("navigation", { name: "Catalog" });
+        expect(within(nav).getByRole("button", { name: "Components" }).getAttribute("aria-current")).toBe("page");
+      });
+
+      it("renders the entity page at /e/:kind/:namespace/:name", async () => {
+        render(() => <Home source={synced} onSynced={() => {}} onDisconnected={() => {}} />, "/e/component/default/ledger");
+        expect((await screen.findByTestId("entity-page")).dataset.ref).toBe("component:default/ledger");
+      });
     });
 
     it("asks again when capabilities changed", async () => {
