@@ -60,6 +60,7 @@ const firstPlan: SyncPlan = {
   platform_changed: true,
   widgets: { ...none, added: ["k8s-context", "my-pipelines"] },
   dashboards: { ...none, added: ["home"] },
+  catalog: none,
   diagnostics: [],
   capabilities: {
     "k8s-context": { executables: ["kubectl"] },
@@ -309,6 +310,20 @@ describe("Home", () => {
       expect(onSynced).toHaveBeenCalled();
       // Initial load, the up-to-date launch sync, then the applied update.
       await waitFor(() => expect(commands.listDashboards).toHaveBeenCalledTimes(3));
+    });
+
+    it("applies a catalog-only change at the same commit instead of dropping it", async () => {
+      // E.g. the first launch after an upgrade that adds the catalog index.
+      vi.mocked(commands.planSync).mockResolvedValue(
+        ok({ ...upToDate, catalog: { ...none, added: ["component:default/ledger"] } }),
+      );
+      render(() => <Home source={synced} onSynced={() => {}} onDisconnected={() => {}} />);
+
+      const changelog = await screen.findByTestId("changelog");
+      expect(changelog.textContent).toContain("Catalog:");
+      expect(changelog.textContent).toContain("added component:default/ledger");
+      expect(commands.applySync).toHaveBeenCalledWith(false);
+      expect(commands.discardSync).not.toHaveBeenCalled();
     });
 
     it("asks again when capabilities changed", async () => {

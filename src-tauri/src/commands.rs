@@ -3,9 +3,9 @@
 //! be taken on the main thread.
 
 use pharos_engine::{
-    CommandError as RunCommandError, DashboardView, Engine, EngineError, FileError, GitError,
-    HttpError, PlacementGeometry, Report, SettingsView, Source, StoredKind, SyncPlan, WidgetData,
-    WidgetSummary,
+    CommandError as RunCommandError, DashboardView, Engine, EngineError, EntityDetail,
+    EntityFilter, EntitySummary, FileError, GitError, HttpError, PlacementGeometry, Report,
+    SettingsView, Source, StoredKind, SyncPlan, WidgetData, WidgetSummary,
 };
 use pharos_manifest::{Platform, Widget};
 use serde::Serialize;
@@ -284,6 +284,24 @@ pub async fn discard_sync(state: State<'_, AppState>) -> CmdResult<()> {
 #[specta::specta]
 pub async fn list_widgets(state: State<'_, AppState>) -> CmdResult<Vec<Widget>> {
     with_engine(state, |e| e.widgets()).await
+}
+
+/// Catalog entities of the last applied sync matching `filter` (plain strings only),
+/// sorted by reference. Reads the stored index, never the clone.
+#[tauri::command]
+#[specta::specta]
+pub async fn list_entities(
+    state: State<'_, AppState>,
+    filter: EntityFilter,
+) -> CmdResult<Vec<EntitySummary>> {
+    with_engine(state, move |e| e.list_entities(&filter)).await
+}
+
+/// One catalog entity by `kind:namespace/name` or `kind:name`, with its relations.
+#[tauri::command]
+#[specta::specta]
+pub async fn get_entity(state: State<'_, AppState>, entity_ref: String) -> CmdResult<EntityDetail> {
+    with_engine(state, move |e| e.get_entity(&entity_ref)).await
 }
 
 /// Platform dashboards of the last applied sync, with each placement's status.

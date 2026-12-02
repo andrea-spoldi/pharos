@@ -10,6 +10,7 @@ const plan: SyncPlan = {
   platform_changed: false,
   widgets: { ...none, changed: ["status-page"] },
   dashboards: none,
+  catalog: none,
   diagnostics: [],
   capabilities: {
     "status-page": { hosts: ["https://status.acme.dev"] },
@@ -52,6 +53,12 @@ describe("SyncReview", () => {
     expect(removed.textContent).toContain("No longer needed");
     expect(removed.textContent).toContain("legacy");
     expect(removed.textContent).toContain("kubectl");
+  });
+
+  it("shows catalog changes on their own line", () => {
+    show({ ...plan, catalog: { ...none, added: ["component:default/audit"] } });
+    const line = screen.getByText("Catalog:").closest("li")!;
+    expect(line.textContent).toContain("added component:default/audit");
   });
 
   it("Apply, keep these blocked calls onApply(false)", () => {

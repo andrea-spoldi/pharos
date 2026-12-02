@@ -94,6 +94,7 @@ export function SyncReview(props: {
       <ul class="plain">
         <ChangeLine label="Widgets" changes={props.plan.widgets} />
         <ChangeLine label="Dashboards" changes={props.plan.dashboards} />
+        <ChangeLine label="Catalog" changes={props.plan.catalog} />
         <Show when={props.plan.platform_changed}>
           <li>
             <strong>Platform settings</strong> changed
