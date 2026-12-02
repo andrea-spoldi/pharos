@@ -1,6 +1,6 @@
 //! Entities parsed from catalog documents.
 
-use super::refs::{EntityKind, EntityRef, field_default_kind, parse_ref};
+use super::refs::{EntityKind, EntityRef, field_default_kind, is_valid_name, parse_ref};
 use super::relations::{Relation, compute_relations};
 use crate::diagnostic::{Diagnostic, Sink};
 use serde_json::Value;
@@ -109,6 +109,21 @@ impl Catalog {
     /// The first entity with this reference.
     pub fn get(&self, r: &EntityRef) -> Option<&Entity> {
         self.entities.iter().find(|e| &e.entity_ref == r)
+    }
+
+    /// Entities with this name (case-insensitive), of any kind or namespace, once per
+    /// reference, in catalog order.
+    pub fn named(&self, name: &str) -> Vec<&Entity> {
+        let name = name.to_ascii_lowercase();
+        let mut found: Vec<&Entity> = Vec::new();
+        for e in &self.entities {
+            if e.entity_ref.name == name
+                && found.last().is_none_or(|l| l.entity_ref != e.entity_ref)
+            {
+                found.push(e);
+            }
+        }
+        found
     }
 
     /// Relations whose source is `r`; both directions are stored, so this is all of them.
@@ -272,6 +287,22 @@ fn read_document(
     let meta = &json["metadata"];
     let text = |v: &Value| v.as_str().map(str::to_owned);
     let namespace = text(&meta["namespace"]).unwrap_or_else(|| "default".into());
+    let mut named_ok = true;
+    for (field, value) in [("name", name?), ("namespace", namespace.as_str())] {
+        if !is_valid_name(value) {
+            sink.error(
+                "catalog-invalid-name",
+                &at(&format!("metadata.{field}")),
+                format!(
+                    "`{value}` is not a valid {field}: letters and digits joined by single `-`, `_` or `.`, at most 63 characters"
+                ),
+            );
+            named_ok = false;
+        }
+    }
+    if !named_ok {
+        return None;
+    }
     let entity_ref = match parse_ref(&format!("{kind}:{namespace}/{}", name?), None, "default") {
         Ok(r) => r,
         Err(e) => {

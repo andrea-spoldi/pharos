@@ -130,7 +130,7 @@ pub fn parse_ref(
         Some((ns, name)) => (ns, name),
         None => (default_namespace, rest),
     };
-    if !is_part(namespace) || !is_part(name) {
+    if !is_valid_name(namespace) || !is_valid_name(name) {
         return Err(malformed());
     }
     Ok(EntityRef {
@@ -140,11 +140,18 @@ pub fn parse_ref(
     })
 }
 
-/// Backstage's name characters: letters, digits, `-`, `_`, `.`.
-fn is_part(s: &str) -> bool {
-    !s.is_empty()
-        && s.chars()
-            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
+/// Backstage's rule for names and namespaces: runs of ASCII letters and digits joined by
+/// single `-`, `_` or `.`, at most 63 characters (`^[A-Za-z0-9]+([-_.][A-Za-z0-9]+)*$`).
+pub fn is_valid_name(s: &str) -> bool {
+    let separator = |c: char| matches!(c, '-' | '_' | '.');
+    (1..=63).contains(&s.len())
+        && s.chars().all(|c| c.is_ascii_alphanumeric() || separator(c))
+        && !s.starts_with(separator)
+        && !s.ends_with(separator)
+        && !s
+            .as_bytes()
+            .windows(2)
+            .any(|w| separator(w[0] as char) && separator(w[1] as char))
 }
 
 /// The kind a relation field implies when its value names none (Backstage's defaults).
@@ -260,6 +267,36 @@ mod tests {
                 matches!(field("owner", bad), Err(RefError::Malformed(_))),
                 "{bad}: {:?}",
                 field("owner", bad)
+            );
+        }
+    }
+
+    #[test]
+    fn backstage_name_rule() {
+        let longest = "a".repeat(63);
+        for ok in ["payment-service", "a", "a.b_c-d", "A1", longest.as_str()] {
+            assert!(is_valid_name(ok), "{ok}");
+        }
+        let too_long = "a".repeat(64);
+        for bad in [
+            "",
+            ".",
+            "..",
+            "-a",
+            "a-",
+            "a..b",
+            "a--b",
+            "a/b",
+            "a b",
+            "é",
+            too_long.as_str(),
+        ] {
+            assert!(!is_valid_name(bad), "{bad}");
+        }
+        for bad in ["component:..", "component:a-/b"] {
+            assert!(
+                matches!(parse_ref(bad, None, "default"), Err(RefError::Malformed(_))),
+                "{bad}"
             );
         }
     }

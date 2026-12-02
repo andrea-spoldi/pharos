@@ -2815,6 +2815,7 @@ dependencies = [
  "insta",
  "pharos-manifest",
  "serde_json",
+ "tempfile",
 ]
 
 [[package]]

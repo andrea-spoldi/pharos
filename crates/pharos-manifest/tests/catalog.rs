@@ -285,6 +285,53 @@ fn kinds_are_indexed() {
 }
 
 #[test]
+fn invalid_names_are_reported_not_indexed() {
+    let body = "apiVersion: backstage.io/v1alpha1\nkind: Component\nmetadata: { name: '..' }\nspec: {}\n---\napiVersion: backstage.io/v1alpha1\nkind: Component\nmetadata: { name: ok, namespace: a..b }\nspec: {}\n";
+    let dir = repo(&[("catalog/bad.yaml", body)]);
+    let (catalog, diags) = loaded(dir.path());
+    let found: Vec<_> = diags
+        .iter()
+        .map(|d| (d.code, d.path.clone().unwrap_or_default()))
+        .collect();
+    assert_eq!(
+        found,
+        [
+            ("catalog-invalid-name", "[0].metadata.name".to_string()),
+            ("catalog-invalid-name", "[1].metadata.namespace".to_string()),
+        ]
+    );
+    assert!(
+        diags[0].message.contains("`..` is not a valid name"),
+        "{}",
+        diags[0].message
+    );
+    assert!(
+        diags[1].message.contains("`a..b` is not a valid namespace"),
+        "{}",
+        diags[1].message
+    );
+    assert!(catalog.entities.is_empty());
+}
+
+#[test]
+fn named_finds_every_kind_case_insensitively() {
+    let body = "apiVersion: backstage.io/v1alpha1\nkind: System\nmetadata: { name: payments }\nspec: {}\n---\napiVersion: backstage.io/v1alpha1\nkind: Component\nmetadata: { name: Payments, namespace: ops }\nspec: {}\n";
+    let dir = repo(&[("catalog/p.yaml", body), ("catalog/p2.yaml", body)]);
+    let (catalog, _) = loaded(dir.path());
+    let refs = |name: &str| -> Vec<String> {
+        catalog
+            .named(name)
+            .iter()
+            .map(|e| e.entity_ref.to_string())
+            .collect()
+    };
+    let want = ["component:ops/payments", "system:default/payments"];
+    assert_eq!(refs("payments"), want, "duplicates count once");
+    assert_eq!(refs("PAYMENTS"), want);
+    assert!(refs("nobody").is_empty());
+}
+
+#[test]
 fn example_catalog_is_clean() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/platform-repo");
     let (catalog, diags) = loaded(&dir);
