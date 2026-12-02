@@ -292,7 +292,10 @@ spec:
     rows: items
 ```
 
-List items are addressed by index (`contexts.0.items`). `rows` is applied before the
+List items are addressed by index (`contexts.0.items`). A key that contains dots goes in
+brackets as one segment: `metadata.annotations[slack.com/channel]`, which is handy for
+Backstage annotations. The same path syntax works for `rows`, column `field`s and an enum
+input's `field`. `rows` is applied before the
 500-row cap, so a view shows at most 500 rows after selection. `aws --query` and
 `gh --jq` remain a fine alternative when the tool can shape its own output. There are
 no filters or expressions in `rows`; filtering arrives in slice 14. `rows` does not
