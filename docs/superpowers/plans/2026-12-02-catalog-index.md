@@ -172,7 +172,7 @@
 - [ ] **Step 1: Write the failing tests** (example repo, after the first apply):
   - no filter → 14 summaries, sorted;
   - `kind: "Component"` → the 3 components;
-  - `owner: "payments-team"` → 6: payment-service, ledger, payments-api, payments system, postgres-payments, and the group itself? **No:** a group has no owner. Assert the exact set from the example data;
+  - `owner: "payments-team"` → exactly 5: `api:default/payments-api`, `component:default/ledger`, `component:default/payment-service`, `resource:default/postgres-payments`, `system:default/payments`;
   - `lifecycle: "experimental"` → `[component:default/ledger]`;
   - `tag: "java"` → `[component:default/payment-service]`;
   - `query: "SEPA"` → payment-service;
