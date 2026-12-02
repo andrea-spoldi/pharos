@@ -26,8 +26,9 @@ The example platform repo now holds a Backstage catalog, and column paths can re
 
    Expected:
    - its Repository and Runbook links;
-   - the five annotations: `slack.com/channel`, `pharos.io/oncall`, `gitlab.com/project-id`, `backstage.io/kubernetes-id` and `pagerduty.com/service-id`;
    - its relations: owner payments-team, system payments, depends on postgres-payments, and provides/consumes APIs.
+
+   `show` does not print annotations. The Team Directory's Slack and On-call columns below are where annotations show up.
 4. Break a rows path:
    1. In a scratch copy of the repo, set a widget's `rows:` to `items[a.b`.
    2. Run lint.
