@@ -147,11 +147,15 @@ pub(crate) fn read_file(
     }
     match fs::metadata(path) {
         Ok(meta) if meta.len() > MAX_FILE_BYTES => {
-            sink.error(
-                "catalog-too-large",
-                "",
-                format!("{} bytes; catalog files may be at most 1 MB", meta.len()),
-            );
+            // Only Backstage descriptors are limited: a large data file that widgets read is
+            // left alone, as every non-Backstage file under the catalog path is.
+            if holds_descriptors(path) {
+                sink.error(
+                    "catalog-too-large",
+                    "",
+                    format!("{} bytes; catalog files may be at most 1 MB", meta.len()),
+                );
+            }
             return;
         }
         Ok(_) => {}
@@ -193,6 +197,17 @@ pub(crate) fn read_file(
         if let Some(e) = read_document(doc, file, &prefix, &mut sink) {
             entities.push(e);
         }
+    }
+}
+
+/// Whether an oversize file's first 64 KB mention a Backstage `apiVersion`; the rest is not read.
+fn holds_descriptors(path: &Path) -> bool {
+    use std::io::Read;
+    let mut head = Vec::new();
+    let read = fs::File::open(path).and_then(|f| f.take(64 * 1024).read_to_end(&mut head));
+    read.is_ok() && {
+        let head = String::from_utf8_lossy(&head);
+        API_VERSIONS.iter().any(|v| head.contains(v))
     }
 }
 

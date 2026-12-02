@@ -211,6 +211,20 @@ fn oversize_file_is_an_error_and_skipped() {
 }
 
 #[test]
+fn oversize_data_file_is_left_to_widgets() {
+    let mut big = String::from(
+        "apiVersion: catalog.acme.dev/v1\nkind: ServiceList\nmetadata: { name: all }\nspec:\n  services:\n",
+    );
+    while big.len() <= 1024 * 1024 {
+        big.push_str("    - { name: some-service, owner: some-team, tier: 2 }\n");
+    }
+    let dir = repo(&[("catalog/services/all.yaml", &big)]);
+    let (catalog, diags) = loaded(dir.path());
+    assert!(catalog.entities.is_empty());
+    assert!(diags.is_empty(), "{diags:#?}");
+}
+
+#[test]
 fn symlink_out_of_repo_is_an_error() {
     let outside = tempfile::tempdir().unwrap();
     fs::write(outside.path().join("secret.yaml"), COMPONENT).unwrap();
