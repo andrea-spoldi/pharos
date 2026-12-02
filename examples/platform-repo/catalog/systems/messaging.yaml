@@ -1,0 +1,7 @@
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: messaging
+  description: Everything that reaches a customer's inbox or phone
+spec:
+  owner: platform-team

@@ -1,0 +1,39 @@
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata:
+  name: priya.raman
+spec:
+  profile:
+    displayName: Priya Raman
+    email: priya.raman@acme.dev
+  memberOf: [payments-team]
+---
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata:
+  name: marco.bianchi
+spec:
+  profile:
+    displayName: Marco Bianchi
+    email: marco.bianchi@acme.dev
+  memberOf: [payments-team]
+---
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata:
+  name: jonas.weber
+spec:
+  profile:
+    displayName: Jonas Weber
+    email: jonas.weber@acme.dev
+  memberOf: [platform-team]
+---
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata:
+  name: sara.lind
+spec:
+  profile:
+    displayName: Sara Lind
+    email: sara.lind@acme.dev
+  memberOf: [platform-team]

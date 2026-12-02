@@ -1,0 +1,9 @@
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: postgres-payments
+  description: Primary Postgres database for payments and the ledger
+spec:
+  type: database
+  owner: payments-team
+  system: payments

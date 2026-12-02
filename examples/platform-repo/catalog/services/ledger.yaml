@@ -1,0 +1,12 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: ledger
+  title: Ledger
+  description: Double-entry ledger behind settlements
+spec:
+  type: service
+  lifecycle: experimental
+  owner: payments-team
+  system: payments
+  dependsOn: [resource:postgres-payments]

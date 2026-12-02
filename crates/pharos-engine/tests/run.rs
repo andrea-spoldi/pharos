@@ -41,13 +41,17 @@ fn service_catalog_reads_catalog_files_with_their_source() {
     let names: Vec<_> = data.rows.iter().map(|r| &r["metadata"]["name"]).collect();
     assert_eq!(
         names,
-        [&json!("notification-service"), &json!("payment-service")]
+        [
+            &json!("ledger"),
+            &json!("notification-service"),
+            &json!("payment-service")
+        ]
     );
     assert_eq!(
-        data.rows[1]["_source"],
+        data.rows[2]["_source"],
         "catalog/services/payment-service.yaml"
     );
-    assert_eq!(data.rows[1]["spec"]["tier"], 1);
+    assert_eq!(data.rows[2]["spec"]["lifecycle"], "production");
 }
 
 #[test]
@@ -64,7 +68,7 @@ fn runs_the_applied_snapshot_not_the_files_on_disk() {
 
     let data = engine.run_placement("p:home", &[4]).unwrap();
 
-    assert_eq!(data.rows.len(), 2);
+    assert_eq!(data.rows.len(), 3);
 }
 
 #[test]
@@ -191,7 +195,7 @@ fn run_by_path_reaches_an_approved_leaf_in_a_user_composite() {
 
     let data = engine.run_placement("u:1", &[0, 1]).unwrap();
 
-    assert_eq!(data.rows.len(), 2);
+    assert_eq!(data.rows.len(), 3);
 }
 
 #[test]
@@ -253,7 +257,7 @@ fn run_reaches_a_leaf_inside_a_user_group() {
 
     let data = engine.run_placement("u:1", &[0, 0]).unwrap();
 
-    assert_eq!(data.rows.len(), 2);
+    assert_eq!(data.rows.len(), 3);
 }
 
 #[test]
@@ -328,7 +332,7 @@ fn first_sync_applied_without_approval_blocks_capable_widgets() {
 
     let home = engine.dashboards().unwrap().remove(0);
     assert_eq!(home.placements[4].status, PlacementStatus::Runnable);
-    assert_eq!(engine.run_placement("p:home", &[4]).unwrap().rows.len(), 2);
+    assert_eq!(engine.run_placement("p:home", &[4]).unwrap().rows.len(), 3);
     // Approving one widget leaves the others blocked.
     assert!(matches!(
         home.placements[2].status,
