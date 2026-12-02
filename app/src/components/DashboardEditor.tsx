@@ -212,7 +212,7 @@ export function NewDashboardButton(props: { class?: string; onCreated: (created:
 type Open = "group" | "add" | "rename" | "delete" | undefined;
 
 /**
- * The compose toolbar for `dashboard`. Customize shows on a non-landing platform dashboard;
+ * The compose toolbar for `dashboard`. Duplicate shows on a non-landing platform dashboard;
  * the rest are shown only when it is the user's own (`editable`). Each mutation calls
  * `onChanged` so the screen refetches from the engine rather than patching its own copy.
  */
@@ -247,11 +247,11 @@ export function DashboardToolbar(props: {
             title="Make an editable copy of this dashboard"
             onClick={() =>
               action.run(async () => {
-                props.onCreated(await unwrap(commands.customizeDashboard(d().id)));
+                props.onCreated(await unwrap(commands.duplicateDashboard(d().id)));
               })
             }
           >
-            Customize
+            Duplicate
           </button>
         )}
       </Show>

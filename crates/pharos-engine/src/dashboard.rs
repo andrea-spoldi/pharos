@@ -54,7 +54,7 @@ pub struct PlacementView {
     pub h: u32,
     pub manifest: Option<Widget>,
     /// Manifest-style values for the widget's inputs: the dashboard YAML's, or for a user
-    /// placement those Customize copied. May hold `{{ user.* }}` templates.
+    /// placement those Duplicate copied. May hold `{{ user.* }}` templates.
     pub inputs: BTreeMap<String, String>,
     /// Plain values the user typed for this placement; they win over `inputs`. Empty for
     /// platform placements and the children a composite widget expands into.

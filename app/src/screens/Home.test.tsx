@@ -36,7 +36,7 @@ vi.mock("../bindings", () => ({
     createDashboard: vi.fn(),
     renameDashboard: vi.fn(),
     deleteDashboard: vi.fn(),
-    customizeDashboard: vi.fn(),
+    duplicateDashboard: vi.fn(),
     setLanding: vi.fn(),
     listEntities: vi.fn(),
   },
@@ -493,7 +493,7 @@ describe("Home", () => {
       await waitFor(() => expect(history.get()).toBe("/d/p%3Ahome"));
     });
 
-    it("sidebar_refreshes_after_customize_and_landing", async () => {
+    it("sidebar_refreshes_after_duplicate_and_landing", async () => {
       vi.mocked(commands.planSync).mockResolvedValue(ok(upToDate));
       const ops: DashboardView = { ...home, id: "p:ops", metadata: { ...home.metadata, name: "ops", title: "Ops" } };
       const fork: DashboardView = {
@@ -505,7 +505,7 @@ describe("Home", () => {
         metadata: { ...home.metadata, name: "ops-copy", title: "Ops copy" },
       };
       vi.mocked(commands.listDashboards).mockResolvedValue(ok([home, ops]));
-      vi.mocked(commands.customizeDashboard).mockResolvedValue(ok(fork));
+      vi.mocked(commands.duplicateDashboard).mockResolvedValue(ok(fork));
       vi.mocked(commands.setLanding).mockResolvedValue(ok(null));
       render(() => <Home source={synced} onSynced={() => {}} onDisconnected={() => {}} />);
       await screen.findByTestId("up-to-date");
@@ -514,7 +514,7 @@ describe("Home", () => {
       await waitFor(() => expect(history.get()).toBe("/d/p%3Aops"));
 
       vi.mocked(commands.listDashboards).mockResolvedValue(ok([home, ops, fork]));
-      fireEvent.click(await screen.findByRole("button", { name: "Customize" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Duplicate" }));
       expect(await within(mineNav).findByRole("button", { name: "Ops copy" })).toBeTruthy();
       await waitFor(() => expect(history.get()).toBe("/d/u%3A7"));
 

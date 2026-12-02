@@ -52,7 +52,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             commands::rename_placement,
             commands::set_placement_inputs,
             commands::set_layout,
-            commands::customize_dashboard,
+            commands::duplicate_dashboard,
             commands::remove_widget,
             commands::set_landing,
         ])

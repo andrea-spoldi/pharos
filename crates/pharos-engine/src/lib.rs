@@ -606,7 +606,7 @@ impl Engine {
     /// seeds it with copies of that dashboard's own placements (widget, geometry,
     /// inputs). A container widget is copied as one row referencing it by name; it
     /// re-expands from the manifest at render time, so no nesting is copied.
-    pub fn customize_dashboard(&mut self, platform_id: &str) -> Result<DashboardView> {
+    pub fn duplicate_dashboard(&mut self, platform_id: &str) -> Result<DashboardView> {
         let DashboardId::Platform(name) = parse_id(platform_id)? else {
             return Err(EngineError::UnknownDashboard(platform_id.into()));
         };
@@ -615,7 +615,7 @@ impl Engine {
             .into_iter()
             .find(|d| d.metadata.name == name)
             .ok_or_else(|| EngineError::UnknownDashboard(platform_id.into()))?;
-        // A blank title counts as absent: Customize seeds, it never errors on a degenerate one.
+        // A blank title counts as absent: Duplicate seeds, it never errors on a degenerate one.
         let title = template
             .metadata
             .title

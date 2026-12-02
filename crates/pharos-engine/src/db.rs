@@ -393,7 +393,7 @@ pub struct PlacementRow {
     pub w: u32,
     pub h: u32,
     pub position: i64,
-    /// JSON object text: manifest-style values (templates allowed), e.g. copied by Customize.
+    /// JSON object text: manifest-style values (templates allowed), e.g. copied by Duplicate.
     pub inputs: String,
     /// JSON object text: plain values the user typed (`set_placement_inputs`).
     pub typed_inputs: String,

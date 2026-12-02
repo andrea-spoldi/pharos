@@ -1,5 +1,5 @@
 //! Values typed into a user placement (`set_placement_inputs`): stored apart from the
-//! template values Customize copies, validated against the widget's declared inputs, and
+//! template values Duplicate copies, validated against the widget's declared inputs, and
 //! used at run time as plain user data (percent-encoded whole in URLs).
 
 mod common;
@@ -272,7 +272,7 @@ fn dots_and_delimiters_inside_a_value_stay_one_segment() {
 #[test]
 fn copied_template_still_renders() {
     let mut engine = engine(None);
-    let view = engine.customize_dashboard("p:local").unwrap();
+    let view = engine.duplicate_dashboard("p:local").unwrap();
     assert_eq!(
         view.placements[0].inputs,
         BTreeMap::from([("ns".to_string(), "copied-{{ user.team }}".to_string())])
@@ -287,7 +287,7 @@ fn copied_template_still_renders() {
 #[test]
 fn typed_overrides_copied_then_clear_falls_back() {
     let mut engine = engine(None);
-    let view = engine.customize_dashboard("p:local").unwrap();
+    let view = engine.duplicate_dashboard("p:local").unwrap();
     let row = view.placements[0].id.unwrap();
 
     let view = engine
