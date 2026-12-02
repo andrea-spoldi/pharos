@@ -1,0 +1,18 @@
+---
+source: crates/pharos-cli/tests/catalog.rs
+expression: stdout(&out)
+---
+component:default/payment-service
+  title      Payment Service
+  file       catalog/components.yaml
+  type       service
+  lifecycle  production
+  owner      group:default/payments-team
+  system     system:default/payments
+  link       Repository <https://gitlab.com/acme/payment-service>
+Relations:
+  ownedBy      group:default/payments-team
+  partOf       system:default/payments
+  dependsOn    component:default/ghost (not in catalog)
+  dependsOn    resource:default/postgres-payments
+  providesApi  api:default/payments-api
