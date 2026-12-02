@@ -95,6 +95,11 @@ export type CapabilityChange = {
 /**  Capabilities of every widget in a repo, keyed by widget name. This is what users consent to. */
 export type CapabilitySet = { [key in string]: Capabilities };
 
+export type CatalogSettings = {
+	/**  Catalog discovery root, relative to the repo root. */
+	path?: string,
+};
+
 /**  Names added, removed or changed between the stored snapshot and the repo. */
 export type Changes = {
 	added: string[],
@@ -312,6 +317,8 @@ export type PlatformSpec = {
 	dashboards?: string,
 	/**  Where users report a widget's new permissions to the platform team. */
 	support?: Support | null,
+	/**  The software catalog (Backstage descriptors). */
+	catalog?: CatalogSettings,
 };
 
 /**  The configured platform repo. */

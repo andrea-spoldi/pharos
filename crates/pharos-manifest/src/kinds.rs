@@ -51,6 +51,30 @@ pub struct PlatformSpec {
     /// Where users report a widget's new permissions to the platform team.
     #[serde(default)]
     pub support: Option<Support>,
+    /// The software catalog (Backstage descriptors).
+    #[serde(default)]
+    pub catalog: CatalogSettings,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct CatalogSettings {
+    /// Catalog discovery root, relative to the repo root.
+    #[serde(default = "default_catalog_dir")]
+    pub path: String,
+}
+
+impl Default for CatalogSettings {
+    fn default() -> Self {
+        CatalogSettings {
+            path: default_catalog_dir(),
+        }
+    }
+}
+
+fn default_catalog_dir() -> String {
+    "catalog/".into()
 }
 
 /// Contact channel for the platform team; reporting opens it, it never sends anything itself.

@@ -78,6 +78,12 @@ impl fmt::Display for EntityRef {
     }
 }
 
+impl serde::Serialize for EntityRef {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.collect_str(self)
+    }
+}
+
 impl FromStr for EntityRef {
     type Err = RefError;
 

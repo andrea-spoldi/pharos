@@ -29,6 +29,8 @@ pub struct Repo {
     pub widgets: Vec<Loaded<crate::Widget>>,
     pub dashboards: Vec<Loaded<crate::Dashboard>>,
     pub catalog_files: Vec<String>,
+    /// Backstage entities found in the catalog files, with their relations.
+    pub catalog: crate::catalog::Catalog,
 }
 
 /// Discovers and parses every manifest in the repo. Files that fail to parse are reported
@@ -64,12 +66,13 @@ pub fn load(root: &Path) -> (Option<Repo>, Vec<Diagnostic>) {
         None
     };
 
-    let (widgets_dir, dashboards_dir) = match &platform {
+    let (widgets_dir, dashboards_dir, catalog_dir) = match &platform {
         Some(p) => (
             p.manifest.spec.widgets.as_str(),
             p.manifest.spec.dashboards.as_str(),
+            p.manifest.spec.catalog.path.as_str(),
         ),
-        None => ("widgets/", "dashboards/"),
+        None => ("widgets/", "dashboards/", CATALOG_DIR),
     };
 
     let mut widgets = Vec::new();
@@ -101,18 +104,15 @@ pub fn load(root: &Path) -> (Option<Repo>, Vec<Diagnostic>) {
     }
 
     let mut catalog = Vec::new();
-    walk_yaml(&root.join(CATALOG_DIR), &mut catalog);
+    if let Some(dir) = discovery_root(&root, catalog_dir, "spec.catalog.path", &mut out) {
+        walk_yaml(&dir, &mut catalog);
+    }
+    let mut entities = Vec::new();
     let catalog_files = catalog
         .iter()
         .map(|path| {
             let file = display_relative(&root, path);
-            check_catalog_entry(
-                path,
-                &mut Sink {
-                    file: &file,
-                    out: &mut out,
-                },
-            );
+            crate::catalog::read_file(&root, path, &file, &mut out, &mut entities);
             file
         })
         .collect();
@@ -123,6 +123,7 @@ pub fn load(root: &Path) -> (Option<Repo>, Vec<Diagnostic>) {
         widgets,
         dashboards,
         catalog_files,
+        catalog: crate::catalog::Catalog::new(entities),
     };
     (Some(repo), out)
 }
@@ -202,34 +203,6 @@ fn check_header(header: &Value, kind: &str, sink: &mut Sink) -> bool {
     ok
 }
 
-/// Catalog entries are free-form but must be Kubernetes-style.
-fn check_catalog_entry(path: &Path, sink: &mut Sink) {
-    let Some(text) = read(path, sink) else { return };
-    let Some(value) = parse_value(&text, sink) else {
-        return;
-    };
-    if !value.is_mapping() {
-        sink.error(
-            "catalog-shape",
-            "",
-            "catalog entries must be a mapping with apiVersion, kind and metadata.name",
-        );
-        return;
-    }
-    for key in ["apiVersion", "kind"] {
-        if value.get(key).and_then(Value::as_str).is_none() {
-            sink.error("catalog-shape", key, "missing or not a string");
-        }
-    }
-    let name = value
-        .get("metadata")
-        .and_then(|m| m.get("name"))
-        .and_then(Value::as_str);
-    if name.is_none() {
-        sink.error("catalog-shape", "metadata.name", "missing or not a string");
-    }
-}
-
 fn discovery_root(
     root: &Path,
     rel: &str,
@@ -249,7 +222,7 @@ fn discovery_root(
     }
 }
 
-fn read(path: &Path, sink: &mut Sink) -> Option<String> {
+pub(crate) fn read(path: &Path, sink: &mut Sink) -> Option<String> {
     fs::read_to_string(path)
         .map_err(|e| sink.error("read-failed", "", e.to_string()))
         .ok()
@@ -261,7 +234,7 @@ fn parse_value(text: &str, sink: &mut Sink) -> Option<Value> {
         .ok()
 }
 
-fn report(sink: &mut Sink, code: &'static str, path: &str, e: serde_yaml_ng::Error) {
+pub(crate) fn report(sink: &mut Sink, code: &'static str, path: &str, e: serde_yaml_ng::Error) {
     let line = e.location().map(|l| l.line());
     let mut message = e.to_string();
     // The line and path are reported separately.
