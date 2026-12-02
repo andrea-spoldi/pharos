@@ -5,6 +5,7 @@ import { NewDashboardButton } from "./DashboardEditor";
 import { sidebarMode, toggleSidebar } from "../sidebar";
 import { PharosMark } from "./PharosMark";
 import { shortCommit } from "./SyncReview";
+import type { CatalogKind } from "../catalog";
 
 const label = (d: DashboardView) => d.metadata.title ?? d.metadata.name;
 
@@ -50,6 +51,11 @@ export function Sidebar(props: {
   onSettings: () => void;
   settingsCurrent: boolean;
   neverSynced?: boolean;
+  /** Catalog kinds present in the index, in sidebar order. */
+  catalog?: CatalogKind[];
+  /** The kind whose explorer or entity page is open. */
+  catalogCurrent?: string;
+  onCatalog?: (kind: string) => void;
   children?: JSX.Element;
 }) {
   const platform = () => props.dashboards.filter((d) => d.origin === "platform");
@@ -146,6 +152,34 @@ export function Sidebar(props: {
         </button>
       </div>
       <Show when={!props.neverSynced}>
+        <Show when={props.catalog?.length}>
+          <nav class="nav-group" aria-label="Catalog">
+            <h2 class="nav-heading" classList={{ "sr-only": rail() }}>
+              Catalog
+            </h2>
+            <ul class="plain">
+              <For each={props.catalog}>
+                {(k) => (
+                  <li>
+                    <button
+                      type="button"
+                      class="nav-item"
+                      aria-current={k.kind === props.catalogCurrent ? "page" : undefined}
+                      onClick={() => props.onCatalog?.(k.kind)}
+                    >
+                      <span class="nav-mono" aria-hidden="true">
+                        {k.mono}
+                      </span>
+                      <span class="nav-label" classList={{ "sr-only": rail() }}>
+                        {k.label}
+                      </span>
+                    </button>
+                  </li>
+                )}
+              </For>
+            </ul>
+          </nav>
+        </Show>
         <Show when={platform().length}>
           <nav class="nav-group" aria-label="Platform dashboards">
             <h2 class="nav-heading" classList={{ "sr-only": rail() }}>

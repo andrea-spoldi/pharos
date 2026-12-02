@@ -171,6 +171,24 @@ components:
     backgroundColor: "{colors.open-white}"
     rounded: "{rounded.base}"
     padding: "1rem 2rem"
+  chip:
+    backgroundColor: "{colors.open-white}"
+    textColor: "{colors.slate-muted}"
+    rounded: "999px"
+    padding: "1px 8px"
+  chip-kind:
+    backgroundColor: "{colors.accent-wash}"
+    textColor: "{colors.signal-blue}"
+    rounded: "999px"
+    padding: "1px 8px"
+  entity-card:
+    backgroundColor: "{colors.open-white}"
+    rounded: "{rounded.base}"
+    padding: "1rem"
+  owner-card:
+    backgroundColor: "{colors.mist-surface}"
+    rounded: "{rounded.base}"
+    padding: "0.5rem 1rem"
 ---
 
 # Design System: Pharos
@@ -383,7 +401,9 @@ Quiet by default; only the next step is lit.
 The way around the app, kept quiet so the dashboards lead. An Open White column beside the
 tinted page with a Fog Line border on its inner edge and no shadow. From the top: the brand
 (the mark and the platform title) with the source as `owner/repo · branch` in small muted
-text; the collapse toggle; a **Platform** group and a **Mine** group of dashboards, each its
+text; the collapse toggle; a **Catalog** group (one item per catalog kind present, in the order
+Components, APIs, Systems, Domains, Resources, Teams, with the kind's letter as monogram); a
+**Platform** group and a **Mine** group of dashboards, each its
 own `nav` landmark under a Nav Heading, with **+ New dashboard** last in Mine; and a footer
 pinned to the bottom with the sync status (an always-present live region), the short commit,
 **Sync now** and **Settings**.
@@ -400,8 +420,8 @@ pinned to the bottom with the sync status (an always-present live region), the s
   toggles open and rail, except while typing or in a dialog; the choice is saved per device.
 - **Narrow top bar (900px and below):** the sidebar is replaced by an Open White bar with a
   Fog Line bottom edge: the mark and the current dashboard as a menu button that opens the
-  shared overflow menu (both group headings and their dashboards), then Sync now and
-  Settings.
+  shared overflow menu (Catalog, then both dashboard group headings and their dashboards),
+  then Sync now and Settings. On a catalog page the bar names the kind.
 
 ### Segmented Control (theme switcher)
 - The Appearance control in Settings: Light / Dark / System. Native radios (so arrow keys
@@ -449,6 +469,48 @@ The trust surface. A two-column `dl`: the verb (*Run*, *Call*, *Read*) at weight
 the value (the executable, host or repo path) in mono. Each group is headed by the widget
 it belongs to. It must stay readable at a glance, because developers approve exactly what
 it shows.
+
+### Catalog explorer
+- One kind's entities. A page head with the kind (Components, Teams…) and the count, shown
+  as "2 of 3" while filtered.
+- **Filter bar:** one wrapping row: a Search field that grows (min 14rem), then Owner,
+  Lifecycle, Type and Tag selects in the shared input style, each starting with "Any". Labels
+  are 0.85rem and stack above the control. Filters are remembered per kind on the device.
+- **Table:** the shared table inside a borderless-padding card (Name and Owner as Signal Blue
+  links, missing values as "—", Description in Slate Muted). A default Clear filters button
+  ends the filter bar while any filter is set; nothing matching gives a default notice, "No
+  components match these filters.".
+
+### Entity page
+The baseline every catalog entity gets; platform-defined sections come later.
+- **Breadcrumb:** 0.8rem Slate Muted links, `Catalog › Components`, that underline to Ink on
+  hover.
+- **Title row:** the h1 (1.5rem, weight 650, -0.02em) followed by chips.
+- **Chips:** pills (999px radius, 1px Fog Line border, Open White, 0.74rem weight 500, Slate
+  Muted text, 1px by 8px). The kind chip ("Component · service") takes the Halo Rule:
+  Accent Wash fill, Accent Weak border, Signal Blue text. A `production` lifecycle chip turns
+  Harbour Green with a small leading dot. Tags reuse plain chips.
+- **Meta line:** 0.88rem Slate Muted, wrapping: "Owner" and "System" followed by Signal Blue
+  links (the target's catalog title), then the entity's links as link buttons. Rust opens
+  them; the button's tooltip shows the URL. A failure shows a Flare Red line, "Could not open
+  the link.".
+- **Cards:** on a 12-column grid with 1rem gaps: About spans 7, Ownership & relations 5,
+  full-width cards 12. Below 900px every card spans the row. Each card is a `card` with
+  `shadow-card`, a 0.95rem heading and its content in the two-column `fields` list (Slate
+  Muted labels). Rows without a value are left out.
+- **Owner card:** a Mist pane with a Fog Soft border inside Ownership & relations: the owning
+  team's display name as a weight-600 link, then Slack and On-call in mono.
+- **Relation list:** a two-column `dl` (0.9rem): Slate Muted labels (Depends on, Provides,
+  Consumes, Used by, Provided by, Part of, Has part, Member of) and stacked Signal Blue links,
+  only for non-empty relations.
+- **Not in catalog (signature):** a reference that names nothing in the catalog is never a
+  link: its name in Slate Muted followed by an italic 0.75rem "not in catalog". The same
+  marker appears for an owner that is missing.
+- **Group page:** About (display name, description, email, parent, children, Slack,
+  On-call), Members (7/5 beside About) and a full-width **Owns** card that groups owned
+  entities under small Slate Muted kind headings in an auto-fill grid (min 12rem).
+- **Not found:** a page head "Not in the catalog" and a default notice naming the reference
+  in mono, with a "Back to Components" link.
 
 ### Dialog
 - An in-app modal (the browser's `prompt()` and `alert()` are never used). `min(28rem, 100%)`

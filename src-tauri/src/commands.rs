@@ -75,6 +75,8 @@ pub enum ErrorKind {
     BadRef,
     /// No catalog entity with that reference in the last applied sync.
     UnknownEntity,
+    /// The entity has no such link, or it is not an http(s) URL.
+    BadLink,
     Internal,
 }
 
@@ -141,6 +143,7 @@ impl From<EngineError> for CommandError {
             EngineError::Keyring { .. } => ErrorKind::Keyring,
             EngineError::BadRef(_) => ErrorKind::BadRef,
             EngineError::UnknownEntity(_) => ErrorKind::UnknownEntity,
+            EngineError::UnknownLink { .. } | EngineError::UnsafeLink(_) => ErrorKind::BadLink,
         };
         Self {
             kind,
@@ -302,6 +305,27 @@ pub async fn list_entities(
 #[specta::specta]
 pub async fn get_entity(state: State<'_, AppState>, entity_ref: String) -> CmdResult<EntityDetail> {
     with_engine(state, move |e| e.get_entity(&entity_ref)).await
+}
+
+/// Opens the `index`th link of a catalog entity in the browser, from Rust. The frontend
+/// never sees or supplies a URL to open; the engine allows only http(s). `false` when the OS
+/// refused to open it.
+#[tauri::command]
+#[specta::specta]
+pub async fn open_entity_link(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    entity_ref: String,
+    index: u32,
+) -> CmdResult<bool> {
+    let url = with_engine(state, move |e| e.entity_link(&entity_ref, index as usize)).await?;
+    Ok(match app.opener().open_url(&url, None::<&str>) {
+        Ok(()) => true,
+        Err(e) => {
+            eprintln!("open_entity_link: could not open the link: {e}");
+            false
+        }
+    })
 }
 
 /// Platform dashboards of the last applied sync, with each placement's status.

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-27T15:56:39.162Z",
+  "generatedAt": "2026-12-02T14:31:52.672Z",
   "title": "Design System: Pharos",
   "extensions": {
     "colorMeta": {
@@ -354,6 +354,38 @@
       "description": "The trust surface: verb in weight 500, exact value in mono.",
       "html": "<dl class=\"ds-caps\"><dt>Run</dt><dd><code>kubectl</code></dd><dt>Call</dt><dd><code>https://gitlab.com</code></dd><dt>Read</dt><dd><code>catalog/services</code></dd></dl>",
       "css": ".ds-caps{display:grid;grid-template-columns:max-content 1fr;column-gap:1rem;row-gap:0.25rem;margin:0;font-family:system-ui,-apple-system,sans-serif;color:var(--fg,#1a1a1a)}.ds-caps dt{font-weight:500}.ds-caps dd{margin:0}.ds-caps code{font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:0.85rem}"
+    },
+    {
+      "name": "Kind Chip",
+      "kind": "chip",
+      "refersTo": "chip-kind",
+      "description": "The entity kind and type in the title row, lit with the Halo Rule.",
+      "html": "<span class=\"ds-chip ds-chip-kind\">Component · service</span>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;gap:4px;font:500 .74rem system-ui,-apple-system,sans-serif;padding:1px 8px;border-radius:999px;border:1px solid var(--border,#dce1ea);color:var(--muted,#5f6672);background:var(--surface,#fff);white-space:nowrap}.ds-chip-kind{color:var(--accent,#2f5bd3);background:var(--accent-wash,rgba(47,91,211,.09));border-color:var(--accent-weak,rgba(47,91,211,.24))}"
+    },
+    {
+      "name": "Fact Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Lifecycle and tags; production takes Harbour Green with a leading dot.",
+      "html": "<span class=\"ds-chip ds-chip-ok\">production</span> <span class=\"ds-chip\">java</span>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;gap:4px;font:500 .74rem system-ui,-apple-system,sans-serif;padding:1px 8px;border-radius:999px;border:1px solid var(--border,#dce1ea);color:var(--muted,#5f6672);background:var(--surface,#fff);white-space:nowrap}.ds-chip-ok{color:var(--ok,#1e7a46)}.ds-chip-ok::before{content:\"●\";font-size:.6rem}"
+    },
+    {
+      "name": "Owner Card",
+      "kind": "card",
+      "refersTo": "owner-card",
+      "description": "The owning team inside Ownership & relations: display name, Slack and on-call.",
+      "html": "<div class=\"ds-owner\"><a href=\"#\">Payments Team</a><dl><dt>Slack</dt><dd><code>payments-team</code></dd><dt>On-call</dt><dd><code>@payments-oncall</code></dd></dl></div>",
+      "css": ".ds-owner{display:flex;flex-direction:column;gap:2px;padding:.5rem 1rem;border:1px solid var(--border-soft,#e8ebf1);border-radius:var(--radius,6px);background:var(--surface-2,#f3f6fa);font-family:system-ui,-apple-system,sans-serif}.ds-owner a{font-weight:600;color:var(--accent,#2f5bd3);text-decoration:none}.ds-owner dl{display:grid;grid-template-columns:max-content 1fr;column-gap:.5rem;margin:0;font-size:.82rem}.ds-owner dt{color:var(--muted,#5f6672)}.ds-owner dd{margin:0}"
+    },
+    {
+      "name": "Relation List",
+      "kind": "list",
+      "refersTo": "entity-card",
+      "description": "How an entity connects; targets missing from the catalog are muted, never links.",
+      "html": "<dl class=\"ds-rel\"><dt>Depends on</dt><dd><a href=\"#\">Postgres Payments</a><span class=\"ds-unres\">ghost <small>not in catalog</small></span></dd><dt>Used by</dt><dd><a href=\"#\">Checkout</a></dd></dl>",
+      "css": ".ds-rel{display:grid;grid-template-columns:max-content 1fr;gap:.5rem 1rem;margin:0;font:.9rem system-ui,-apple-system,sans-serif}.ds-rel dt{color:var(--muted,#5f6672)}.ds-rel dd{margin:0;display:flex;flex-direction:column;gap:2px}.ds-rel a{color:var(--accent,#2f5bd3);text-decoration:none}.ds-unres{color:var(--muted,#5f6672)}.ds-unres small{font-size:.75rem;font-style:italic}"
     }
   ],
   "narrative": {

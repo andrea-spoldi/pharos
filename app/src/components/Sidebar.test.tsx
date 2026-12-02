@@ -43,7 +43,49 @@ const labels = (nav: HTMLElement) =>
     .getAllByRole("button")
     .map((b) => b.querySelector(".nav-label")?.textContent);
 
+const catalog = [
+  { kind: "component", label: "Components", mono: "C", count: 3 },
+  { kind: "group", label: "Teams", mono: "T", count: 2 },
+];
+
 describe("Sidebar", () => {
+  it("lists catalog kinds above the platform dashboards", () => {
+    const onCatalog = vi.fn();
+    render(() => (
+      <Sidebar
+        {...chrome}
+        dashboards={list}
+        onOpen={() => {}}
+        onCreated={() => {}}
+        catalog={catalog}
+        catalogCurrent="component"
+        onCatalog={onCatalog}
+      />
+    ));
+    const nav = screen.getByRole("navigation", { name: "Catalog" });
+    expect(within(nav).getByRole("heading", { name: "Catalog" })).toBeTruthy();
+    expect(labels(nav)).toEqual(["Components", "Teams"]);
+    expect(nav.compareDocumentPosition(platformNav()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(nav).getByRole("button", { name: "Components" }).getAttribute("aria-current")).toBe("page");
+    fireEvent.click(within(nav).getByRole("button", { name: "Teams" }));
+    expect(onCatalog).toHaveBeenCalledWith("group");
+  });
+
+  it("has no catalog group before the first sync", () => {
+    render(() => (
+      <Sidebar
+        {...chrome}
+        dashboards={[]}
+        onOpen={() => {}}
+        onCreated={() => {}}
+        catalog={catalog}
+        onCatalog={() => {}}
+        neverSynced
+      />
+    ));
+    expect(screen.queryByRole("navigation", { name: "Catalog" })).toBeNull();
+  });
+
   beforeEach(() => {
     vi.mocked(commands.createDashboard).mockReset();
     localStorage.clear();

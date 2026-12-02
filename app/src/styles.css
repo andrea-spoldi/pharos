@@ -1200,3 +1200,235 @@ pre.raw {
 .narrow-bar .sync-status {
   margin: 0;
 }
+
+/* Catalog explorer: search and selects in one wrapping row above the table. */
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: flex-end;
+}
+
+.filter-bar label {
+  font-size: 0.85rem;
+}
+
+.filter-bar .filter-search {
+  flex: 1 1 14rem;
+}
+
+.catalog-explorer .card.table-scroll {
+  padding: 0;
+}
+
+/* Catalog entity pages (T-034), after the mockup: breadcrumb, title with chips, meta line. */
+.crumbs {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.crumbs a {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.crumbs a:hover {
+  color: var(--fg);
+  text-decoration: underline;
+}
+
+.entity-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.entity-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.entity-title h1 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+/* Chips: a pill per fact. The kind chip carries the accent halo; production gets the ok dot. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.74rem;
+  font-weight: 500;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  background: var(--surface);
+  white-space: nowrap;
+}
+
+.chip.accent {
+  color: var(--accent);
+  background: var(--accent-wash);
+  border-color: var(--accent-weak);
+}
+
+.chip.ok {
+  color: var(--ok);
+}
+
+.chip.ok::before {
+  content: "●";
+  font-size: 0.6rem;
+}
+
+.chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.entity-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  margin: var(--space-1) 0 0;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.entity-meta a,
+.entity-page .entity-card a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.entity-meta a:hover,
+.entity-page .entity-card a:hover {
+  text-decoration: underline;
+}
+
+/* Link buttons sit in the meta line like links; Rust opens them. */
+.entity-meta button.link {
+  margin: 0;
+}
+
+.error-text {
+  margin: 0;
+  color: var(--danger);
+  font-size: 0.85rem;
+}
+
+/* Cards on a 12-column grid (About 7, relations 5); one column below the sidebar breakpoint. */
+.entity-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.entity-grid .span-7 {
+  grid-column: span 7;
+}
+
+.entity-grid .span-5 {
+  grid-column: span 5;
+}
+
+.entity-grid .span-12 {
+  grid-column: span 12;
+}
+
+@media (max-width: 900px) {
+  .entity-grid > * {
+    grid-column: 1 / -1 !important;
+  }
+}
+
+.entity-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  box-shadow: var(--shadow-card);
+}
+
+.entity-card h2 {
+  font-size: 0.95rem;
+  margin: 0;
+}
+
+.entity-card .fields {
+  margin: 0;
+  row-gap: var(--space-1);
+}
+
+.owner-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.owner-card .owner-name {
+  font-weight: 600;
+}
+
+.owner-card .fields {
+  font-size: 0.82rem;
+}
+
+.relations {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.relations dt {
+  color: var(--muted);
+}
+
+.relations dd {
+  margin: 0;
+}
+
+.relations ul,
+.owns ul {
+  gap: 2px;
+}
+
+.inline-list {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+}
+
+/* A reference that names nothing in the catalog: muted, never a link. */
+.unresolved small {
+  font-size: 0.75rem;
+  font-style: italic;
+}
+
+.owns {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: var(--space-3);
+}
+
+.owns h3 {
+  font-size: 0.85rem;
+  color: var(--muted);
+  font-weight: 500;
+  margin: 0 0 var(--space-1);
+}

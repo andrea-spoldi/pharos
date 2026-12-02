@@ -17,7 +17,7 @@ function atPath(path: string) {
 const render = (ui: () => JSX.Element, path = "/") =>
   renderUi(() => (
     <MemoryRouter history={atPath(path)}>
-      <Route path={["/", "/d/:name", "/settings"]} component={ui} />
+      <Route path={["/", "/d/:name", "/settings", "/catalog/:kind", "/e/:kind/:namespace/:name"]} component={ui} />
     </MemoryRouter>
   ));
 
