@@ -125,9 +125,9 @@ fn show_unknown_ref_exits_1() {
 
 #[test]
 fn show_bad_ref_exits_2() {
-    let out = pharos(&["catalog", "show", FIXTURE, "payment-service"]);
+    let out = pharos(&["catalog", "show", FIXTURE, "component:.."]);
     assert_eq!(out.status.code(), Some(2));
-    assert!(String::from_utf8_lossy(&out.stderr).contains("explicit kind"));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("is not a reference"));
 }
 
 #[test]

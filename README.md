@@ -449,12 +449,29 @@ spec:
 
   A `dependsOn`, `providesApis` or `consumesApis` target outside the catalog is a
   **warning**.
-- Browse it from the command line:
+- Names and namespaces follow Backstage's rule: letters and digits joined by single
+  `-`, `_` or `.`, at most 63 characters. So `..`, `a--b` or `-a` is the lint error
+  `catalog-invalid-name`, and that entity is not indexed. Every part of a reference
+  follows the same rule.
+- Browse it from the command line. `show` takes a full reference or a bare name; a name
+  shared by several entities exits 2 and lists their references:
 
   ```sh
   cargo run -q -p pharos-cli -- catalog ls <repo> --kind component --owner payments-team
   cargo run -q -p pharos-cli -- catalog show <repo> component:payment-service
+  cargo run -q -p pharos-cli -- catalog show <repo> payment-service
   ```
+- **The app keeps an index of the catalog** as of the last *applied* sync, just like
+  widgets and dashboards:
+  - a sync waiting for review, or a discarded one, leaves it unchanged;
+  - disconnecting removes it.
+
+  The sync review has a **Catalog** line (entities added, changed, removed). A sync that
+  changes only catalog files is applied like any other; it is not treated as "nothing
+  changed". The frontend reads the index through two read-only commands,
+  `list_entities` (filters: kind, owner, lifecycle, type, tag and a text query) and
+  `get_entity` (by reference, with relations). Neither one reads the clone or runs
+  anything.
 
 ## 6. How trust works
 

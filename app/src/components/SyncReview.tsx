@@ -25,6 +25,14 @@ export function CapabilityList(props: { caps: Capabilities }) {
   );
 }
 
+/** Most names a change line lists; the rest are counted (a first catalog sync adds them all). */
+const MAX_NAMES = 10;
+
+const listed = (names: string[]) =>
+  names.length > MAX_NAMES
+    ? `${names.slice(0, MAX_NAMES).join(", ")} and ${names.length - MAX_NAMES} more`
+    : names.join(", ");
+
 export function ChangeLine(props: { label: string; changes: Changes }) {
   const parts = () =>
     [
@@ -39,7 +47,7 @@ export function ChangeLine(props: { label: string; changes: Changes }) {
         {([names, verb], i) => (
           <span>
             {i() > 0 && "; "}
-            {verb} {names.join(", ")}
+            {verb} {listed(names)}
           </span>
         )}
       </For>
@@ -94,6 +102,7 @@ export function SyncReview(props: {
       <ul class="plain">
         <ChangeLine label="Widgets" changes={props.plan.widgets} />
         <ChangeLine label="Dashboards" changes={props.plan.dashboards} />
+        <ChangeLine label="Catalog" changes={props.plan.catalog} />
         <Show when={props.plan.platform_changed}>
           <li>
             <strong>Platform settings</strong> changed

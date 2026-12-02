@@ -6,7 +6,7 @@
 > History (closed tasks, all completed records, full decision text): `docs/sessions-archive.md`.
 
 ## Current session
-**S-021 closed** (2026-12-02). T-033c example catalog in Backstage format merged (PR #28, `b654d19`, D-048: bracketed keys in field paths). SESSIONS.md hygiene merged (PR #27). Next: T-033b catalog index + IPC (M), then T-034 (needs the published mockup link).
+**S-022 in progress** (2026-12-02). T-033b catalog index + read-only IPC (engine migration, rebuilt on apply, catalog lint in sync review). Previous: S-021 closed, T-033c merged (PR #28, D-048).
 
 ## Open backlog
 | ID | Slice | Title | Size | Status |
@@ -31,7 +31,7 @@ Active decisions are summarised in the JSON below (superseded ones only in the a
 {
   "project": "pharos",
   "updated": "2026-12-02",
-  "current_session": {"id":"S-021","goal":"T-033c example catalog in Backstage format","task_ref":"T-033c","started":"2026-12-02","status":"done","blocker":null},
+  "current_session": {"id":"S-022","goal":"T-033b catalog index + read-only IPC","task_ref":"T-033b","started":"2026-12-02","status":"in-progress","blocker":null},
   "backlog": [
     {"id":"T-033b","title":"Catalog index + read-only IPC (engine migration, rebuilt on apply, catalog lint in sync review)","description":"Engine: migration (entities + relations per source), index rebuilt in full on every applied sync in the snapshot transaction, catalog lint in the sync plan review, read-only IPC list_entities(filter) and get_entity(ref) with resolved relations (unresolved flagged). Depends on T-033a. Design: docs/superpowers/specs/2026-12-01-catalog-entity-pages-design.md","size":"M","priority":12,"status":"pending","tags":["slice-15","catalog"]},
     {"id":"T-034","title":"Catalog explorer, entity and group pages (baseline)","description":"Frontend: sidebar Catalog group (one item per kind present), routes /catalog/:kind and /e/:kind/:namespace/:name, explorer (search, owner, lifecycle, type, tag filters kept per kind in localStorage), entity page baseline (header chips + links, About, Ownership & relations), group page (members, owns). Customize button hidden until T-037b. Needs the published mockup link. Depends on T-033b/T-033c. Design: docs/superpowers/specs/2026-12-01-catalog-entity-pages-design.md","size":"M","priority":13,"status":"pending","tags":["slice-15","catalog"]},

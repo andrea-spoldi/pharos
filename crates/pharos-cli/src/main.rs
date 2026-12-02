@@ -230,18 +230,43 @@ fn catalog_ls(path: &Path, kind: Option<&str>, owner: Option<&str>, format: Form
 }
 
 fn catalog_show(path: &Path, reference: &str, format: Format) -> ExitCode {
-    let wanted: EntityRef = match reference.parse() {
-        Ok(r) => r,
-        Err(e) => return usage_error(format!("`{reference}`: {e}")),
+    let wanted: Option<EntityRef> = if reference.contains(':') {
+        match reference.parse() {
+            Ok(r) => Some(r),
+            Err(e) => return usage_error(format!("`{reference}`: {e}")),
+        }
+    } else {
+        None
     };
     let catalog = match load_catalog(path) {
         Ok(c) => c,
         Err(code) => return code,
     };
-    let Some(entity) = catalog.get(&wanted) else {
-        eprintln!("error: no entity {wanted}");
+    let entity = match &wanted {
+        Some(wanted) => catalog.get(wanted),
+        None => match catalog.named(reference.trim()).as_slice() {
+            [] => {
+                eprintln!("error: no entity named `{reference}`");
+                return ExitCode::FAILURE;
+            }
+            [one] => Some(*one),
+            several => {
+                let refs: Vec<String> = several.iter().map(|e| e.entity_ref.to_string()).collect();
+                return usage_error(format!(
+                    "`{reference}` matches several entities: {}; use kind:namespace/name",
+                    refs.join(", ")
+                ));
+            }
+        },
+    };
+    let Some(entity) = entity else {
+        eprintln!(
+            "error: no entity {}",
+            wanted.expect("bare names return above")
+        );
         return ExitCode::FAILURE;
     };
+    let wanted = entity.entity_ref.clone();
     let relations: Vec<_> = catalog
         .relations_of(&wanted)
         .into_iter()

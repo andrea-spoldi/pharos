@@ -3,6 +3,7 @@ source: crates/pharos-manifest/tests/lint.rs
 expression: "render(concat! (\"tests/fixtures/\", \"backstage\"))"
 ---
 error: catalog/apis.yaml: spec.definition: an API needs `spec.definition` [catalog-missing-field]
+error: catalog/broken.yaml: [2].metadata.name: `bad..name` is not a valid name: letters and digits joined by single `-`, `_` or `.`, at most 63 characters [catalog-invalid-name]
 error: catalog/broken.yaml: [0].spec.lifecycle: a Component needs `spec.lifecycle` [catalog-missing-field]
 error: catalog/broken.yaml: [0].spec.owner: a Component needs `spec.owner` [catalog-missing-field]
 error: catalog/broken.yaml: [1].spec.owner: `group:default/nobody` is not in the catalog [catalog-dangling-ref]
@@ -12,4 +13,4 @@ warning: catalog/components.yaml: spec.dependsOn[1]: `component:default/ghost` i
 warning: catalog/locations.yaml: kind: `Location` is not supported by Pharos and is ignored [catalog-unsupported-kind]
 error: catalog/org.yaml: [1].spec.memberOf[1]: `group:default/ghosts` is not in the catalog [catalog-dangling-ref]
 error: catalog/zz-duplicate.yaml: metadata.name: `component:default/payment-service` is also defined in catalog/components.yaml [catalog-duplicate]
--- 8 errors, 2 warnings
+-- 9 errors, 2 warnings

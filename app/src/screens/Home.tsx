@@ -24,7 +24,7 @@ const isUpToDate = (plan: SyncPlan) =>
   plan.from_commit === plan.to_commit &&
   !plan.platform_changed &&
   !plan.needs_consent &&
-  [plan.widgets, plan.dashboards].every((c) => !c.added.length && !c.changed.length && !c.removed.length);
+  [plan.widgets, plan.dashboards, plan.catalog].every((c) => !c.added.length && !c.changed.length && !c.removed.length);
 
 /**
  * Connected state. Syncs on launch and on demand (D-004), never blocking the widget list.
@@ -197,6 +197,7 @@ export function Home(props: {
               <ul class="plain changelog">
                 <ChangeLine label="Widgets" changes={p().widgets} />
                 <ChangeLine label="Dashboards" changes={p().dashboards} />
+                <ChangeLine label="Catalog" changes={p().catalog} />
                 <Show when={p().platform_changed}>
                   <li>
                     <strong>Platform settings</strong> changed

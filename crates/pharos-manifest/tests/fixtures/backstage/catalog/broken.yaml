@@ -12,3 +12,8 @@ spec:
   owner: nobody
   system: nowhere
   dependsOn: [payments]
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata: { name: bad..name }
+spec: { type: service, lifecycle: production, owner: nobody }

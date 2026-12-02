@@ -4,6 +4,7 @@
 //! against the stored snapshot; the plan stays inside the engine until `apply_sync`
 //! (with consent if capabilities changed) or `discard_sync`.
 
+mod catalog;
 mod command;
 mod dashboard;
 mod db;
@@ -26,6 +27,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
+pub use catalog::{EntityDetail, EntityFilter, EntityLinkView, EntityRelation, EntitySummary};
 pub use command::{CommandError, DEFAULT_SEARCH_PATH};
 pub use dashboard::{DashboardView, Origin, PlacementGeometry, PlacementStatus, PlacementView};
 pub use db::Source;
@@ -96,6 +98,10 @@ pub enum EngineError {
     Undeclared(String),
     #[error("invalid value for `{key}`: {reason}")]
     InvalidValue { key: String, reason: String },
+    #[error("`{0}` is not an entity reference like `kind:namespace/name`")]
+    BadRef(String),
+    #[error("no entity `{0}` in the catalog")]
+    UnknownEntity(String),
     #[error("nothing is applied yet; settings are available after the first sync")]
     NoPlatform,
     /// `message` comes from the store and never contains the value.
@@ -206,6 +212,17 @@ impl Engine {
             }
         }
 
+        let catalog = repo.as_ref().map(|r| r.catalog.clone()).unwrap_or_default();
+        let mut entities = BTreeMap::new();
+        for e in &catalog.entities {
+            entities.entry(e.entity_ref.to_string()).or_insert_with(|| {
+                (
+                    e.file.clone(),
+                    serde_json::to_string(&e.document).expect("documents serialise"),
+                )
+            });
+        }
+
         let old = db::snapshot(&self.conn, source.id)?;
         let containers = repo
             .iter()
@@ -234,6 +251,7 @@ impl Engine {
             platform_changed: old.platform != platform,
             widgets: sync::diff(&old.widgets, &widgets),
             dashboards: sync::diff(&old.dashboards, &dashboards),
+            catalog: sync::diff(&db::catalog_documents(&self.conn, source.id)?, &entities),
             needs_consent: capability_changes.values().any(|c| !c.added.is_empty()),
             capability_changes,
             diagnostics: report.diagnostics,
@@ -245,6 +263,7 @@ impl Engine {
             platform,
             widgets,
             dashboards,
+            catalog,
         });
         Ok(&pending.plan)
     }
@@ -292,6 +311,26 @@ impl Engine {
             git::reset_to(&source.local_path, commit)?;
         }
         Ok(())
+    }
+
+    /// Catalog entities of the last applied sync matching `filter`, sorted by reference;
+    /// empty with no repo or before the first apply.
+    pub fn list_entities(&self, filter: &EntityFilter) -> Result<Vec<EntitySummary>> {
+        let Some(source) = self.source()? else {
+            return Ok(Vec::new());
+        };
+        Ok(catalog::list(&self.conn, source.id, filter)?)
+    }
+
+    /// One catalog entity of the last applied sync, by `kind:namespace/name` or
+    /// `kind:name` (a kind is required).
+    pub fn get_entity(&self, entity_ref: &str) -> Result<EntityDetail> {
+        let parsed: pharos_manifest::catalog::EntityRef = entity_ref
+            .parse()
+            .map_err(|_| EngineError::BadRef(entity_ref.to_owned()))?;
+        let unknown = || EngineError::UnknownEntity(parsed.to_string());
+        let source = self.source()?.ok_or_else(unknown)?;
+        catalog::get(&self.conn, source.id, &parsed)?.ok_or_else(unknown)
     }
 
     /// Widgets of the last applied sync, by name.

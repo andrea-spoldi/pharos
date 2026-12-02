@@ -10,6 +10,7 @@ const plan: SyncPlan = {
   platform_changed: false,
   widgets: { ...none, changed: ["status-page"] },
   dashboards: none,
+  catalog: none,
   diagnostics: [],
   capabilities: {
     "status-page": { hosts: ["https://status.acme.dev"] },
@@ -52,6 +53,21 @@ describe("SyncReview", () => {
     expect(removed.textContent).toContain("No longer needed");
     expect(removed.textContent).toContain("legacy");
     expect(removed.textContent).toContain("kubectl");
+  });
+
+  it("shows catalog changes on their own line", () => {
+    show({ ...plan, catalog: { ...none, added: ["component:default/audit"] } });
+    const line = screen.getByText("Catalog:").closest("li")!;
+    expect(line.textContent).toContain("added component:default/audit");
+  });
+
+  it("shortens a long change list to the first ten and a count", () => {
+    const refs = Array.from({ length: 25 }, (_, i) => `component:default/c${String(i).padStart(2, "0")}`);
+    show({ ...plan, catalog: { ...none, added: refs } });
+    const text = screen.getByText("Catalog:").closest("li")!.textContent!;
+    expect(text).toContain("component:default/c09");
+    expect(text).not.toContain("component:default/c10");
+    expect(text).toContain("and 15 more");
   });
 
   it("Apply, keep these blocked calls onApply(false)", () => {

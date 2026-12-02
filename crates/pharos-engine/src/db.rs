@@ -13,6 +13,7 @@ const MIGRATION_LIST: &[M<'_>] = &[
     M::up(include_str!("migrations/004_user_groups.sql")),
     M::up(include_str!("migrations/005_seen_capabilities.sql")),
     M::up(include_str!("migrations/006_typed_inputs.sql")),
+    M::up(include_str!("migrations/007_catalog.sql")),
 ];
 const MIGRATIONS: Migrations<'_> = Migrations::from_slice(MIGRATION_LIST);
 
@@ -196,7 +197,84 @@ pub fn store_snapshot(
             insert.execute(params![source_id, name, file, manifest])?;
         }
     }
+    store_catalog(&tx, source_id, &pending.catalog)?;
     tx.commit()
+}
+
+/// Replaces this source's catalog index: the first entity per reference, every relation.
+fn store_catalog(
+    tx: &rusqlite::Transaction,
+    source_id: i64,
+    catalog: &pharos_manifest::catalog::Catalog,
+) -> rusqlite::Result<()> {
+    for table in ["catalog_entities", "catalog_relations"] {
+        tx.execute(
+            &format!("DELETE FROM {table} WHERE source_id = ?1"),
+            [source_id],
+        )?;
+    }
+    let mut insert = tx.prepare(
+        "INSERT OR IGNORE INTO catalog_entities (source_id, ref, kind, namespace, name, title,
+         description, owner_ref, system_ref, lifecycle, type, tags, annotations, links, document,
+         file) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)",
+    )?;
+    for e in &catalog.entities {
+        let r = &e.entity_ref;
+        insert.execute(params![
+            source_id,
+            r.to_string(),
+            r.kind.as_str(),
+            r.namespace,
+            r.name,
+            e.title,
+            e.description,
+            e.owner().map(|o| o.to_string()),
+            e.system().map(|s| s.to_string()),
+            e.lifecycle,
+            e.spec_type,
+            to_json(&e.tags),
+            to_json(&e.annotations),
+            to_json(&e.links),
+            to_json(&e.document),
+            e.file,
+        ])?;
+    }
+    let mut insert = tx.prepare(
+        "INSERT OR IGNORE INTO catalog_relations (source_id, source_ref, type, target_ref)
+         VALUES (?1, ?2, ?3, ?4)",
+    )?;
+    for rel in &catalog.relations {
+        insert.execute(params![
+            source_id,
+            rel.source.to_string(),
+            relation_type(rel.kind),
+            rel.target.to_string(),
+        ])?;
+    }
+    Ok(())
+}
+
+fn to_json(v: &impl serde::Serialize) -> String {
+    serde_json::to_string(v).expect("catalog values serialise")
+}
+
+/// A relation type as stored: its camelCase serialisation (`ownedBy`).
+pub fn relation_type(kind: pharos_manifest::catalog::RelationType) -> String {
+    serde_json::to_value(kind)
+        .ok()
+        .and_then(|v| v.as_str().map(str::to_owned))
+        .expect("relation types serialise as strings")
+}
+
+/// ref → document JSON of the stored catalog, the shape `sync::diff` compares.
+pub fn catalog_documents(
+    conn: &Connection,
+    source_id: i64,
+) -> rusqlite::Result<std::collections::BTreeMap<String, String>> {
+    let mut stmt =
+        conn.prepare("SELECT ref, document FROM catalog_entities WHERE source_id = ?1")?;
+    stmt.query_map([source_id], |r| Ok((r.get(0)?, r.get(1)?)))?
+        .collect()
 }
 
 fn now() -> i64 {

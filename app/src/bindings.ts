@@ -13,6 +13,13 @@ export const commands = {
 	 */
 	addSource: (url: string, branch: string) => typedError<RepoSource, CommandError>(__TAURI_INVOKE("add_source", { url, branch })),
 	planSync: () => typedError<SyncPlan, CommandError>(__TAURI_INVOKE("plan_sync")),
+	/**
+	 *  Catalog entities of the last applied sync matching `filter` (plain strings only),
+	 *  sorted by reference. Reads the stored index, never the clone.
+	 */
+	listEntities: (filter: EntityFilter) => typedError<EntitySummary[], CommandError>(__TAURI_INVOKE("list_entities", { filter })),
+	/**  One catalog entity by `kind:namespace/name` or `kind:name`, with its relations. */
+	getEntity: (entityRef: string) => typedError<EntityDetail, CommandError>(__TAURI_INVOKE("get_entity", { entityRef })),
 	pendingSync: () => typedError<SyncPlan | null, CommandError>(__TAURI_INVOKE("pending_sync")),
 	/**
 	 *  `approve` approves exactly the additions the held plan lists, never a set supplied by
@@ -137,6 +144,65 @@ export type Diagnostic = {
 	message: string,
 };
 
+export type EntityDetail = {
+	summary: EntitySummary,
+	/**  Repo-relative file the entity came from. */
+	file: string,
+	annotations: { [key in string]: string },
+	links: EntityLinkView[],
+	/**  The whole descriptor. */
+	document: JsonValue,
+	/**  Sorted by (type, target). */
+	relations: EntityRelation[],
+};
+
+/**  Which entities to list. Every set filter must match; empty strings count as unset. */
+export type EntityFilter = {
+	/**  Kind, any case (`Component`, `api`). */
+	kind?: string | null,
+	/**  Owner reference; a bare name means a group (`payments-team`). */
+	owner?: string | null,
+	lifecycle?: string | null,
+	type?: string | null,
+	/**  One of the tags, any case. */
+	tag?: string | null,
+	/**  Case-insensitive text in the name, title, description or a tag. */
+	query?: string | null,
+};
+
+export type EntityLinkView = {
+	url: string,
+	title: string | null,
+};
+
+export type EntityRelation = {
+	/**  camelCase, e.g. `ownedBy`. */
+	type: string,
+	target: string,
+	target_kind: string,
+	/**  The target's title, else its name; `None` when it is not in the catalog. */
+	target_title: string | null,
+	/**  Whether the target is in the catalog. */
+	resolved: boolean,
+};
+
+export type EntitySummary = {
+	/**  `kind:namespace/name`, lowercase. */
+	ref: string,
+	kind: string,
+	namespace: string,
+	name: string,
+	title: string | null,
+	description: string | null,
+	/**  Owner reference. */
+	owner: string | null,
+	/**  System reference. */
+	system: string | null,
+	lifecycle: string | null,
+	type: string | null,
+	tags: string[],
+};
+
 /**  What the UI branches on; `message` is for display only. */
 export type ErrorKind = "gitMissing" | "git" | "gitTimedOut" | "sourceExists" | "noSource" | "invalidBranch" | "noPendingSync" | "lintErrors" | 
 /**  The widget has capabilities its approved set does not cover yet. */
@@ -168,7 +234,11 @@ export type ErrorKind = "gitMissing" | "git" | "gitTimedOut" | "sourceExists" | 
 /**  Nothing is applied yet, so there is no platform to configure. */
 "noPlatform" | 
 /**  The OS keyring refused the change. */
-"keyring" | "internal";
+"keyring" | 
+/**  Not an entity reference like `kind:namespace/name`. */
+"badRef" | 
+/**  No catalog entity with that reference in the last applied sync. */
+"unknownEntity" | "internal";
 
 export type HttpMethod = "GET" | "POST";
 
@@ -394,6 +464,8 @@ export type SyncPlan = {
 	platform_changed: boolean,
 	widgets: Changes,
 	dashboards: Changes,
+	/**  Catalog entities by reference (`kind:namespace/name`). */
+	catalog: Changes,
 	diagnostics: Diagnostic[],
 	capabilities: CapabilitySet,
 	capability_hash: string,
