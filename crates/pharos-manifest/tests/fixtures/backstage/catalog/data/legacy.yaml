@@ -1,0 +1,4 @@
+apiVersion: catalog.acme.dev/v1
+kind: Service
+metadata: { name: legacy }
+spec: { owner: whoever }

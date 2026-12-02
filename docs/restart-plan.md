@@ -38,7 +38,7 @@ Key properties:
 ### Non-goals (v1)
 
 WASM runtime, widget marketplace, multiple platform repos, personal/user-added widgets,
-custom widget UI bundles, catalog entity pages, AI widget generation, auto file-watching,
+custom widget UI bundles, AI widget generation, auto file-watching,
 background periodic sync, Windows.
 
 ---
@@ -70,6 +70,8 @@ background periodic sync, Windows.
 | 12 | Migrations = re-run `CREATE IF NOT EXISTS` files | No versioning | `rusqlite_migration` with `user_version` |
 | 13 | `csp: null` | Default | Strict CSP from day one |
 | 14 | Specs/tasks drifted from code; all tasks ✅ but flows broken | Manual verification only | Every slice ends with an automated check + a demo script |
+| 15 | **Catalog** (2026-12-01, D-047): Backstage descriptors, refs + relations, lint, `pharos catalog`, SQLite index, explorer, entity and group pages; dashboard Customize → Duplicate | M×3 + S×2 | Browse Components, open `payment-service`, follow a dependency, open `payments-team`; a broken `owner` in the sync review |
+| 16 | **Entity sections + personal views** (D-048, D-049): `EntityPage` templates, `entity`/`annotations` templating, Customize panel with presets and scopes, approval on enable | M×4 + S | Developer view on `payment-service`, switch to On-call, enable Incidents and approve inline; sections that are off run nothing |
 
 ---
 
@@ -241,7 +243,7 @@ runtimes. 8+ is personalisation.
 | D2 | One repo or many | **One platform repo in v1.** Stages and teams are modelled *inside* that repo, not as extra repos | `sources` table keeps a `source_id` column so multi-repo is a later migration, not a rewrite. See §6.1 |
 | D3 | Personal widgets | **Not in v1.** Platform-only, to validate the model | No local-folder source, no per-widget install flow. Catalog screen = browse platform widgets + add to dashboard |
 | D4 | Sync cadence | On launch + on demand ("Sync now") | No background timer. Launch sync is non-blocking: show last snapshot immediately, apply changes when the fetch completes |
-| D5 | Catalog model | Plain YAML, **Kubernetes-style** (`apiVersion/kind/metadata/spec`) for catalog entries too; no entity pages in v1 | View `columns[].field` supports dot paths (`metadata.name`, `spec.owner`). `pharos lint` checks catalog files are well-formed k8s-style YAML but does not enforce a schema per kind |
+| D5 | Catalog model | Plain YAML, **Kubernetes-style** (`apiVersion/kind/metadata/spec`) for catalog entries too; no entity pages in v1 | View `columns[].field` supports dot paths (`metadata.name`, `spec.owner`). `pharos lint` checks catalog files are well-formed k8s-style YAML but does not enforce a schema per kind **Reversed by D-047 (2026-12-01):** Backstage descriptors with references and relations, checked by lint; entity pages arrive in slices 15–16 |
 | D6 | OS support | macOS + Linux | Keyring: macOS Keychain + Secret Service. CI matrix: `macos-latest`, `ubuntu-latest`. No Windows paths/quirks |
 
 ### 6.1 Stages and teams within one repo (proposal for D2)

@@ -1,0 +1,17 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: payment-service
+  title: Payment Service
+  annotations:
+    slack.com/channel: payments
+  links:
+    - url: https://gitlab.com/acme/payment-service
+      title: Repository
+spec:
+  type: service
+  lifecycle: production
+  owner: payments-team
+  system: payments
+  dependsOn: [resource:postgres-payments, component:ghost]
+  providesApis: [payments-api]

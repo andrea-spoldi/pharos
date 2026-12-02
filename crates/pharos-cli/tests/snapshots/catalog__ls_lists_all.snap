@@ -1,0 +1,13 @@
+---
+source: crates/pharos-cli/tests/catalog.rs
+expression: stdout(&out)
+---
+component:default/no-owner          service   -             -
+component:default/orphan            library   experimental  group:default/nobody
+component:default/payment-service   service   production    group:default/payments-team
+api:default/payments-api            openapi   production    group:default/payments-team
+system:default/payments             -         -             group:default/payments-team
+group:default/payments-team         team      -             -
+user:default/jane                   -         -             -
+resource:default/postgres-payments  database  -             group:default/payments-team
+8 entities

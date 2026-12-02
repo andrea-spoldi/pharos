@@ -70,17 +70,30 @@ fn runs_the_applied_snapshot_not_the_files_on_disk() {
 #[test]
 fn denies_files_symlinked_out_of_the_repo() {
     let f = Fixture::new();
-    // Catalog-shaped, so `pharos lint` (which follows the link) passes and the sync applies.
     let outside = f.origin.parent().unwrap().join("outside.yaml");
     std::fs::write(
         &outside,
         "apiVersion: v1\nkind: Service\nmetadata: { name: secret }\n",
     )
     .unwrap();
+    let mut engine = f.synced_engine();
+
+    // Upstream, lint refuses the link (T-015), so such a commit never applies.
     std::os::unix::fs::symlink(&outside, f.origin.join("catalog/services/evil.yaml")).unwrap();
     f.commit("symlink out");
-    let engine = f.synced_engine();
+    let plan = engine.plan_sync().unwrap();
+    assert!(
+        plan.diagnostics
+            .iter()
+            .any(|d| d.code == "catalog-symlink-escape"),
+        "{:?}",
+        plan.diagnostics
+    );
+    engine.discard_sync().unwrap();
 
+    // The run-time check is the backstop for a link that appears in the clone anyway.
+    let clone = engine.source().unwrap().unwrap().local_path;
+    std::os::unix::fs::symlink(&outside, clone.join("catalog/services/evil.yaml")).unwrap();
     let err = engine.run_placement("p:home", &[4]).unwrap_err();
 
     assert!(

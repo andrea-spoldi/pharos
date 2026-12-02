@@ -4,6 +4,7 @@
 //! Deliberately free of Tauri so it can be shared by the app engine and `pharos lint`.
 
 mod capabilities;
+pub mod catalog;
 mod diagnostic;
 mod duration;
 mod kinds;

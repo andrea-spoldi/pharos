@@ -30,6 +30,7 @@ pub(crate) fn validate(repo: &Repo, out: &mut Vec<Diagnostic>) {
     }
 
     validate_containers(&widgets, out);
+    crate::catalog::lint_catalog(&repo.catalog, out);
 
     let mut dashboards: HashMap<&str, &Loaded<Dashboard>> = HashMap::new();
     for d in &repo.dashboards {
