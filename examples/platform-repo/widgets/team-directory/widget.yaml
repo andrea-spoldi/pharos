@@ -3,7 +3,7 @@ kind: Widget
 metadata:
   name: team-directory
   title: Team Directory
-  version: 0.1.0
+  version: 0.2.0
   description: Who owns what, and how to reach them.
 spec:
   source:
@@ -14,6 +14,7 @@ spec:
     type: table
     columns:
       - { field: metadata.name, label: Team }
-      - { field: spec.slack, label: Slack }
-      - { field: spec.oncall, label: On-call }
-      - { field: spec.lead, label: Lead }
+      - { field: spec.profile.displayName, label: Display name }
+      - { field: "metadata.annotations[slack.com/channel]", label: Slack }
+      - { field: "metadata.annotations[pharos.io/oncall]", label: On-call }
+      - { field: spec.profile.email, label: Email }

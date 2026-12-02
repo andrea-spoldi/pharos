@@ -196,17 +196,9 @@ fn check_input_def(repo: &Repo, sink: &mut Sink, path: &str, key: &str, def: &In
     }
 }
 
-/// Why `path` cannot be a dot path (`a.b.0`), or `None` when it can.
+/// Why `path` cannot be a dot path (`a.b.0`, `a[b.c]`), or `None` when it can.
 pub fn dot_path_problem(path: &str) -> Option<&'static str> {
-    if path.is_empty() {
-        Some("empty")
-    } else if path.chars().any(char::is_whitespace) {
-        Some("contains whitespace")
-    } else if path.split('.').any(str::is_empty) {
-        Some("empty segment")
-    } else {
-        None
-    }
+    crate::segments(path).err()
 }
 
 fn validate_widget(
@@ -453,11 +445,14 @@ fn validate_view(spec: &WidgetSpec, view: &View, sink: &mut Sink) {
         );
     }
     for (i, column) in view.columns.iter().enumerate() {
-        if column.field.split('.').any(str::is_empty) {
+        if let Some(reason) = dot_path_problem(&column.field) {
             sink.error(
                 "invalid-field",
                 &format!("spec.view.columns[{i}].field"),
-                format!("`{}` is not a dot path like `metadata.name`", column.field),
+                format!(
+                    "`{}` is not a dot path like `metadata.name` ({reason})",
+                    column.field
+                ),
             );
         }
     }

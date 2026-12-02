@@ -283,3 +283,49 @@ fn kinds_are_indexed() {
     let kinds: Vec<_> = catalog.entities.iter().map(|e| e.entity_ref.kind).collect();
     assert_eq!(kinds, EntityKind::ALL);
 }
+
+#[test]
+fn example_catalog_is_clean() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/platform-repo");
+    let (catalog, diags) = loaded(&dir);
+    let catalog_diags: Vec<_> = diags
+        .iter()
+        .filter(|d| d.code.starts_with("catalog-"))
+        .collect();
+    assert!(catalog_diags.is_empty(), "{catalog_diags:#?}");
+    let mut kinds = std::collections::BTreeMap::new();
+    for e in &catalog.entities {
+        let kind = e
+            .entity_ref
+            .to_string()
+            .split(':')
+            .next()
+            .unwrap()
+            .to_string();
+        *kinds.entry(kind).or_insert(0) += 1;
+    }
+    assert_eq!(
+        kinds.into_iter().collect::<Vec<_>>(),
+        [
+            ("api".to_string(), 2),
+            ("component".to_string(), 3),
+            ("group".to_string(), 2),
+            ("resource".to_string(), 1),
+            ("system".to_string(), 2),
+            ("user".to_string(), 4),
+        ]
+    );
+    let pay = catalog
+        .get(&r("component:payment-service"))
+        .expect("payment-service");
+    for key in [
+        "slack.com/channel",
+        "pharos.io/oncall",
+        "gitlab.com/project-id",
+        "backstage.io/kubernetes-id",
+        "pagerduty.com/service-id",
+    ] {
+        assert!(pay.annotations.contains_key(key), "{key}");
+    }
+    assert_eq!(pay.links.len(), 2);
+}

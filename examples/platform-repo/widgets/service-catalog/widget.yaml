@@ -3,7 +3,7 @@ kind: Widget
 metadata:
   name: service-catalog
   title: Service Catalog
-  version: 0.2.0
+  version: 0.3.0
 spec:
   source:
     type: file
@@ -14,8 +14,8 @@ spec:
     type: table
     columns:
       - { field: metadata.name, label: Service }
-      - { field: spec.description, label: Description }
+      - { field: metadata.description, label: Description }
+      - { field: spec.type, label: Type }
+      - { field: spec.lifecycle, label: Lifecycle }
       - { field: spec.owner, label: Owner }
-      - { field: spec.tier, label: Tier }
-      - { field: spec.repo, label: Repo }
-      - { field: spec.runbook, label: Runbook }
+      - { field: spec.system, label: System }

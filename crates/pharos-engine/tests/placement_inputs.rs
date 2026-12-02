@@ -498,6 +498,11 @@ spec:
     assert_eq!(placement_status(&view, 0), &PlacementStatus::Runnable);
     assert_eq!(echoed(&engine, &id, 0), json!({ "value": "payments-team" }));
 
+    // Out of the team list but still in the catalog, so owner refs elsewhere stay valid.
+    f.write(
+        "catalog/archived/payments-team.yaml",
+        &std::fs::read_to_string(f.origin.join("catalog/teams/payments-team.yaml")).unwrap(),
+    );
     f.delete("catalog/teams/payments-team.yaml");
     f.resync(&mut engine, "drop team");
     let view = engine

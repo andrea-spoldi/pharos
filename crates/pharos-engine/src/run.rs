@@ -70,10 +70,11 @@ pub enum RowsError {
 
 /// The value at a dot path, mirroring `field()` in `app/src/views/fields.ts` (shared cases in
 /// `testdata/dot-paths.json`): an object takes the key, an array the index that JS `Number()`
-/// makes of the segment, anything else has nothing below it. Lint guarantees no empty or
-/// whitespace segments.
+/// makes of the segment, anything else has nothing below it. A `[...]` segment is one literal
+/// key (`pharos_manifest::segments`); a path that does not parse selects nothing.
 pub(crate) fn select<'a>(value: &'a Value, path: &str) -> Option<&'a Value> {
-    path.split('.').try_fold(value, |value, key| match value {
+    let keys = pharos_manifest::segments(path).ok()?;
+    keys.into_iter().try_fold(value, |value, key| match value {
         Value::Object(map) => map.get(key),
         Value::Array(items) => items.get(js_index(key)?),
         _ => None,

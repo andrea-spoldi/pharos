@@ -1,10 +1,26 @@
-apiVersion: catalog.acme.dev/v1
-kind: Service
+apiVersion: backstage.io/v1alpha1
+kind: Component
 metadata:
   name: payment-service
-spec:
-  owner: payments-team
-  tier: 1
-  repo: gitlab.com/example/payment-service
+  title: Payment Service
   description: Handles card and SEPA payments
-  runbook: https://runbooks.acme.dev/payment-service
+  tags: [java, payments]
+  annotations:
+    slack.com/channel: payments-team
+    pharos.io/oncall: "@payments-oncall"
+    gitlab.com/project-id: "4242"
+    backstage.io/kubernetes-id: payment-service
+    pagerduty.com/service-id: PX1234
+  links:
+    - url: https://gitlab.com/example/payment-service
+      title: Repository
+    - url: https://runbooks.acme.dev/payment-service
+      title: Runbook
+spec:
+  type: service
+  lifecycle: production
+  owner: payments-team
+  system: payments
+  providesApis: [payments-api]
+  consumesApis: [notifications-api]
+  dependsOn: [resource:postgres-payments]

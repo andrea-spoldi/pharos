@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import cases from "../../../testdata/dot-paths.json";
-import { columnsFor, display, field, type Row } from "./fields";
+import { columnsFor, display, field, segments, type Row } from "./fields";
 
 describe("field", () => {
   it("follows dot paths and stops at missing keys", () => {
@@ -13,6 +13,16 @@ describe("field", () => {
 
   it("indexes into lists", () => {
     expect(field({ tags: ["a", "b"] }, "tags.1")).toBe("b");
+  });
+});
+
+describe("segments", () => {
+  it("splits dots and keeps a bracketed key whole", () => {
+    expect(segments("metadata.annotations[slack.com/channel]")).toEqual(["metadata", "annotations", "slack.com/channel"]);
+    expect(segments("a[b.c].d")).toEqual(["a", "b.c", "d"]);
+    expect(segments("[x][y]")).toEqual(["x", "y"]);
+    expect(segments("a.b")).toEqual(["a", "b"]);
+    expect(segments("a[b")).toBeUndefined();
   });
 });
 

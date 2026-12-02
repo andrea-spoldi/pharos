@@ -271,6 +271,11 @@ fn a_removed_choice_goes_stale() {
     let mut engine = f.synced_engine_with(MemoryStore::default());
     engine.set_input("team", Some("payments-team")).unwrap();
 
+    // Out of the team list but still in the catalog, so owner refs elsewhere stay valid.
+    f.write(
+        "catalog/archived/payments-team.yaml",
+        &std::fs::read_to_string(f.origin.join("catalog/teams/payments-team.yaml")).unwrap(),
+    );
     f.delete("catalog/teams/payments-team.yaml");
     f.resync(&mut engine, "drop payments");
 
@@ -462,6 +467,11 @@ fn a_stale_value_counts_as_missing_even_with_a_default() {
     f.resync(&mut engine, "default team");
     engine.set_input("team", Some("payments-team")).unwrap();
 
+    // Out of the team list but still in the catalog, so owner refs elsewhere stay valid.
+    f.write(
+        "catalog/archived/payments-team.yaml",
+        &std::fs::read_to_string(f.origin.join("catalog/teams/payments-team.yaml")).unwrap(),
+    );
     f.delete("catalog/teams/payments-team.yaml");
     f.resync(&mut engine, "drop payments");
 

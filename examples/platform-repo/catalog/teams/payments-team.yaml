@@ -1,8 +1,14 @@
-apiVersion: catalog.acme.dev/v1
-kind: Team
+apiVersion: backstage.io/v1alpha1
+kind: Group
 metadata:
   name: payments-team
+  description: Card and SEPA payments, settlements
+  annotations:
+    slack.com/channel: payments-team
+    pharos.io/oncall: "@payments-oncall"
 spec:
-  slack: "#payments-team"
-  oncall: "@payments-oncall"
-  lead: Priya Raman
+  type: team
+  profile:
+    displayName: Payments Team
+    email: payments@acme.dev
+  children: []

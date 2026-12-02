@@ -1,8 +1,14 @@
-apiVersion: catalog.acme.dev/v1
-kind: Team
+apiVersion: backstage.io/v1alpha1
+kind: Group
 metadata:
   name: platform-team
+  description: The internal developer platform and shared services
+  annotations:
+    slack.com/channel: platform-team
+    pharos.io/oncall: "@platform-oncall"
 spec:
-  slack: "#platform-team"
-  oncall: "@platform-oncall"
-  lead: Jonas Weber
+  type: team
+  profile:
+    displayName: Platform Team
+    email: platform@acme.dev
+  children: []

@@ -4,7 +4,6 @@ use crate::db::Source;
 use crate::run::read_catalog;
 use pharos_manifest::{InputDef, InputType, Platform};
 use serde::Serialize;
-use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
@@ -235,12 +234,8 @@ pub(crate) fn choices(root: &Path, def: &InputDef) -> Vec<String> {
     };
     let rows = read_catalog(root, from, MAX_CHOICE_FILES).unwrap_or_default();
     rows.iter()
-        .filter_map(|row| dot_path(row, field)?.as_str().map(str::to_owned))
+        .filter_map(|row| crate::run::select(row, field)?.as_str().map(str::to_owned))
         .collect::<BTreeSet<_>>()
         .into_iter()
         .collect()
-}
-
-fn dot_path<'a>(value: &'a Value, path: &str) -> Option<&'a Value> {
-    path.split('.').try_fold(value, |v, key| v.get(key))
 }
