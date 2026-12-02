@@ -350,3 +350,59 @@ fn nothing_listed_before_the_first_apply() {
     engine.plan_sync().unwrap();
     assert!(listed(&engine, EntityFilter::default()).is_empty());
 }
+
+#[test]
+fn entity_link_returns_http_links() {
+    let f = Fixture::new();
+    let engine = f.synced_engine();
+    assert_eq!(
+        engine.entity_link("component:payment-service", 0).unwrap(),
+        "https://gitlab.com/example/payment-service"
+    );
+}
+
+#[test]
+fn entity_link_refuses_other_schemes() {
+    let f = Fixture::new();
+    let mut engine = f.synced_engine();
+    // Rebuild: metadata first (with links), then spec.
+    let (meta, spec) = LEDGER_V2.split_once("spec:\n").unwrap();
+    let links = "  links:\n    - url: HTTPS://ok.example\n    - url: \" javascript:alert(1)\"\n    - url: javascript:alert(1)\n    - url: file:///etc/passwd\n    - url: data:text/html,x\n";
+    f.write(
+        "catalog/services/ledger.yaml",
+        &format!("{meta}{links}spec:\n{spec}"),
+    );
+    f.resync(&mut engine, "ledger links");
+    assert_eq!(
+        engine.entity_link("component:ledger", 0).unwrap(),
+        "HTTPS://ok.example"
+    );
+    for i in 1..=4 {
+        assert!(
+            matches!(
+                engine.entity_link("component:ledger", i),
+                Err(EngineError::UnsafeLink(_))
+            ),
+            "link {i}: {:?}",
+            engine.entity_link("component:ledger", i)
+        );
+    }
+}
+
+#[test]
+fn entity_link_unknown_index_and_bad_ref() {
+    let f = Fixture::new();
+    let engine = f.synced_engine();
+    assert!(matches!(
+        engine.entity_link("component:payment-service", 2),
+        Err(EngineError::UnknownLink { .. })
+    ));
+    assert!(matches!(
+        engine.entity_link("payment-service", 0),
+        Err(EngineError::BadRef(_))
+    ));
+    assert!(matches!(
+        engine.entity_link("component:nobody", 0),
+        Err(EngineError::UnknownEntity(_))
+    ));
+}

@@ -102,6 +102,10 @@ pub enum EngineError {
     BadRef(String),
     #[error("no entity `{0}` in the catalog")]
     UnknownEntity(String),
+    #[error("`{entity}` has no link {index}")]
+    UnknownLink { entity: String, index: usize },
+    #[error("only http and https links open; `{0}` is neither")]
+    UnsafeLink(String),
     #[error("nothing is applied yet; settings are available after the first sync")]
     NoPlatform,
     /// `message` comes from the store and never contains the value.
@@ -331,6 +335,26 @@ impl Engine {
         let unknown = || EngineError::UnknownEntity(parsed.to_string());
         let source = self.source()?.ok_or_else(unknown)?;
         catalog::get(&self.conn, source.id, &parsed)?.ok_or_else(unknown)
+    }
+
+    /// The `index`th `metadata.links` URL of a catalog entity, only when it is `http` or
+    /// `https`. The frontend names a link by position and never supplies the URL.
+    pub fn entity_link(&self, entity_ref: &str, index: usize) -> Result<String> {
+        let entity = self.get_entity(entity_ref)?;
+        let link = entity
+            .links
+            .into_iter()
+            .nth(index)
+            .ok_or_else(|| EngineError::UnknownLink {
+                entity: entity.summary.entity_ref.clone(),
+                index,
+            })?;
+        let lower = link.url.to_ascii_lowercase();
+        if lower.starts_with("http://") || lower.starts_with("https://") {
+            Ok(link.url)
+        } else {
+            Err(EngineError::UnsafeLink(link.url))
+        }
     }
 
     /// Widgets of the last applied sync, by name.

@@ -20,6 +20,12 @@ export const commands = {
 	listEntities: (filter: EntityFilter) => typedError<EntitySummary[], CommandError>(__TAURI_INVOKE("list_entities", { filter })),
 	/**  One catalog entity by `kind:namespace/name` or `kind:name`, with its relations. */
 	getEntity: (entityRef: string) => typedError<EntityDetail, CommandError>(__TAURI_INVOKE("get_entity", { entityRef })),
+	/**
+	 *  Opens the `index`th link of a catalog entity in the browser, from Rust. The frontend
+	 *  never sees or supplies a URL to open; the engine allows only http(s). `false` when the OS
+	 *  refused to open it.
+	 */
+	openEntityLink: (entityRef: string, index: number) => typedError<boolean, CommandError>(__TAURI_INVOKE("open_entity_link", { entityRef, index })),
 	pendingSync: () => typedError<SyncPlan | null, CommandError>(__TAURI_INVOKE("pending_sync")),
 	/**
 	 *  `approve` approves exactly the additions the held plan lists, never a set supplied by
@@ -238,7 +244,9 @@ export type ErrorKind = "gitMissing" | "git" | "gitTimedOut" | "sourceExists" | 
 /**  Not an entity reference like `kind:namespace/name`. */
 "badRef" | 
 /**  No catalog entity with that reference in the last applied sync. */
-"unknownEntity" | "internal";
+"unknownEntity" | 
+/**  The entity has no such link, or it is not an http(s) URL. */
+"badLink" | "internal";
 
 export type HttpMethod = "GET" | "POST";
 
