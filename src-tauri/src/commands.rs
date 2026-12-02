@@ -508,11 +508,11 @@ pub async fn set_layout(
 
 #[tauri::command]
 #[specta::specta]
-pub async fn customize_dashboard(
+pub async fn duplicate_dashboard(
     state: State<'_, AppState>,
     platform_id: String,
 ) -> CmdResult<DashboardView> {
-    with_engine(state, move |e| e.customize_dashboard(&platform_id)).await
+    with_engine(state, move |e| e.duplicate_dashboard(&platform_id)).await
 }
 
 #[tauri::command]

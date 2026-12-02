@@ -54,7 +54,7 @@ is no custom widget code.
 - Done: onboarding, sync with review and consent, file executor, table/list/card/raw/
   markdown views, read-only platform dashboards with shared widget states (empty, loading,
   error, needs setup), and settings.
-- Planned: http and command executors, user dashboards with a Customize fork, a
+- Planned: http and command executors, user dashboards with a Duplicate copy, a
   capability diff on re-sync, drag/resize layout, a ⌘K command palette, pre-configured
   builds, environments and team scoping.
 - Not in v1: WASM, personal widgets, multiple platform repos, background sync, Windows.

@@ -1,5 +1,7 @@
 # Demo — Slice 8b: Groups and Customize
 
+(The dashboard action is now called **Duplicate**; T-035.)
+
 You can bundle widgets into your own titled groups, and copy a platform dashboard into an
 editable one. Placement is automatic; there is no drag or resize (T-011).
 
@@ -19,8 +21,8 @@ and approved, then `npm run dev`.
    The header and the sub-grid heading update.
 4. **Remove one member.** Click **Remove** on one member. A dialog opens with **Cancel** first;
    confirm. Only that member disappears; the group and the other member stay.
-5. **Customize a platform dashboard.** Open a platform tab (for example Home). The toolbar shows
-   only **+ New dashboard** and **Customize**. Click **Customize**: the app opens a new user
+5. **Duplicate a platform dashboard.** Open a platform tab (for example Home). The toolbar shows
+   only **+ New dashboard** and **Duplicate**. Click **Duplicate**: the app opens a new user
    dashboard with the same widgets, now editable (Add widget, + New group, Rename, Delete).
-6. **Persistence.** Quit and reopen the app. Your groups, members, titles and the customized copy
+6. **Persistence.** Quit and reopen the app. Your groups, members, titles and the duplicated copy
    are all still there. Removing a group removes its members with it.

@@ -82,7 +82,7 @@ export const commands = {
 	renamePlacement: (dashboardId: string, placementId: number, title: string) => typedError<DashboardView, CommandError>(__TAURI_INVOKE("rename_placement", { dashboardId, placementId, title })),
 	setPlacementInputs: (dashboardId: string, placementId: number, values: { [key in string]: string | null }) => typedError<DashboardView, CommandError>(__TAURI_INVOKE("set_placement_inputs", { dashboardId, placementId, values })),
 	setLayout: (dashboardId: string, placements: PlacementGeometry[]) => typedError<DashboardView, CommandError>(__TAURI_INVOKE("set_layout", { dashboardId, placements })),
-	customizeDashboard: (platformId: string) => typedError<DashboardView, CommandError>(__TAURI_INVOKE("customize_dashboard", { platformId })),
+	duplicateDashboard: (platformId: string) => typedError<DashboardView, CommandError>(__TAURI_INVOKE("duplicate_dashboard", { platformId })),
 	removeWidget: (dashboardId: string, placementId: number) => typedError<DashboardView, CommandError>(__TAURI_INVOKE("remove_widget", { dashboardId, placementId })),
 	setLanding: (dashboardId: string | null) => typedError<null, CommandError>(__TAURI_INVOKE("set_landing", { dashboardId })),
 };
@@ -365,7 +365,7 @@ export type PlacementView = {
 	manifest: Manifest<WidgetSpec> | null,
 	/**
 	 *  Manifest-style values for the widget's inputs: the dashboard YAML's, or for a user
-	 *  placement those Customize copied. May hold `{{ user.* }}` templates.
+	 *  placement those Duplicate copied. May hold `{{ user.* }}` templates.
 	 */
 	inputs: { [key in string]: string },
 	/**

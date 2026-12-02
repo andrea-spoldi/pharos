@@ -53,7 +53,7 @@ export function Dashboards(props: {
   refetch: () => unknown;
   /** The landing dashboard's id, computed once by Home. */
   landing?: string;
-  /** Opens a dashboard created by the toolbar (Customize) once it is listed; Home owns it. */
+  /** Opens a dashboard created by the toolbar (Duplicate) once it is listed; Home owns it. */
   onCreated: (d: DashboardView) => void;
   version: number;
   inputLabel?: (key: string) => string | null | undefined;

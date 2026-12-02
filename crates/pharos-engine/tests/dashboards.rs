@@ -601,13 +601,13 @@ fn a_group_nested_past_the_depth_limit_is_not_available() {
 }
 
 #[test]
-fn customize_seeds_a_user_dashboard_from_a_platform_one() {
+fn duplicate_seeds_a_user_dashboard_from_a_platform_one() {
     let f = Fixture::new();
     let mut engine = f.synced_engine();
     let platform = engine.dashboards().unwrap().remove(0);
     assert_eq!(platform.id, "p:home");
 
-    let view = engine.customize_dashboard("p:home").unwrap();
+    let view = engine.duplicate_dashboard("p:home").unwrap();
 
     assert_eq!(view.origin, Origin::User);
     assert!(view.editable);
@@ -626,11 +626,11 @@ fn customize_seeds_a_user_dashboard_from_a_platform_one() {
 }
 
 #[test]
-fn customize_twice_makes_two_independent_dashboards() {
+fn duplicate_twice_makes_two_independent_dashboards() {
     let f = Fixture::new();
     let mut engine = f.synced_engine();
-    let a = engine.customize_dashboard("p:home").unwrap();
-    let b = engine.customize_dashboard("p:home").unwrap();
+    let a = engine.duplicate_dashboard("p:home").unwrap();
+    let b = engine.duplicate_dashboard("p:home").unwrap();
     assert_ne!(a.id, b.id);
     assert_ne!(a.metadata.name, b.metadata.name);
     engine.delete_dashboard(&a.id).unwrap();
@@ -640,7 +640,7 @@ fn customize_twice_makes_two_independent_dashboards() {
 }
 
 #[test]
-fn customize_an_unknown_or_empty_platform_dashboard() {
+fn duplicate_an_unknown_or_empty_platform_dashboard() {
     let f = Fixture::new();
     f.write(
         "dashboards/empty.yaml",
@@ -651,19 +651,19 @@ fn customize_an_unknown_or_empty_platform_dashboard() {
     let mut engine = f.synced_engine();
 
     assert!(matches!(
-        engine.customize_dashboard("p:does-not-exist"),
+        engine.duplicate_dashboard("p:does-not-exist"),
         Err(pharos_engine::EngineError::UnknownDashboard(_))
     ));
-    assert!(engine.customize_dashboard("u:1").is_err());
-    assert!(engine.customize_dashboard("garbage").is_err());
-    let view = engine.customize_dashboard("p:empty").unwrap();
+    assert!(engine.duplicate_dashboard("u:1").is_err());
+    assert!(engine.duplicate_dashboard("garbage").is_err());
+    let view = engine.duplicate_dashboard("p:empty").unwrap();
     assert_eq!(view.origin, Origin::User);
     assert!(view.placements.is_empty());
     assert_eq!(view.metadata.title.as_deref(), Some("empty"));
 }
 
 #[test]
-fn customize_copies_a_container_as_one_row() {
+fn duplicate_copies_a_container_as_one_row() {
     let f = Fixture::new();
     f.write("widgets/leaf-a/widget.yaml", &leaf("leaf-a"));
     f.write("widgets/leaf-b/widget.yaml", &leaf("leaf-b"));
@@ -681,7 +681,7 @@ fn customize_copies_a_container_as_one_row() {
     f.commit("duo");
     let mut engine = f.synced_engine();
 
-    let view = engine.customize_dashboard("p:duo").unwrap();
+    let view = engine.duplicate_dashboard("p:duo").unwrap();
 
     assert_eq!(view.placements.len(), 1);
     let pair = &view.placements[0];
@@ -692,7 +692,7 @@ fn customize_copies_a_container_as_one_row() {
 }
 
 #[test]
-fn customize_copies_each_placements_inputs() {
+fn duplicate_copies_each_placements_inputs() {
     let f = Fixture::new();
     f.write(
         "dashboards/withinputs.yaml",
@@ -704,7 +704,7 @@ fn customize_copies_each_placements_inputs() {
     f.commit("inputs dashboard");
     let mut engine = f.synced_engine();
 
-    let view = engine.customize_dashboard("p:withinputs").unwrap();
+    let view = engine.duplicate_dashboard("p:withinputs").unwrap();
 
     let conn = rusqlite::Connection::open(f.data.join("pharos.db")).unwrap();
     let id = view.placements[0].id.expect("a user row id");
@@ -718,7 +718,7 @@ fn customize_copies_each_placements_inputs() {
 }
 
 #[test]
-fn customize_a_blank_titled_platform_dashboard_falls_back_to_the_slug() {
+fn duplicate_a_blank_titled_platform_dashboard_falls_back_to_the_slug() {
     let f = Fixture::new();
     f.write(
         "dashboards/blank.yaml",
@@ -733,9 +733,9 @@ fn customize_a_blank_titled_platform_dashboard_falls_back_to_the_slug() {
     f.commit("blank titles");
     let mut engine = f.synced_engine();
 
-    let blank = engine.customize_dashboard("p:blank").unwrap();
+    let blank = engine.duplicate_dashboard("p:blank").unwrap();
     assert_eq!(blank.metadata.title.as_deref(), Some("blank"));
-    let empty = engine.customize_dashboard("p:empty-title").unwrap();
+    let empty = engine.duplicate_dashboard("p:empty-title").unwrap();
     assert_eq!(empty.metadata.title.as_deref(), Some("empty-title"));
 }
 

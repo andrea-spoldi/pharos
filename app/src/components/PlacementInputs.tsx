@@ -13,7 +13,7 @@ export function PlacementInputs(props: {
   defs: Record<string, InputDef>;
   /** Values the user typed for this placement. */
   typed: Record<string, string>;
-  /** Manifest-style values Customize copied; may hold templates. */
+  /** Manifest-style values Duplicate copied; may hold templates. */
   copied: Record<string, string>;
   /** Keys with no value yet. */
   missing: string[];
