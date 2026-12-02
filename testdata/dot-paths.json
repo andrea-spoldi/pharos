@@ -214,5 +214,96 @@
     "path": "a.0x1",
     "found": true,
     "expected": 2
+  },
+  {
+    "value": {
+      "metadata": {
+        "annotations": {
+          "slack.com/channel": "#pay"
+        }
+      }
+    },
+    "path": "metadata.annotations[slack.com/channel]",
+    "found": true,
+    "expected": "#pay"
+  },
+  {
+    "value": {
+      "a.b": 1
+    },
+    "path": "[a.b]",
+    "found": true,
+    "expected": 1
+  },
+  {
+    "value": {
+      "a": {
+        "b.c": {
+          "d": 2
+        }
+      }
+    },
+    "path": "a[b.c].d",
+    "found": true,
+    "expected": 2
+  },
+  {
+    "value": {
+      "a": {
+        "x.y": {
+          "z.w": 3
+        }
+      }
+    },
+    "path": "a[x.y][z.w]",
+    "found": true,
+    "expected": 3
+  },
+  {
+    "value": {
+      "a": [
+        1,
+        2
+      ]
+    },
+    "path": "a[1]",
+    "found": true,
+    "expected": 2
+  },
+  {
+    "value": {
+      "a": {
+        "b": 1
+      }
+    },
+    "path": "a[b",
+    "found": false
+  },
+  {
+    "value": {
+      "a": {
+        "b": 1
+      }
+    },
+    "path": "a[]",
+    "found": false
+  },
+  {
+    "value": {
+      "a": {
+        "b": 1
+      }
+    },
+    "path": "a]b",
+    "found": false
+  },
+  {
+    "value": {
+      "a": {
+        "b": 1
+      }
+    },
+    "path": "a[b]c",
+    "found": false
   }
 ]

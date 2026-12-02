@@ -6,6 +6,7 @@
 mod capabilities;
 pub mod catalog;
 mod diagnostic;
+pub mod dot_path;
 mod duration;
 mod kinds;
 mod load;
@@ -18,6 +19,7 @@ use std::path::Path;
 
 pub use capabilities::{Capabilities, CapabilitySet, OriginError, http_origin};
 pub use diagnostic::{Diagnostic, Severity};
+pub use dot_path::segments;
 pub use duration::{MIN_REFRESH, parse_duration};
 pub use kinds::*;
 pub use load::{Loaded, Repo, load};
