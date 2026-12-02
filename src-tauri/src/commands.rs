@@ -71,6 +71,10 @@ pub enum ErrorKind {
     NoPlatform,
     /// The OS keyring refused the change.
     Keyring,
+    /// Not an entity reference like `kind:namespace/name`.
+    BadRef,
+    /// No catalog entity with that reference in the last applied sync.
+    UnknownEntity,
     Internal,
 }
 
@@ -135,6 +139,8 @@ impl From<EngineError> for CommandError {
             EngineError::InvalidValue { .. } => ErrorKind::InvalidValue,
             EngineError::NoPlatform => ErrorKind::NoPlatform,
             EngineError::Keyring { .. } => ErrorKind::Keyring,
+            EngineError::BadRef(_) => ErrorKind::BadRef,
+            EngineError::UnknownEntity(_) => ErrorKind::UnknownEntity,
         };
         Self {
             kind,
