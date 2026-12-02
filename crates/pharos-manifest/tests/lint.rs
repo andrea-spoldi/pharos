@@ -54,6 +54,7 @@ fixture! {
     containers_cycle3 => "containers-cycle3",
     rows => "rows",
     containers_nested => "containers-nested",
+    backstage => "backstage",
 }
 
 #[test]

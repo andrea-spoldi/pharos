@@ -1,0 +1,15 @@
+---
+source: crates/pharos-manifest/tests/lint.rs
+expression: "render(concat! (\"tests/fixtures/\", \"backstage\"))"
+---
+error: catalog/apis.yaml: spec.definition: an API needs `spec.definition` [catalog-missing-field]
+error: catalog/broken.yaml: [0].spec.lifecycle: a Component needs `spec.lifecycle` [catalog-missing-field]
+error: catalog/broken.yaml: [0].spec.owner: a Component needs `spec.owner` [catalog-missing-field]
+error: catalog/broken.yaml: [1].spec.owner: `group:default/nobody` is not in the catalog [catalog-dangling-ref]
+error: catalog/broken.yaml: [1].spec.system: `system:default/nowhere` is not in the catalog [catalog-dangling-ref]
+error: catalog/broken.yaml: [1].spec.dependsOn[0]: `payments`: needs an explicit kind, like `component:name` [catalog-invalid-ref]
+warning: catalog/components.yaml: spec.dependsOn[1]: `component:default/ghost` is not in the catalog [catalog-external-ref]
+warning: catalog/locations.yaml: kind: `Location` is not supported by Pharos and is ignored [catalog-unsupported-kind]
+error: catalog/org.yaml: [1].spec.memberOf[1]: `group:default/ghosts` is not in the catalog [catalog-dangling-ref]
+error: catalog/zz-duplicate.yaml: metadata.name: `component:default/payment-service` is also defined in catalog/components.yaml [catalog-duplicate]
+-- 8 errors, 2 warnings
