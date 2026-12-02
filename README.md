@@ -472,6 +472,21 @@ spec:
   `list_entities` (filters: kind, owner, lifecycle, type, tag and a text query) and
   `get_entity` (by reference, with relations). Neither one reads the clone or runs
   anything.
+- **Browse it in the app:**
+  - The sidebar's **Catalog** group lists each kind present: Components, APIs, Systems,
+    Domains, Resources, and Teams (the Groups).
+  - Each kind has an explorer with a search box and Owner, Lifecycle, Type and Tag filters.
+    The filters are remembered per kind on this device.
+  - An entity page shows the title with its kind and lifecycle, the owner and system, and
+    the entity's `metadata.links`. Below that are **About** and **Ownership & relations**:
+    the owning team with its Slack and on-call annotations, then what the entity depends
+    on, provides, consumes and is used by.
+  - A team's page lists its members and what it owns.
+  - A reference to something that isn't in the catalog is shown greyed out, marked "not in
+    catalog".
+  - Clicking a link opens it in your browser from Rust (`open_entity_link`). The page
+    sends only the entity and the link's position, never a URL. Only `http` and `https`
+    links open.
 
 ## 6. How trust works
 
