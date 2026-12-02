@@ -61,6 +61,15 @@ describe("SyncReview", () => {
     expect(line.textContent).toContain("added component:default/audit");
   });
 
+  it("shortens a long change list to the first ten and a count", () => {
+    const refs = Array.from({ length: 25 }, (_, i) => `component:default/c${String(i).padStart(2, "0")}`);
+    show({ ...plan, catalog: { ...none, added: refs } });
+    const text = screen.getByText("Catalog:").closest("li")!.textContent!;
+    expect(text).toContain("component:default/c09");
+    expect(text).not.toContain("component:default/c10");
+    expect(text).toContain("and 15 more");
+  });
+
   it("Apply, keep these blocked calls onApply(false)", () => {
     const onApply = show(plan);
     fireEvent.click(screen.getByText("Apply, keep these blocked"));

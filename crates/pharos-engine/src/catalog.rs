@@ -19,7 +19,7 @@ pub struct EntityFilter {
     pub lifecycle: Option<String>,
     #[serde(rename = "type")]
     pub spec_type: Option<String>,
-    /// One of the tags, exactly.
+    /// One of the tags, any case.
     pub tag: Option<String>,
     /// Case-insensitive text in the name, title, description or a tag.
     pub query: Option<String>,
@@ -141,7 +141,7 @@ pub(crate) fn list(
                 .is_none_or(|o| o.is_some() && o.as_deref() == e.owner.as_deref())
             && same(set(&filter.lifecycle), &e.lifecycle)
             && same(set(&filter.spec_type), &e.spec_type)
-            && set(&filter.tag).is_none_or(|t| e.tags.iter().any(|x| x == t))
+            && set(&filter.tag).is_none_or(|t| e.tags.iter().any(|x| x.eq_ignore_ascii_case(t)))
             && query.as_deref().is_none_or(|q| {
                 let has = |s: &str| s.to_lowercase().contains(q);
                 has(&e.name)

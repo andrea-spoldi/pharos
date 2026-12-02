@@ -214,7 +214,7 @@ fn list_entities_filters() {
     );
     assert_eq!(
         by(EntityFilter {
-            tag: Some("java".into()),
+            tag: Some("Java".into()),
             ..Default::default()
         }),
         s(&["component:default/payment-service"])

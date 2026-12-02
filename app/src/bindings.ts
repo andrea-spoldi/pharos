@@ -164,7 +164,7 @@ export type EntityFilter = {
 	owner?: string | null,
 	lifecycle?: string | null,
 	type?: string | null,
-	/**  One of the tags, exactly. */
+	/**  One of the tags, any case. */
 	tag?: string | null,
 	/**  Case-insensitive text in the name, title, description or a tag. */
 	query?: string | null,
