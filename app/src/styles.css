@@ -1200,3 +1200,23 @@ pre.raw {
 .narrow-bar .sync-status {
   margin: 0;
 }
+
+/* Catalog explorer: search and selects in one wrapping row above the table. */
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: flex-end;
+}
+
+.filter-bar label {
+  font-size: 0.85rem;
+}
+
+.filter-bar .filter-search {
+  flex: 1 1 14rem;
+}
+
+.catalog-explorer .card.table-scroll {
+  padding: 0;
+}

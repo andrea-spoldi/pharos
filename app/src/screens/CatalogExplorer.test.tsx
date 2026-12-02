@@ -1,0 +1,107 @@
+import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { commands, type EntityFilter, type EntitySummary } from "../bindings";
+import { CatalogExplorer } from "./CatalogExplorer";
+
+vi.mock("../bindings", () => ({ commands: { listEntities: vi.fn() } }));
+
+const ok = <T,>(data: T) => ({ status: "ok" as const, data });
+
+const entity = (name: string, owner: string, more: Partial<EntitySummary> = {}): EntitySummary => ({
+  ref: `component:default/${name}`,
+  kind: "component",
+  namespace: "default",
+  name,
+  title: null,
+  description: null,
+  owner,
+  system: null,
+  lifecycle: "production",
+  type: "service",
+  tags: [],
+  ...more,
+});
+
+const all = [
+  entity("ledger", "group:default/payments-team", { title: "Ledger", lifecycle: "experimental" }),
+  entity("notification-service", "group:default/platform-team", { description: "Email and push" }),
+  entity("payment-service", "group:default/payments-team", { tags: ["java"] }),
+];
+
+/** Mimics the engine's owner filter; any other filter matches nothing unless it is empty. */
+function respond(filter: EntityFilter) {
+  if (filter.query === "zzz") return ok([]);
+  return ok(all.filter((e) => !filter.owner || e.owner === filter.owner));
+}
+
+describe("CatalogExplorer", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.mocked(commands.listEntities).mockReset();
+    vi.mocked(commands.listEntities).mockImplementation(async (f) => respond(f));
+  });
+
+  it("lists entities with links to their pages and owners", async () => {
+    render(() => <CatalogExplorer kind="component" />);
+    expect(await screen.findByRole("heading", { name: "Components" })).toBeTruthy();
+    const link = await screen.findByRole("link", { name: "Ledger" });
+    expect(link.getAttribute("href")).toBe("#/e/component/default/ledger");
+    const row = link.closest("tr")!;
+    expect(within(row).getByRole("link", { name: "payments-team" }).getAttribute("href")).toBe(
+      "#/e/group/default/payments-team",
+    );
+    expect(row.textContent).toContain("experimental");
+    expect(screen.getByText("3")).toBeTruthy();
+  });
+
+  it("filters by owner, shows the count and saves the filter", async () => {
+    render(() => <CatalogExplorer kind="component" />);
+    await screen.findByRole("link", { name: "Ledger" });
+    fireEvent.change(screen.getByLabelText("Owner"), { target: { value: "group:default/payments-team" } });
+    await waitFor(() =>
+      expect(commands.listEntities).toHaveBeenLastCalledWith({ kind: "component", owner: "group:default/payments-team" }),
+    );
+    expect(await screen.findByText("2 of 3")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "notification-service" })).toBeNull();
+    expect(JSON.parse(localStorage.getItem("pharos.catalog.filter.component")!)).toEqual({
+      owner: "group:default/payments-team",
+    });
+  });
+
+  it("restores the saved filter", async () => {
+    localStorage.setItem("pharos.catalog.filter.component", JSON.stringify({ owner: "group:default/platform-team" }));
+    render(() => <CatalogExplorer kind="component" />);
+    await screen.findByRole("link", { name: "notification-service" });
+    expect((screen.getByLabelText("Owner") as HTMLSelectElement).value).toBe("group:default/platform-team");
+    expect(commands.listEntities).toHaveBeenCalledWith({ kind: "component", owner: "group:default/platform-team" });
+  });
+
+  it("sends the search text as query", async () => {
+    render(() => <CatalogExplorer kind="component" />);
+    await screen.findByRole("link", { name: "Ledger" });
+    fireEvent.input(screen.getByLabelText("Search"), { target: { value: "push" } });
+    await waitFor(() => expect(commands.listEntities).toHaveBeenLastCalledWith({ kind: "component", query: "push" }));
+  });
+
+  it("offers Clear filters when nothing matches", async () => {
+    render(() => <CatalogExplorer kind="component" />);
+    await screen.findByRole("link", { name: "Ledger" });
+    fireEvent.input(screen.getByLabelText("Search"), { target: { value: "zzz" } });
+    expect(await screen.findByText("No components match these filters.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    await waitFor(() => expect(commands.listEntities).toHaveBeenLastCalledWith({ kind: "component" }));
+    expect(await screen.findByRole("link", { name: "Ledger" })).toBeTruthy();
+    expect((screen.getByLabelText("Search") as HTMLInputElement).value).toBe("");
+  });
+
+  it("offers each filter's distinct values with Any first", async () => {
+    render(() => <CatalogExplorer kind="component" />);
+    await screen.findByRole("link", { name: "Ledger" });
+    const options = (label: string) =>
+      Array.from((screen.getByLabelText(label) as HTMLSelectElement).options).map((o) => o.textContent);
+    expect(options("Owner")).toEqual(["Any", "payments-team", "platform-team"]);
+    expect(options("Lifecycle")).toEqual(["Any", "experimental", "production"]);
+    expect(options("Type")).toEqual(["Any", "service"]);
+    expect(options("Tag")).toEqual(["Any", "java"]);
+  });
+});
