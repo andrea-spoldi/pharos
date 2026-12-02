@@ -1,0 +1,10 @@
+apiVersion: pharos.io/v1alpha1
+kind: Widget
+metadata: { name: bracket-columns }
+spec:
+  source: { type: command, executable: date }
+  view:
+    type: table
+    columns:
+      - { field: "metadata.annotations[a..b]" }
+      - { field: "metadata.annotations[slack.com/channel" }

@@ -445,11 +445,14 @@ fn validate_view(spec: &WidgetSpec, view: &View, sink: &mut Sink) {
         );
     }
     for (i, column) in view.columns.iter().enumerate() {
-        if column.field.split('.').any(str::is_empty) {
+        if let Some(reason) = dot_path_problem(&column.field) {
             sink.error(
                 "invalid-field",
                 &format!("spec.view.columns[{i}].field"),
-                format!("`{}` is not a dot path like `metadata.name`", column.field),
+                format!(
+                    "`{}` is not a dot path like `metadata.name` ({reason})",
+                    column.field
+                ),
             );
         }
     }

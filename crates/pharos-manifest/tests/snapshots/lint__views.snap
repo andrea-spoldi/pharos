@@ -2,6 +2,7 @@
 source: crates/pharos-manifest/tests/lint.rs
 expression: "render(concat! (\"tests/fixtures/\", \"views\"))"
 ---
+error: widgets/bracket-columns/widget.yaml: spec.view.columns[1].field: `metadata.annotations[slack.com/channel` is not a dot path like `metadata.name` (unclosed `[`) [invalid-field]
 error: widgets/empty-table/widget.yaml: spec.view.columns: table views need at least one column [missing-columns]
 error: widgets/hosts/widget.yaml: spec.view.content: `content` is for widgets without a source; remove it or the source [content-with-source]
 error: widgets/hosts/widget.yaml: spec.permissions.hosts[0]: `gitlab.acme`: not a valid URL: relative URL without a base [invalid-host]
@@ -9,9 +10,9 @@ error: widgets/hosts/widget.yaml: spec.permissions.hosts[2]: `https://x.acme/api
 warning: widgets/hosts/widget.yaml: spec.permissions.hosts: extra hosts only apply to http sources [unused-permission]
 error: widgets/markdown-source-content/widget.yaml: spec.view.content: `content` is for widgets without a source; remove it or the source [content-with-source]
 error: widgets/no-columns/widget.yaml: spec.refresh: `fast` is not a duration like 30s, 5m or 1h [invalid-duration]
-error: widgets/no-columns/widget.yaml: spec.view.columns[0].field: `a..b` is not a dot path like `metadata.name` [invalid-field]
+error: widgets/no-columns/widget.yaml: spec.view.columns[0].field: `a..b` is not a dot path like `metadata.name` (empty segment) [invalid-field]
 error: widgets/refresh-too-short/widget.yaml: spec.refresh: `10s` is shorter than the 15s minimum refresh [refresh-too-short]
 error: widgets/static-empty/widget.yaml: spec.view.content: static markdown widgets need `content` [missing-content]
 warning: widgets/static-table/widget.yaml: spec.refresh: widgets without a source never refresh [refresh-without-source]
 error: widgets/static-table/widget.yaml: spec.view.type: widgets without a source must use a markdown view [static-view]
--- 10 errors, 2 warnings
+-- 11 errors, 2 warnings
