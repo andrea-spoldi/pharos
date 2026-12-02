@@ -206,6 +206,17 @@ impl Engine {
             }
         }
 
+        let catalog = repo.as_ref().map(|r| r.catalog.clone()).unwrap_or_default();
+        let mut entities = BTreeMap::new();
+        for e in &catalog.entities {
+            entities.entry(e.entity_ref.to_string()).or_insert_with(|| {
+                (
+                    e.file.clone(),
+                    serde_json::to_string(&e.document).expect("documents serialise"),
+                )
+            });
+        }
+
         let old = db::snapshot(&self.conn, source.id)?;
         let containers = repo
             .iter()
@@ -234,6 +245,7 @@ impl Engine {
             platform_changed: old.platform != platform,
             widgets: sync::diff(&old.widgets, &widgets),
             dashboards: sync::diff(&old.dashboards, &dashboards),
+            catalog: sync::diff(&db::catalog_documents(&self.conn, source.id)?, &entities),
             needs_consent: capability_changes.values().any(|c| !c.added.is_empty()),
             capability_changes,
             diagnostics: report.diagnostics,
@@ -245,6 +257,7 @@ impl Engine {
             platform,
             widgets,
             dashboards,
+            catalog,
         });
         Ok(&pending.plan)
     }

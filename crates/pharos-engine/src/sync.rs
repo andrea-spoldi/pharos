@@ -27,6 +27,8 @@ pub struct SyncPlan {
     pub platform_changed: bool,
     pub widgets: Changes,
     pub dashboards: Changes,
+    /// Catalog entities by reference (`kind:namespace/name`).
+    pub catalog: Changes,
     pub diagnostics: Vec<Diagnostic>,
     pub capabilities: CapabilitySet,
     pub capability_hash: String,
@@ -50,6 +52,7 @@ impl SyncPlan {
             && !self.platform_changed
             && self.widgets.is_empty()
             && self.dashboards.is_empty()
+            && self.catalog.is_empty()
             && !self.needs_consent
     }
 }
@@ -152,6 +155,8 @@ pub(crate) struct Pending {
     pub platform: Option<String>,
     pub widgets: BTreeMap<String, (String, String)>,
     pub dashboards: BTreeMap<String, (String, String)>,
+    /// Empty when the repo does not load.
+    pub catalog: pharos_manifest::catalog::Catalog,
 }
 
 pub(crate) fn diff(
