@@ -158,8 +158,8 @@ Changes vs prototype manifest:
 | `secrets_meta` | names only; values in keyring |
 | `settings` | key/value |
 
-Platform dashboards are stored as read-only templates; "Customize" forks them into a user
-dashboard. Re-sync updates templates, never forks.
+Platform dashboards are stored as read-only templates; "Duplicate" copies them into a user
+dashboard. Re-sync updates templates, never copies.
 
 ### Trust / permissions
 

@@ -409,7 +409,7 @@ A widget can declare inputs (a namespace, a project). Where the value comes from
   A platform placement that leaves out a value its widget needs shows "ask your platform team".
 - **Your own dashboards**: add the widget and the card asks for what is missing (**Needs setup**). Save, and it runs.
   In edit mode, **Inputs** in the card header changes any input later, so two Pods cards can watch different
-  namespaces. A value copied by Customize shows as read-only text with **Replace**.
+  namespaces. A value copied by Duplicate shows as read-only text with **Replace**.
 
 What you type is plain data: it is never read as a template, and it is percent-encoded whole in URLs.
 

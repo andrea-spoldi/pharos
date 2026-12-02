@@ -55,7 +55,7 @@ Connect `/tmp/platform` (branch `main`).
 
 ## A copied template
 
-10. Open **Home** (a platform dashboard) and **Customize**, then open **my-pipelines** in the copy and
+10. Open **Home** (a platform dashboard) and **Duplicate**, then open **my-pipelines** in the copy and
     **Edit**, then **Inputs**. The project value shows as read-only text (a template such as
     `acme%2F{{ user.team }}`) with **Replace**. Leave it alone and **Save**: nothing is sent.
     **Replace** it with a plain value, **Save**: the typed value now wins.
