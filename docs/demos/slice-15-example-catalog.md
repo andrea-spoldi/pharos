@@ -21,7 +21,7 @@ The example platform repo now holds a Backstage catalog, and column paths can re
 3. Show one entity:
 
    ```sh
-   cargo run -q -p pharos-cli -- catalog show examples/platform-repo payment-service
+   cargo run -q -p pharos-cli -- catalog show examples/platform-repo component:payment-service
    ```
 
    Expected:
