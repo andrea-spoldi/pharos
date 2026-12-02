@@ -410,6 +410,49 @@ A widget can declare inputs (a namespace, a project). Where the value comes from
 
 What you type is plain data: it is never read as a template, and it is percent-encoded whole in URLs.
 
+### 5.12 The catalog
+
+Pharos reads the software catalog in Backstage's format, so existing `catalog-info.yaml`
+files work unchanged. Put them under `catalog/` (or the folder named by
+`spec.catalog.path` in `pharos.yaml`); several documents per file (`---`) are fine:
+
+```yaml
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: payment-service
+  links:
+    - { url: https://gitlab.com/acme/payment-service, title: Repository }
+spec:
+  type: service
+  lifecycle: production
+  owner: payments-team        # group:default/payments-team
+  system: payments
+  dependsOn: [resource:postgres-payments]
+```
+
+- Kinds: Component, API, System, Domain, Group, User, Resource. Location and Template are
+  ignored with a warning.
+- Files with another `apiVersion` (plain data that widgets read) are left alone.
+- References follow Backstage: `kind:namespace/name`, with the kind and the `default`
+  namespace filled in per field (`owner` means a group). `dependsOn` must name its kind.
+- `pharos lint` reports, as **errors**:
+  - missing required fields per kind;
+  - a reference defined twice;
+  - an `owner`, `system`, `domain`, `memberOf`, `parent` or `subcomponentOf` that
+    isn't in the catalog;
+  - catalog files that link out of the repository;
+  - files over 1 MB, or more than 5,000 entities.
+
+  A `dependsOn`, `providesApis` or `consumesApis` target outside the catalog is a
+  **warning**.
+- Browse it from the command line:
+
+  ```sh
+  cargo run -q -p pharos-cli -- catalog ls <repo> --kind component --owner payments-team
+  cargo run -q -p pharos-cli -- catalog show <repo> component:payment-service
+  ```
+
 ## 6. How trust works
 
 - **Capabilities are derived, not declared.** Hosts, executables and repo paths come

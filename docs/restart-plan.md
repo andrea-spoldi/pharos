@@ -38,7 +38,7 @@ Key properties:
 ### Non-goals (v1)
 
 WASM runtime, widget marketplace, multiple platform repos, personal/user-added widgets,
-custom widget UI bundles, catalog entity pages, AI widget generation, auto file-watching,
+custom widget UI bundles, AI widget generation, auto file-watching,
 background periodic sync, Windows.
 
 ---
@@ -243,7 +243,7 @@ runtimes. 8+ is personalisation.
 | D2 | One repo or many | **One platform repo in v1.** Stages and teams are modelled *inside* that repo, not as extra repos | `sources` table keeps a `source_id` column so multi-repo is a later migration, not a rewrite. See §6.1 |
 | D3 | Personal widgets | **Not in v1.** Platform-only, to validate the model | No local-folder source, no per-widget install flow. Catalog screen = browse platform widgets + add to dashboard |
 | D4 | Sync cadence | On launch + on demand ("Sync now") | No background timer. Launch sync is non-blocking: show last snapshot immediately, apply changes when the fetch completes |
-| D5 | Catalog model | Plain YAML, **Kubernetes-style** (`apiVersion/kind/metadata/spec`) for catalog entries too; no entity pages in v1 | View `columns[].field` supports dot paths (`metadata.name`, `spec.owner`). `pharos lint` checks catalog files are well-formed k8s-style YAML but does not enforce a schema per kind |
+| D5 | Catalog model | Plain YAML, **Kubernetes-style** (`apiVersion/kind/metadata/spec`) for catalog entries too; no entity pages in v1 | View `columns[].field` supports dot paths (`metadata.name`, `spec.owner`). `pharos lint` checks catalog files are well-formed k8s-style YAML but does not enforce a schema per kind **Reversed by D-047 (2026-12-01):** Backstage descriptors with references and relations, checked by lint; entity pages arrive in slices 15–16 |
 | D6 | OS support | macOS + Linux | Keyring: macOS Keychain + Secret Service. CI matrix: `macos-latest`, `ubuntu-latest`. No Windows paths/quirks |
 
 ### 6.1 Stages and teams within one repo (proposal for D2)
