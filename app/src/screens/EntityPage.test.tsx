@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
+import { createSignal } from "solid-js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { commands, type EntityDetail, type EntityRelation } from "../bindings";
 import { IpcError } from "../ipc";
@@ -178,6 +179,29 @@ describe("EntityPage", () => {
     vi.mocked(commands.getEntity).mockResolvedValue(err("badRef"));
     render(() => <EntityPage entityRef="component:../x" />);
     expect(await screen.findByRole("heading", { name: "Not in the catalog" })).toBeTruthy();
+  });
+
+  it("reloads after a sync", async () => {
+    const [version, setVersion] = createSignal(0);
+    render(() => <EntityPage entityRef="component:default/payment-service" version={version()} />);
+    await screen.findByRole("heading", { level: 1, name: "Payment Service" });
+    vi.mocked(commands.getEntity).mockImplementation(async () => err("unknownEntity"));
+    setVersion(1);
+    expect(await screen.findByRole("heading", { name: "Not in the catalog" })).toBeTruthy();
+  });
+
+  it("names the owner by its profile display name first", async () => {
+    byRef["group:default/titled"] = detail(
+      "group:default/titled",
+      { title: "titled-group" },
+      { document: { spec: { profile: { displayName: "The Titled Team" } } } },
+    );
+    byRef["component:default/titled-owned"] = detail("component:default/titled-owned", {
+      owner: "group:default/titled",
+    });
+    render(() => <EntityPage entityRef="component:default/titled-owned" />);
+    const owner = await screen.findByTestId("owner-card");
+    await waitFor(() => expect(owner.textContent).toContain("The Titled Team"));
   });
 
   it("shows a group's members and what it owns", async () => {

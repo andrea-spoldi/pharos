@@ -29,8 +29,9 @@ const RELATION_LISTS: { label: string; types: string[] }[] = [
 type Doc = { spec?: { domain?: unknown; profile?: { displayName?: unknown; email?: unknown } } };
 const text = (v: unknown) => (typeof v === "string" && v ? v : undefined);
 const doc = (d: EntityDetail) => (d.document ?? {}) as Doc;
+/** A team's or person's profile name first (spec), then the title, then the name. */
 const displayName = (d: EntityDetail) =>
-  d.summary.title ?? text(doc(d).spec?.profile?.displayName) ?? d.summary.name;
+  text(doc(d).spec?.profile?.displayName) ?? d.summary.title ?? d.summary.name;
 
 const of = (d: EntityDetail, ...types: string[]) => d.relations.filter((r) => types.includes(r.type));
 
@@ -96,10 +97,10 @@ function Chips(props: { values: string[] }) {
   );
 }
 
-function OwnerCard(props: { entity: EntityDetail; owner: string }) {
+function OwnerCard(props: { entity: EntityDetail; owner: string; version?: number }) {
   const [group] = createResource(
-    () => props.owner,
-    async (ref) => {
+    () => ({ ref: props.owner, version: props.version }),
+    async ({ ref }) => {
       try {
         return await unwrap(commands.getEntity(ref));
       } catch {
@@ -224,7 +225,7 @@ function Header(props: { entity: EntityDetail }) {
   );
 }
 
-function EntityBody(props: { entity: EntityDetail }) {
+function EntityBody(props: { entity: EntityDetail; version?: number }) {
   const s = () => props.entity.summary;
   return (
     <div class="entity-grid">
@@ -242,7 +243,7 @@ function EntityBody(props: { entity: EntityDetail }) {
         />
       </Card>
       <Card id="relations-title" title="Ownership & relations" class="span-5">
-        <Show when={s().owner}>{(o) => <OwnerCard entity={props.entity} owner={o()} />}</Show>
+        <Show when={s().owner}>{(o) => <OwnerCard entity={props.entity} owner={o()} version={props.version} />}</Show>
         <RelationLists entity={props.entity} />
       </Card>
     </div>
@@ -318,13 +319,14 @@ function GroupBody(props: { entity: EntityDetail }) {
 }
 
 /**
- * One catalog entity: header, About, and Ownership & relations; a group shows Members and Owns
+ * One catalog entity (re-read when `version` changes): header, About, and Ownership & relations; a group shows Members and Owns
  * instead. Reads only `get_entity`; links open from Rust by (ref, index).
  */
-export function EntityPage(props: { entityRef: string }) {
+export function EntityPage(props: { entityRef: string; version?: number }) {
+  // `version` changes after each applied sync, so an open page never shows a stale snapshot.
   const [entity] = createResource(
-    () => props.entityRef,
-    (ref) => unwrap(commands.getEntity(ref)),
+    () => ({ ref: props.entityRef, version: props.version }),
+    ({ ref }) => unwrap(commands.getEntity(ref)),
   );
   const notFound = () => {
     const e = entity.error;
@@ -355,7 +357,7 @@ export function EntityPage(props: { entityRef: string }) {
           {(e) => (
             <>
               <Header entity={e()} />
-              <Show when={e().summary.kind === "group"} fallback={<EntityBody entity={e()} />}>
+              <Show when={e().summary.kind === "group"} fallback={<EntityBody entity={e()} version={props.version} />}>
                 <GroupBody entity={e()} />
               </Show>
             </>

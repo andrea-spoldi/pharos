@@ -8,7 +8,8 @@ Run it in the real app (`npm run dev`) with a synced clone of `examples/platform
    2. Set Owner to **payments-team**. Expected: "2 of 3", showing ledger and payment-service.
    3. Reload the app (⌘R) and open Components again. The Owner filter is still set.
    4. Type `zzz` in Search. Expected: "No components match these filters."
-   5. Click **Clear filters**. All 3 rows are back.
+   5. Click **Clear filters** at the end of the filter bar. All 3 rows are back.
+   6. Leave Components open. In the clone you connected to, change ledger's `description`, commit, and click **Sync now**. The sync applies without review, and the table shows the new description without leaving the page.
 3. **Entity page.**
    1. Open **payment-service**. Expected:
       - the breadcrumb `Catalog › Components`;

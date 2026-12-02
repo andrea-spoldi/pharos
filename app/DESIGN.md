@@ -477,8 +477,9 @@ it shows.
   Lifecycle, Type and Tag selects in the shared input style, each starting with "Any". Labels
   are 0.85rem and stack above the control. Filters are remembered per kind on the device.
 - **Table:** the shared table inside a borderless-padding card (Name and Owner as Signal Blue
-  links, missing values as "—", Description in Slate Muted). Nothing matching gives a default
-  notice, "No components match these filters.", with a Clear filters button.
+  links, missing values as "—", Description in Slate Muted). A default Clear filters button
+  ends the filter bar while any filter is set; nothing matching gives a default notice, "No
+  components match these filters.".
 
 ### Entity page
 The baseline every catalog entity gets; platform-defined sections come later.

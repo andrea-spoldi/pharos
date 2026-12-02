@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
+import { createSignal } from "solid-js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { commands, type EntityFilter, type EntitySummary } from "../bindings";
 import { CatalogExplorer } from "./CatalogExplorer";
@@ -92,6 +93,26 @@ describe("CatalogExplorer", () => {
     await waitFor(() => expect(commands.listEntities).toHaveBeenLastCalledWith({ kind: "component" }));
     expect(await screen.findByRole("link", { name: "Ledger" })).toBeTruthy();
     expect((screen.getByLabelText("Search") as HTMLInputElement).value).toBe("");
+  });
+
+  it("reloads after a sync", async () => {
+    const [version, setVersion] = createSignal(0);
+    render(() => <CatalogExplorer kind="component" version={version()} />);
+    await screen.findByRole("link", { name: "Ledger" });
+    vi.mocked(commands.listEntities).mockImplementation(async () => ok(all.slice(1)));
+    setVersion(1);
+    await waitFor(() => expect(screen.queryByRole("link", { name: "Ledger" })).toBeNull());
+    expect(screen.getByText("2")).toBeTruthy();
+  });
+
+  it("offers Clear filters while a saved filter matches no option", async () => {
+    localStorage.setItem("pharos.catalog.filter.component", JSON.stringify({ tag: "gone" }));
+    vi.mocked(commands.listEntities).mockImplementation(async () => ok(all));
+    render(() => <CatalogExplorer kind="component" />);
+    await screen.findByRole("link", { name: "Ledger" });
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    await waitFor(() => expect(commands.listEntities).toHaveBeenLastCalledWith({ kind: "component" }));
+    expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull();
   });
 
   it("offers each filter's distinct values with Any first", async () => {

@@ -24,17 +24,18 @@ const dash = (v: string | null) => v ?? "—";
  * One kind's entities, filtered through `list_entities` (the engine's filter semantics are the
  * only ones). Filters are kept per kind on this device.
  */
-export function CatalogExplorer(props: { kind: string }) {
+export function CatalogExplorer(props: { kind: string; version?: number }) {
   const [filter, setFilter] = createSignal<EntityFilter>(loadFilter(props.kind));
   createEffect(on(() => props.kind, (kind) => setFilter(loadFilter(kind)), { defer: true }));
 
+  // `version` changes after each applied sync, so an open explorer never shows a stale snapshot.
   const [all] = createResource(
-    () => props.kind,
-    (kind) => unwrap(commands.listEntities({ kind })),
+    () => ({ kind: props.kind, version: props.version }),
+    ({ kind }) => unwrap(commands.listEntities({ kind })),
   );
   const [rows] = createResource(
-    () => ({ ...filter(), kind: props.kind }),
-    (f) => unwrap(commands.listEntities(f)),
+    () => ({ filter: { ...filter(), kind: props.kind }, version: props.version }),
+    ({ filter: f }) => unwrap(commands.listEntities(f)),
   );
 
   const update = (field: keyof EntityFilter, value: string) => {
@@ -91,6 +92,12 @@ export function CatalogExplorer(props: { kind: string }) {
         {select("lifecycle", "Lifecycle")}
         {select("type", "Type")}
         {select("tag", "Tag")}
+        {/* Always reachable while filtering: a saved value that no longer exists shows as "Any". */}
+        <Show when={filtered()}>
+          <button type="button" onClick={clear}>
+            Clear filters
+          </button>
+        </Show>
       </div>
       <Show when={rows.error}>
         <div class="notice danger" role="alert">
@@ -104,9 +111,6 @@ export function CatalogExplorer(props: { kind: string }) {
           <Show when={rows.state === "ready" && filtered()}>
             <div class="notice">
               <p>No {label().toLowerCase()} match these filters.</p>
-              <button type="button" onClick={clear}>
-                Clear filters
-              </button>
             </div>
           </Show>
         }

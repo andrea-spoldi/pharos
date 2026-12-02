@@ -281,10 +281,10 @@ export function Home(props: {
             />
           </Match>
           <Match when={onExplorer() && !neverSynced()}>
-            <CatalogExplorer kind={safeDecode(params.kind ?? "")} />
+            <CatalogExplorer kind={safeDecode(params.kind ?? "")} version={widgetsVersion()} />
           </Match>
           <Match when={onEntity() && !neverSynced()}>
-            <EntityPage entityRef={entityRef()} />
+            <EntityPage entityRef={entityRef()} version={widgetsVersion()} />
           </Match>
           <Match when={aboutYou()}>
             <AboutYou
