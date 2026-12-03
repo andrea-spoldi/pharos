@@ -26,6 +26,16 @@ export const commands = {
 	 *  refused to open it.
 	 */
 	openEntityLink: (entityRef: string, index: number) => typedError<boolean, CommandError>(__TAURI_INVOKE("open_entity_link", { entityRef, index })),
+	/**
+	 *  The sections of the entity page that matches `entity_ref` (T-036b), each with its card
+	 *  status. The frontend gets no widget it could run by name.
+	 */
+	entitySections: (entityRef: string) => typedError<EntitySections, CommandError>(__TAURI_INVOKE("entity_sections", { entityRef })),
+	/**
+	 *  Runs one section for one entity. The frontend names the entity and the section id only;
+	 *  the widget, its source and its values come from the stored snapshot and catalog index.
+	 */
+	runEntitySection: (entityRef: string, sectionId: string) => typedError<WidgetData, CommandError>(__TAURI_INVOKE("run_entity_section", { entityRef, sectionId })),
 	pendingSync: () => typedError<SyncPlan | null, CommandError>(__TAURI_INVOKE("pending_sync")),
 	/**
 	 *  `approve` approves exactly the additions the held plan lists, never a set supplied by
@@ -190,6 +200,38 @@ export type EntityRelation = {
 	target_title: string | null,
 	/**  Whether the target is in the catalog. */
 	resolved: boolean,
+};
+
+export type EntitySectionView = {
+	id: string,
+	title: string,
+	group: string | null,
+	description: string | null,
+	/**  Columns out of 12. */
+	width: number,
+	/**  `default: on` in the template. */
+	default_on: boolean,
+	/**  Whether it runs for this entity: the template default until preferences exist (T-037a). */
+	enabled: boolean,
+	/**
+	 *  Annotations the section needs that the entity lacks or has empty; the section is
+	 *  available only when this is empty.
+	 */
+	missing_annotations: string[],
+	/**
+	 *  What the widget declares (hosts, executables, paths, secrets), derived from the
+	 *  stored snapshot.
+	 */
+	needs: Capabilities,
+	/**  The card: status, manifest and what it reads, as for a dashboard placement. */
+	placement: PlacementView,
+};
+
+export type EntitySections = {
+	/**  The `EntityPage` that matches the entity; `None` shows the baseline only. */
+	page: string | null,
+	/**  In the template's order. */
+	sections: EntitySectionView[],
 };
 
 export type EntitySummary = {

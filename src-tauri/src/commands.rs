@@ -4,8 +4,8 @@
 
 use pharos_engine::{
     CommandError as RunCommandError, DashboardView, Engine, EngineError, EntityDetail,
-    EntityFilter, EntitySummary, FileError, GitError, HttpError, PlacementGeometry, Report,
-    SettingsView, Source, StoredKind, SyncPlan, WidgetData, WidgetSummary,
+    EntityFilter, EntitySections, EntitySummary, FileError, GitError, HttpError, PlacementGeometry,
+    Report, SettingsView, Source, StoredKind, SyncPlan, WidgetData, WidgetSummary,
 };
 use pharos_manifest::{Platform, Widget};
 use serde::Serialize;
@@ -106,7 +106,10 @@ impl From<EngineError> for CommandError {
             EngineError::NotALeaf(..) => ErrorKind::NotALeaf,
             EngineError::NoDataSource(_)
             | EngineError::NotAvailable(_)
-            | EngineError::EntityOnly(_) => ErrorKind::NotRunnable,
+            | EngineError::EntityOnly(_)
+            | EngineError::UnknownSection(_)
+            | EngineError::SectionUnavailable { .. }
+            | EngineError::SectionOff(_) => ErrorKind::NotRunnable,
             EngineError::NothingToReport(_) => ErrorKind::NothingToReport,
             EngineError::NeedsApproval(_) => ErrorKind::NeedsApproval,
             EngineError::NeedsSetup(_) | EngineError::MissingValue(_) => ErrorKind::NeedsSetup,
@@ -307,6 +310,32 @@ pub async fn list_entities(
 #[specta::specta]
 pub async fn get_entity(state: State<'_, AppState>, entity_ref: String) -> CmdResult<EntityDetail> {
     with_engine(state, move |e| e.get_entity(&entity_ref)).await
+}
+
+/// The sections of the entity page that matches `entity_ref` (T-036b), each with its card
+/// status. The frontend gets no widget it could run by name.
+#[tauri::command]
+#[specta::specta]
+pub async fn entity_sections(
+    state: State<'_, AppState>,
+    entity_ref: String,
+) -> CmdResult<EntitySections> {
+    with_engine(state, move |e| e.entity_sections(&entity_ref)).await
+}
+
+/// Runs one section for one entity. The frontend names the entity and the section id only;
+/// the widget, its source and its values come from the stored snapshot and catalog index.
+#[tauri::command]
+#[specta::specta]
+pub async fn run_entity_section(
+    state: State<'_, AppState>,
+    entity_ref: String,
+    section_id: String,
+) -> CmdResult<WidgetData> {
+    with_engine(state, move |e| {
+        e.run_entity_section(&entity_ref, &section_id)
+    })
+    .await
 }
 
 /// Opens the `index`th link of a catalog entity in the browser, from Rust. The frontend
@@ -645,6 +674,18 @@ mod tests {
                 EngineError::EntityOnly("entity.name".into()),
                 ErrorKind::NotRunnable,
             ),
+            (
+                EngineError::UnknownSection("s".into()),
+                ErrorKind::NotRunnable,
+            ),
+            (
+                EngineError::SectionUnavailable {
+                    section: "s".into(),
+                    missing: vec!["a/b".into()],
+                },
+                ErrorKind::NotRunnable,
+            ),
+            (EngineError::SectionOff("s".into()), ErrorKind::NotRunnable),
             (
                 EngineError::Command(RunCommandError::NotApproved("sh".into())),
                 ErrorKind::PermissionDenied,

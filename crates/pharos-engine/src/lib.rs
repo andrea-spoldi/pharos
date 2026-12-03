@@ -14,12 +14,13 @@ mod process;
 mod report;
 mod run;
 mod secrets;
+mod sections;
 mod settings;
 mod sync;
 
 use pharos_manifest::{
-    CapabilitySet, Dashboard, InputDef, Metadata, Namespace, Placement, Platform, TemplateError,
-    TemplateRef, ViewType, Widget, render_template, template_refs,
+    CapabilitySet, Dashboard, InputDef, Metadata, Namespace, Placement, Platform, SectionDefault,
+    TemplateError, TemplateRef, ViewType, Widget, render_template, template_refs,
 };
 use rusqlite::Connection;
 use serde::de::DeserializeOwned;
@@ -37,6 +38,7 @@ pub use http::{HttpError, MAX_BYTES, TIMEOUT};
 pub use report::Report;
 pub use run::{FileError, MAX_FILES, MAX_ROWS, RowsError, WidgetData};
 pub use secrets::{KEYRING_SERVICE, KeyringStore, SecretStore};
+pub use sections::{EntitySectionView, EntitySections};
 pub use settings::{
     InputView, PlatformRef, SecretView, SettingsView, SetupState, StoredKind, StoredRef,
 };
@@ -109,6 +111,15 @@ pub enum EngineError {
     UnknownLink { entity: String, index: usize },
     #[error("only http and https links open; `{0}` is neither")]
     UnsafeLink(String),
+    #[error("no section `{0}` on this entity's page")]
+    UnknownSection(String),
+    #[error("section `{section}` needs the annotation(s) {}", missing.join(", "))]
+    SectionUnavailable {
+        section: String,
+        missing: Vec<String>,
+    },
+    #[error("section `{0}` is turned off")]
+    SectionOff(String),
     #[error("nothing is applied yet; settings are available after the first sync")]
     NoPlatform,
     /// `message` comes from the store and never contains the value.
@@ -1194,6 +1205,101 @@ impl Engine {
         let source = self.source()?.ok_or(EngineError::NoSource)?;
         let (placement, typed) = self.resolve_path(&source, dashboard_id, path)?;
         self.run_leaf(&source, &placement, &typed, None)
+    }
+
+    /// The sections of the page that matches `entity_ref`, each with its card status, what it
+    /// needs and whether it is available and on. No page: no sections.
+    pub fn entity_sections(&self, entity_ref: &str) -> Result<EntitySections> {
+        let detail = self.get_entity(entity_ref)?;
+        let pages = self.entity_pages()?;
+        let Some(page) = pharos_manifest::page_for(
+            &pages,
+            &detail.summary.kind,
+            detail.summary.spec_type.as_deref(),
+        ) else {
+            return Ok(EntitySections {
+                page: None,
+                sections: Vec::new(),
+            });
+        };
+        let source = self.source()?.ok_or(EngineError::NoSource)?;
+        let root = fs::canonicalize(&source.local_path)?;
+        let setup = self.settings()?.setup_state();
+        let pending = self.pending_capabilities(&source)?;
+        let ctx = ViewCtx {
+            source: &source,
+            root: &root,
+            setup: &setup,
+            pending: &pending,
+        };
+        let seen = db::seen_capabilities(&self.conn, source.id)?;
+        let sections = page
+            .spec
+            .sections
+            .iter()
+            .map(|s| {
+                let placement = Placement {
+                    widget: s.widget.clone(),
+                    x: 0,
+                    y: 0,
+                    w: s.width,
+                    h: 1,
+                    inputs: BTreeMap::new(),
+                };
+                let view = self.placement_view(&ctx, &placement, &BTreeMap::new(), 0)?;
+                let default_on = s.default == SectionDefault::On;
+                Ok(EntitySectionView {
+                    id: s.id.clone(),
+                    title: s.title.clone(),
+                    group: s.group.clone(),
+                    description: s.description.clone(),
+                    width: s.width,
+                    default_on,
+                    enabled: default_on,
+                    missing_annotations: sections::missing_annotations(
+                        s,
+                        view.manifest.as_ref(),
+                        &detail.annotations,
+                    ),
+                    needs: seen.widgets.get(&s.widget).cloned().unwrap_or_default(),
+                    placement: view,
+                })
+            })
+            .collect::<Result<_>>()?;
+        Ok(EntitySections {
+            page: Some(page.metadata.name.clone()),
+            sections,
+        })
+    }
+
+    /// Runs one section for `entity_ref`. Everything is re-derived from storage: the page,
+    /// the section, its availability and whether it is on; then it runs like any widget for
+    /// the entity, approval enforced.
+    pub fn run_entity_section(&self, entity_ref: &str, section_id: &str) -> Result<WidgetData> {
+        let detail = self.get_entity(entity_ref)?;
+        let pages = self.entity_pages()?;
+        let section = pharos_manifest::page_for(
+            &pages,
+            &detail.summary.kind,
+            detail.summary.spec_type.as_deref(),
+        )
+        .and_then(|p| p.spec.sections.iter().find(|s| s.id == section_id))
+        .ok_or_else(|| EngineError::UnknownSection(section_id.to_owned()))?;
+        let source = self.source()?.ok_or(EngineError::NoSource)?;
+        let widget = db::widget(&self.conn, source.id, &section.widget)?.map(|(_, json)| {
+            serde_json::from_str::<Widget>(&json).expect("stored manifests are valid JSON")
+        });
+        let missing = sections::missing_annotations(section, widget.as_ref(), &detail.annotations);
+        if !missing.is_empty() {
+            return Err(EngineError::SectionUnavailable {
+                section: section.id.clone(),
+                missing,
+            });
+        }
+        if section.default != SectionDefault::On {
+            return Err(EngineError::SectionOff(section.id.clone()));
+        }
+        self.run_widget_for_entity(&section.widget, entity_ref)
     }
 
     /// Runs `widget` for one catalog entity, so `{{ entity.* }}` and `{{ annotations.* }}`
