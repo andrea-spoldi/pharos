@@ -1,0 +1,9 @@
+apiVersion: pharos.io/v1alpha1
+kind: Widget
+metadata: { name: ok-glob }
+spec:
+  source:
+    type: file
+    path: ../../docs/
+    glob: "{{ entity.name }}.md"
+  view: { type: markdown }

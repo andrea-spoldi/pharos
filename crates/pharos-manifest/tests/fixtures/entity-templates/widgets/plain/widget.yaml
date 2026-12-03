@@ -1,0 +1,7 @@
+apiVersion: pharos.io/v1alpha1
+kind: Widget
+metadata: { name: plain }
+spec:
+  inputs:
+    x: { type: string }
+  view: { type: markdown, content: hi }

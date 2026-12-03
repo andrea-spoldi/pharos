@@ -25,7 +25,8 @@ pub use kinds::*;
 pub use load::{Loaded, Repo, load};
 pub use paths::{ConfineError, confine, display_relative};
 pub use template::{
-    Namespace, TemplateError, TemplateRef, refs as template_refs, render as render_template,
+    ENTITY_FIELDS, Namespace, TemplateError, TemplateRef, refs as template_refs,
+    render as render_template,
 };
 
 #[derive(Debug, Clone, Default, Serialize)]

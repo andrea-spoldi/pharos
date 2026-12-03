@@ -84,6 +84,8 @@ pub enum EngineError {
     NeedsApproval(String),
     #[error("widget `{0}` needs setup in Settings")]
     NeedsSetup(String),
+    #[error("`{{{{ {0} }}}}` is only available on entity pages")]
+    EntityOnly(String),
     #[error("`{{{{ {0} }}}}` has no value")]
     MissingValue(String),
     #[error(transparent)]
@@ -1508,6 +1510,7 @@ impl Values<'_> {
                     .ok_or_else(missing),
             },
             Namespace::Env => Err(missing()),
+            Namespace::Entity | Namespace::Annotations => Err(EngineError::EntityOnly(ref_name(r))),
         }
     }
 }
@@ -1523,7 +1526,9 @@ impl Values<'_> {
                 .widget_inputs
                 .get(&r.key)
                 .is_some_and(InputDef::is_optional),
-            Namespace::Secrets | Namespace::Env => false,
+            Namespace::Secrets | Namespace::Env | Namespace::Entity | Namespace::Annotations => {
+                false
+            }
         };
         let mut dropped = false;
         let out = render_template(arg, |r| match self.get(r, false) {
@@ -1552,6 +1557,8 @@ fn ref_name(r: &TemplateRef) -> String {
         Namespace::Inputs => "inputs",
         Namespace::Secrets => "secrets",
         Namespace::Env => "env",
+        Namespace::Entity => "entity",
+        Namespace::Annotations => "annotations",
     };
     format!("{ns}.{}", r.key)
 }

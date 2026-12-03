@@ -1,0 +1,8 @@
+apiVersion: pharos.io/v1alpha1
+kind: Widget
+metadata: { name: bad-host }
+spec:
+  source:
+    type: http
+    url: "https://{{ entity.name }}.example/x"
+  view: { type: raw }

@@ -4,7 +4,7 @@ use crate::duration::{MIN_REFRESH, parse_duration};
 use crate::kinds::*;
 use crate::load::{Loaded, Repo};
 use crate::paths::confine;
-use crate::template::{self, Namespace};
+use crate::template::{self, ENTITY_FIELDS, Namespace};
 use std::collections::{BTreeMap, HashMap};
 
 /// Which template references a string may use.
@@ -14,6 +14,8 @@ struct Scope<'a> {
     /// `None` outside widgets (dashboards): `inputs.*` is not available.
     inputs: Option<&'a BTreeMap<String, InputDef>>,
     allow_secrets: bool,
+    /// Inside widgets: `entity.*` and `annotations.*` (values exist on entity pages only).
+    allow_entity: bool,
 }
 
 pub(crate) fn validate(repo: &Repo, out: &mut Vec<Diagnostic>) {
@@ -215,6 +217,7 @@ fn validate_widget(
         platform,
         inputs: Some(&spec.inputs),
         allow_secrets,
+        allow_entity: true,
     };
 
     if let Some(refresh) = &spec.refresh {
@@ -269,10 +272,8 @@ fn validate_widget(
                     Ok(_) => {}
                 }
             }
-            if let Some(glob) = glob
-                && let Err(e) = globset::Glob::new(glob)
-            {
-                sink.error("invalid-glob", "spec.source.glob", e.kind().to_string());
+            if let Some(glob) = glob {
+                check_glob(sink, &scope(false), glob);
             }
         }
         Some(Source::Command {
@@ -493,6 +494,7 @@ fn validate_dashboard(
         platform,
         inputs: None,
         allow_secrets: false,
+        allow_entity: false,
     };
     let placements = &dashboard.spec.widgets;
     for (i, p) in placements.iter().enumerate() {
@@ -529,6 +531,16 @@ fn validate_dashboard(
             );
             continue;
         };
+        if uses_entity_deep(widgets, &p.widget) {
+            sink.warn(
+                "entity-template-on-dashboard",
+                &format!("{path}.widget"),
+                format!(
+                    "widget `{}` uses `entity.*`/`annotations.*`, which only have values on entity pages",
+                    p.widget
+                ),
+            );
+        }
         let declared = &widget.manifest.spec.inputs;
         for (key, value) in &p.inputs {
             let input_path = format!("{path}.inputs.{key}");
@@ -617,8 +629,83 @@ fn check_templates(sink: &mut Sink, scope: &Scope, path: &str, value: &str) {
                 path,
                 "`env.*` needs spec.environments, which is not supported yet",
             ),
+            Namespace::Entity | Namespace::Annotations if !scope.allow_entity => sink.error(
+                "template-not-allowed",
+                path,
+                "`entity.*` and `annotations.*` are only available inside widgets",
+            ),
+            Namespace::Entity if !ENTITY_FIELDS.contains(&key.as_str()) => sink.error(
+                "unknown-entity-field",
+                path,
+                format!(
+                    "`entity.{key}` is not an entity field ({})",
+                    ENTITY_FIELDS.join(", ")
+                ),
+            ),
+            Namespace::Entity | Namespace::Annotations => {}
         }
     }
+}
+
+/// A file glob may use catalog values only (`entity.*`, `annotations.*`), which the engine
+/// escapes; the literal `path` is what the user approves.
+fn check_glob(sink: &mut Sink, scope: &Scope, glob: &str) {
+    let path = "spec.source.glob";
+    match template::refs(glob) {
+        Err(e) => return sink.error("invalid-template", path, e.to_string()),
+        Ok(refs)
+            if refs
+                .iter()
+                .any(|r| !matches!(r.namespace, Namespace::Entity | Namespace::Annotations)) =>
+        {
+            return sink.error(
+                "template-not-allowed",
+                path,
+                "only `entity.*` and `annotations.*` can be used in a glob",
+            );
+        }
+        Ok(_) => check_templates(sink, scope, path, glob),
+    }
+    if let Err(e) = globset::Glob::new(&template::substitute(glob, "x")) {
+        sink.error("invalid-glob", path, e.kind().to_string());
+    }
+}
+
+/// Whether a widget's own source reads `entity.*` or `annotations.*`.
+pub(crate) fn uses_entity(spec: &WidgetSpec) -> bool {
+    let strings: Vec<&str> = match &spec.source {
+        Some(Source::Http { url, headers, .. }) => std::iter::once(url.as_str())
+            .chain(headers.values().map(String::as_str))
+            .collect(),
+        Some(Source::Command { args, .. }) => args.iter().map(String::as_str).collect(),
+        Some(Source::File { glob, .. }) => glob.iter().map(String::as_str).collect(),
+        None => Vec::new(),
+    };
+    strings.iter().any(|s| {
+        template::refs(s).is_ok_and(|refs| {
+            refs.iter()
+                .any(|r| matches!(r.namespace, Namespace::Entity | Namespace::Annotations))
+        })
+    })
+}
+
+/// `uses_entity` for the widget or any widget it contains, transitively (cycles are lint
+/// errors elsewhere; visited names stop them here).
+fn uses_entity_deep(widgets: &HashMap<&str, &Loaded<Widget>>, name: &str) -> bool {
+    let mut seen = std::collections::HashSet::new();
+    let mut stack = vec![name];
+    while let Some(n) = stack.pop() {
+        if !seen.insert(n) {
+            continue;
+        }
+        let Some(w) = widgets.get(n) else { continue };
+        let spec = &w.manifest.spec;
+        if uses_entity(spec) {
+            return true;
+        }
+        stack.extend(spec.widgets.iter().map(|p| p.widget.as_str()));
+    }
+    false
 }
 
 fn check_duration(sink: &mut Sink, path: &str, value: &str) {

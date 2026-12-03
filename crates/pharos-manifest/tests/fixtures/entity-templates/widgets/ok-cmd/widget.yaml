@@ -1,0 +1,9 @@
+apiVersion: pharos.io/v1alpha1
+kind: Widget
+metadata: { name: ok-cmd }
+spec:
+  source:
+    type: command
+    executable: kubectl
+    args: [get, pods, "-l", "app={{ annotations.backstage.io/kubernetes-id }}"]
+  view: { type: raw }

@@ -280,7 +280,10 @@ fn setup_refs(
             Namespace::User if in_arg && optional.contains(&r.key) => false,
             Namespace::User => inputs.insert(r.key),
             Namespace::Secrets => secrets.insert(r.key),
-            Namespace::Inputs | Namespace::Env => false,
+            // Entity values come from the catalog, never from setup.
+            Namespace::Inputs | Namespace::Env | Namespace::Entity | Namespace::Annotations => {
+                false
+            }
         };
     }
     (inputs, secrets)
