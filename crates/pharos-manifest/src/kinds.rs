@@ -30,6 +30,7 @@ pub struct Metadata {
 pub type Platform = Manifest<PlatformSpec>;
 pub type Widget = Manifest<WidgetSpec>;
 pub type Dashboard = Manifest<DashboardSpec>;
+pub type EntityPage = Manifest<EntityPageSpec>;
 
 // ── Platform ────────────────────────────────────────────────────────────────
 
@@ -54,6 +55,13 @@ pub struct PlatformSpec {
     /// The software catalog (Backstage descriptors).
     #[serde(default)]
     pub catalog: CatalogSettings,
+    /// EntityPage discovery root, relative to the repo root.
+    #[serde(rename = "entityPages", default = "default_entity_pages_dir")]
+    pub entity_pages: String,
+}
+
+fn default_entity_pages_dir() -> String {
+    "entity-pages/".into()
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
@@ -298,12 +306,137 @@ pub struct Placement {
     pub inputs: BTreeMap<String, String>,
 }
 
+// ── EntityPage ──────────────────────────────────────────────────────────────
+
+/// Optional sections for the entity pages of one catalog kind (and type).
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct EntityPageSpec {
+    #[serde(rename = "for")]
+    pub target: EntityPageTarget,
+    #[serde(default)]
+    pub sections: Vec<Section>,
+    #[serde(default)]
+    pub presets: Vec<Preset>,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct EntityPageTarget {
+    /// Catalog kind, any case (`Component`).
+    pub kind: String,
+    /// `spec.type`; a page with a type wins over one without.
+    #[serde(rename = "type", default)]
+    pub spec_type: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct Section {
+    pub id: String,
+    pub title: String,
+    #[serde(default)]
+    pub group: Option<String>,
+    #[serde(default)]
+    pub description: Option<String>,
+    /// An ordinary Widget manifest, by name.
+    pub widget: String,
+    /// Columns out of 12.
+    #[serde(default = "default_section_width")]
+    pub width: u32,
+    /// Shown only when the entity has this annotation.
+    #[serde(default)]
+    pub when: Option<SectionWhen>,
+    #[serde(default)]
+    pub default: SectionDefault,
+}
+
+fn default_section_width() -> u32 {
+    GRID_COLUMNS
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct SectionWhen {
+    pub annotation: String,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub enum SectionDefault {
+    On,
+    #[default]
+    Off,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct Preset {
+    pub id: String,
+    pub title: String,
+    #[serde(default)]
+    pub description: Option<String>,
+    #[serde(default)]
+    pub sections: Vec<String>,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn parse(yaml: &str) -> Result<Source, serde_yaml_ng::Error> {
         serde_yaml_ng::from_str(yaml)
+    }
+
+    const PAGE: &str = r#"apiVersion: pharos.io/v1alpha1
+kind: EntityPage
+metadata: { name: component }
+spec:
+  for: { kind: Component }
+  sections:
+    - id: pipelines
+      title: CI/CD
+      group: Delivery
+      description: Recent pipelines on the default branch.
+      widget: entity-pipelines
+      width: 7
+      when: { annotation: gitlab.com/project-id }
+      default: on
+    - { id: docs, title: Docs, widget: entity-docs }
+  presets:
+    - { id: ownership, title: Ownership, description: "Baseline only", sections: [] }
+    - { id: developer, title: Developer, sections: [pipelines, docs] }
+    - { id: oncall, title: On-call, sections: [docs] }
+"#;
+
+    #[test]
+    fn entity_page_parses() {
+        let page: EntityPage = serde_yaml_ng::from_str(PAGE).unwrap();
+        let s = &page.spec.sections;
+        assert_eq!(page.spec.target.kind, "Component");
+        assert_eq!(page.spec.target.spec_type, None);
+        assert_eq!(s[0].default, SectionDefault::On);
+        assert_eq!(s[0].width, 7);
+        assert_eq!(
+            s[0].when.as_ref().map(|w| w.annotation.as_str()),
+            Some("gitlab.com/project-id")
+        );
+        assert_eq!(s[1].width, 12);
+        assert_eq!(s[1].default, SectionDefault::Off);
+        assert_eq!(page.spec.presets.len(), 3);
+        assert_eq!(page.spec.presets[1].sections, ["pipelines", "docs"]);
+        let bogus = PAGE.replace(
+            "width: 7",
+            "width: 7
+      bogus: 1",
+        );
+        assert!(serde_yaml_ng::from_str::<EntityPage>(&bogus).is_err());
     }
 
     #[test]

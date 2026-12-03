@@ -1,0 +1,10 @@
+apiVersion: pharos.io/v1alpha1
+kind: EntityPage
+metadata: { name: component }
+spec:
+  for: { kind: Component }
+  sections:
+    - { id: a, title: A, widget: w, width: 7, when: { annotation: x/y }, default: on }
+    - { id: b, title: B, widget: w }
+  presets:
+    - { id: p, title: P, sections: [a] }

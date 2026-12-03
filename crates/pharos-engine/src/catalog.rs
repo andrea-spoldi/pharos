@@ -209,3 +209,38 @@ pub(crate) fn get(
         .collect::<rusqlite::Result<_>>()?;
     Ok(Some(detail))
 }
+
+/// What `{{ entity.* }}` and `{{ annotations.* }}` resolve to while a widget runs for one
+/// entity. Absent optional fields are left out (a reference to them has no value).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct EntityContext {
+    pub fields: BTreeMap<&'static str, String>,
+    pub annotations: BTreeMap<String, String>,
+}
+
+impl From<&EntityDetail> for EntityContext {
+    fn from(detail: &EntityDetail) -> Self {
+        let s = &detail.summary;
+        let mut fields = BTreeMap::from([
+            ("name", s.name.clone()),
+            ("namespace", s.namespace.clone()),
+            ("kind", s.kind.clone()),
+            ("ref", s.entity_ref.clone()),
+        ]);
+        for (key, value) in [
+            ("title", &s.title),
+            ("owner", &s.owner),
+            ("system", &s.system),
+            ("lifecycle", &s.lifecycle),
+            ("type", &s.spec_type),
+        ] {
+            if let Some(v) = value {
+                fields.insert(key, v.clone());
+            }
+        }
+        EntityContext {
+            fields,
+            annotations: detail.annotations.clone(),
+        }
+    }
+}

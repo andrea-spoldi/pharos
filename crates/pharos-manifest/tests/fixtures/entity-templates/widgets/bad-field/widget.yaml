@@ -1,0 +1,8 @@
+apiVersion: pharos.io/v1alpha1
+kind: Widget
+metadata: { name: bad-field }
+spec:
+  source:
+    type: http
+    url: "https://h.example/{{ entity.colour }}"
+  view: { type: raw }

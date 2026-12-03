@@ -25,7 +25,8 @@ pub use kinds::*;
 pub use load::{Loaded, Repo, load};
 pub use paths::{ConfineError, confine, display_relative};
 pub use template::{
-    Namespace, TemplateError, TemplateRef, refs as template_refs, render as render_template,
+    ENTITY_FIELDS, Namespace, TemplateError, TemplateRef, refs as template_refs,
+    render as render_template,
 };
 
 #[derive(Debug, Clone, Default, Serialize)]
@@ -33,6 +34,7 @@ pub struct Summary {
     pub widgets: usize,
     pub dashboards: usize,
     pub catalog_files: usize,
+    pub entity_pages: usize,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -73,6 +75,7 @@ pub fn lint(root: &Path) -> LintReport {
             widgets: repo.widgets.len(),
             dashboards: repo.dashboards.len(),
             catalog_files: repo.catalog_files.len(),
+            entity_pages: repo.entity_pages.len(),
         };
     }
 

@@ -397,6 +397,8 @@ export type PlatformSpec = {
 	support?: Support | null,
 	/**  The software catalog (Backstage descriptors). */
 	catalog?: CatalogSettings,
+	/**  EntityPage discovery root, relative to the repo root. */
+	entityPages?: string,
 };
 
 /**  The configured platform repo. */

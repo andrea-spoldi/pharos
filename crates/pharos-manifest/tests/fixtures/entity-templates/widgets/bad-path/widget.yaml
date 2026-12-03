@@ -1,0 +1,8 @@
+apiVersion: pharos.io/v1alpha1
+kind: Widget
+metadata: { name: bad-path }
+spec:
+  source:
+    type: file
+    path: "../../docs/{{ entity.name }}.md"
+  view: { type: raw }

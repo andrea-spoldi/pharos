@@ -1,0 +1,7 @@
+apiVersion: pharos.io/v1alpha1
+kind: EntityPage
+metadata: { name: service }
+spec:
+  for: { kind: Component, type: service }
+  sections:
+    - { id: a, title: A, widget: w }

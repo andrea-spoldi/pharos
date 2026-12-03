@@ -10,7 +10,24 @@ pub enum Namespace {
     Secrets,
     /// Environment variables (reserved; needs `spec.environments`).
     Env,
+    /// Fields of the catalog entity an entity-page section runs for.
+    Entity,
+    /// Annotations of that entity, by full key (`gitlab.com/project-id`).
+    Annotations,
 }
+
+/// The fields `{{ entity.<field> }}` may name.
+pub const ENTITY_FIELDS: [&str; 9] = [
+    "name",
+    "namespace",
+    "kind",
+    "ref",
+    "title",
+    "owner",
+    "system",
+    "lifecycle",
+    "type",
+];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TemplateRef {
@@ -24,7 +41,9 @@ pub enum TemplateError {
     Unclosed,
     #[error("`{{{{ {0} }}}}` is not of the form `{{{{ namespace.key }}}}`")]
     Malformed(String),
-    #[error("unknown template namespace `{0}` (expected user, inputs or secrets)")]
+    #[error(
+        "unknown template namespace `{0}` (expected user, inputs, secrets, entity or annotations)"
+    )]
     UnknownNamespace(String),
 }
 
@@ -35,15 +54,24 @@ pub fn refs(s: &str) -> Result<Vec<TemplateRef>, TemplateError> {
         let after = &rest[start + 2..];
         let end = after.find("}}").ok_or(TemplateError::Unclosed)?;
         let expr = after[..end].trim();
+        // Only the first dot separates: an annotation key may contain more dots.
         let (ns, key) = expr
             .split_once('.')
-            .filter(|(_, key)| is_key(key))
+            .filter(|(ns, key)| {
+                if *ns == "annotations" {
+                    is_annotation_key(key)
+                } else {
+                    is_key(key)
+                }
+            })
             .ok_or_else(|| TemplateError::Malformed(expr.into()))?;
         let namespace = match ns {
             "user" => Namespace::User,
             "inputs" => Namespace::Inputs,
             "secrets" => Namespace::Secrets,
             "env" => Namespace::Env,
+            "entity" => Namespace::Entity,
+            "annotations" => Namespace::Annotations,
             other => return Err(TemplateError::UnknownNamespace(other.into())),
         };
         out.push(TemplateRef {
@@ -99,6 +127,13 @@ fn is_key(key: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
 }
 
+fn is_annotation_key(key: &str) -> bool {
+    !key.is_empty()
+        && key
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || "._/-".contains(c))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -136,6 +171,42 @@ mod tests {
         assert_eq!(
             refs("{{ foo.bar }}"),
             Err(TemplateError::UnknownNamespace("foo".into()))
+        );
+    }
+
+    #[test]
+    fn parses_entity_and_annotation_refs() {
+        assert_eq!(
+            refs("{{ entity.name }}/{{ annotations.gitlab.com/project-id }}"),
+            Ok(vec![
+                r(Namespace::Entity, "name"),
+                r(Namespace::Annotations, "gitlab.com/project-id")
+            ])
+        );
+        assert_eq!(
+            refs("{{ annotations. }}"),
+            Err(TemplateError::Malformed("annotations.".into()))
+        );
+        assert_eq!(
+            refs("{{ annotations.a b }}"),
+            Err(TemplateError::Malformed("annotations.a b".into()))
+        );
+        assert_eq!(
+            refs("{{ user.a.b }}"),
+            Err(TemplateError::Malformed("user.a.b".into()))
+        );
+        assert!(
+            TemplateError::UnknownNamespace("x".into())
+                .to_string()
+                .contains("user, inputs, secrets, entity or annotations")
+        );
+    }
+
+    #[test]
+    fn entity_key_is_a_plain_key() {
+        assert_eq!(
+            refs("{{ entity.a/b }}"),
+            Err(TemplateError::Malformed("entity.a/b".into()))
         );
     }
 

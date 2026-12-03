@@ -104,7 +104,9 @@ impl From<EngineError> for CommandError {
             EngineError::UnknownDashboard(..) => ErrorKind::UnknownDashboard,
             EngineError::ReadOnlyDashboard(..) => ErrorKind::ReadOnly,
             EngineError::NotALeaf(..) => ErrorKind::NotALeaf,
-            EngineError::NoDataSource(_) | EngineError::NotAvailable(_) => ErrorKind::NotRunnable,
+            EngineError::NoDataSource(_)
+            | EngineError::NotAvailable(_)
+            | EngineError::EntityOnly(_) => ErrorKind::NotRunnable,
             EngineError::NothingToReport(_) => ErrorKind::NothingToReport,
             EngineError::NeedsApproval(_) => ErrorKind::NeedsApproval,
             EngineError::NeedsSetup(_) | EngineError::MissingValue(_) => ErrorKind::NeedsSetup,
@@ -637,6 +639,10 @@ mod tests {
             ),
             (
                 EngineError::NotAvailable("the kv view".into()),
+                ErrorKind::NotRunnable,
+            ),
+            (
+                EngineError::EntityOnly("entity.name".into()),
                 ErrorKind::NotRunnable,
             ),
             (

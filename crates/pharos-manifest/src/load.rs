@@ -28,6 +28,8 @@ pub struct Repo {
     pub platform: Option<Loaded<Platform>>,
     pub widgets: Vec<Loaded<crate::Widget>>,
     pub dashboards: Vec<Loaded<crate::Dashboard>>,
+    /// `EntityPage` manifests: optional sections per catalog kind.
+    pub entity_pages: Vec<Loaded<crate::EntityPage>>,
     pub catalog_files: Vec<String>,
     /// Backstage entities found in the catalog files, with their relations.
     pub catalog: crate::catalog::Catalog,
@@ -66,13 +68,14 @@ pub fn load(root: &Path) -> (Option<Repo>, Vec<Diagnostic>) {
         None
     };
 
-    let (widgets_dir, dashboards_dir, catalog_dir) = match &platform {
+    let (widgets_dir, dashboards_dir, catalog_dir, pages_dir) = match &platform {
         Some(p) => (
             p.manifest.spec.widgets.as_str(),
             p.manifest.spec.dashboards.as_str(),
             p.manifest.spec.catalog.path.as_str(),
+            p.manifest.spec.entity_pages.as_str(),
         ),
-        None => ("widgets/", "dashboards/", CATALOG_DIR),
+        None => ("widgets/", "dashboards/", CATALOG_DIR, "entity-pages/"),
     };
 
     let mut widgets = Vec::new();
@@ -103,6 +106,13 @@ pub fn load(root: &Path) -> (Option<Repo>, Vec<Diagnostic>) {
         }
     }
 
+    let mut entity_pages = Vec::new();
+    if let Some(dir) = discovery_root(&root, pages_dir, "spec.entityPages", &mut out) {
+        for file in sorted_entries(&dir).into_iter().filter(|p| is_yaml(p)) {
+            entity_pages.extend(load_manifest(&root, &file, "EntityPage", &mut out));
+        }
+    }
+
     let mut catalog = Vec::new();
     if let Some(dir) = discovery_root(&root, catalog_dir, "spec.catalog.path", &mut out) {
         walk_yaml(&dir, &mut catalog);
@@ -122,6 +132,7 @@ pub fn load(root: &Path) -> (Option<Repo>, Vec<Diagnostic>) {
         platform,
         widgets,
         dashboards,
+        entity_pages,
         catalog_files,
         catalog: crate::catalog::Catalog::new(entities),
     };

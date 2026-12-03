@@ -55,6 +55,8 @@ fixture! {
     rows => "rows",
     containers_nested => "containers-nested",
     backstage => "backstage",
+    entity_templates => "entity-templates",
+    entity_pages => "entity-pages",
 }
 
 #[test]

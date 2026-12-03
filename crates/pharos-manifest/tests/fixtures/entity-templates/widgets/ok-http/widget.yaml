@@ -1,0 +1,10 @@
+apiVersion: pharos.io/v1alpha1
+kind: Widget
+metadata: { name: ok-http }
+spec:
+  source:
+    type: http
+    url: "https://gitlab.example/api/{{ annotations.gitlab.com/project-id }}?n={{ entity.name }}"
+    headers:
+      X-Owner: "{{ entity.owner }}"
+  view: { type: raw }

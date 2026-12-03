@@ -1,0 +1,15 @@
+apiVersion: pharos.io/v1alpha1
+kind: EntityPage
+metadata: { name: bad }
+spec:
+  for: { kind: Thing }
+  sections:
+    - { id: a, title: A, widget: w }
+    - { id: a, title: A again, widget: w }
+    - { id: c, title: C, widget: nope }
+    - { id: d, title: D, widget: w, width: 0 }
+    - { id: e, title: E, widget: w, width: 13 }
+    - { id: f, title: F, widget: w, when: { annotation: "" } }
+  presets:
+    - { id: p, title: P, sections: [zzz] }
+    - { id: p, title: P again, sections: [a] }

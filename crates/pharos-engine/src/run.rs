@@ -212,6 +212,18 @@ pub(crate) fn read_files(
     Ok(WidgetData { rows, truncated })
 }
 
+/// A catalog value for a file glob: escaped so it matches only itself, and refused when it
+/// could name anything but a single file name.
+pub(crate) fn glob_value(value: &str) -> Result<String, &'static str> {
+    if value.is_empty() || value == "." || value == ".." {
+        Err("must be a file name, not empty, \".\" or \"..\"")
+    } else if value.contains(['/', '\\']) {
+        Err("can't contain \"/\" or \"\\\" in a glob")
+    } else {
+        Ok(globset::escape(value))
+    }
+}
+
 /// `.md` and `.txt` files (any case) are read as one text row instead of parsed as YAML.
 fn is_text_file(path: &Path) -> bool {
     path.extension()
@@ -342,6 +354,16 @@ mod tests {
             MAX_FILES,
             MAX_ROWS,
         )
+    }
+
+    #[test]
+    fn glob_value_escapes_and_refuses() {
+        assert_eq!(glob_value("odd"), Ok("odd".into()));
+        assert_eq!(glob_value("a*b"), Ok(globset::escape("a*b")));
+        assert_ne!(glob_value("a*b"), Ok("a*b".into()));
+        for bad in ["", ".", "..", "a/b", "a\\b"] {
+            assert!(glob_value(bad).is_err(), "{bad:?}");
+        }
     }
 
     #[test]

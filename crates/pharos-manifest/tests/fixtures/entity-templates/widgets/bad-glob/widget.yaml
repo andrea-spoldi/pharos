@@ -1,0 +1,9 @@
+apiVersion: pharos.io/v1alpha1
+kind: Widget
+metadata: { name: bad-glob }
+spec:
+  source:
+    type: file
+    path: ../../docs/
+    glob: "{{ user.team }}*.md"
+  view: { type: raw }

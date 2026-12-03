@@ -4,7 +4,7 @@ expression: "render(concat! (\"tests/fixtures/\", \"templates\"))"
 ---
 error: widgets/http/widget.yaml: spec.source.url: `inputs.nope` is not declared in spec.inputs [unknown-input]
 error: widgets/http/widget.yaml: spec.source.url: `secrets.MISSING` is not declared in pharos.yaml spec.secrets [undeclared-secret]
-error: widgets/http/widget.yaml: spec.source.headers.X-Bad: unknown template namespace `foo` (expected user, inputs or secrets) [invalid-template]
+error: widgets/http/widget.yaml: spec.source.headers.X-Bad: unknown template namespace `foo` (expected user, inputs, secrets, entity or annotations) [invalid-template]
 error: widgets/http/widget.yaml: spec.source.headers.X-Env: `env.*` needs spec.environments, which is not supported yet [env-not-supported]
 error: widgets/http/widget.yaml: spec.source.headers.X-Open: unclosed `{{` in template [invalid-template]
 error: widgets/http/widget.yaml: spec.source.headers.X-Team: `user.nope` is not declared in pharos.yaml spec.inputs [unknown-user-input]

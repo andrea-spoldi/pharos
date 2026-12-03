@@ -27,6 +27,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use catalog::EntityContext;
 pub use catalog::{EntityDetail, EntityFilter, EntityLinkView, EntityRelation, EntitySummary};
 pub use command::{CommandError, DEFAULT_SEARCH_PATH};
 pub use dashboard::{DashboardView, Origin, PlacementGeometry, PlacementStatus, PlacementView};
@@ -84,6 +85,8 @@ pub enum EngineError {
     NeedsApproval(String),
     #[error("widget `{0}` needs setup in Settings")]
     NeedsSetup(String),
+    #[error("`{{{{ {0} }}}}` is only available on entity pages")]
+    EntityOnly(String),
     #[error("`{{{{ {0} }}}}` has no value")]
     MissingValue(String),
     #[error(transparent)]
@@ -1176,6 +1179,35 @@ impl Engine {
     pub fn run_placement(&self, dashboard_id: &str, path: &[usize]) -> Result<WidgetData> {
         let source = self.source()?.ok_or(EngineError::NoSource)?;
         let (placement, typed) = self.resolve_path(&source, dashboard_id, path)?;
+        self.run_leaf(&source, &placement, &typed, None)
+    }
+
+    /// Runs `widget` for one catalog entity, so `{{ entity.* }}` and `{{ annotations.* }}`
+    /// have values. The same approval checks and limits as a placement apply. This is the
+    /// building block of T-036b's `run_entity_section`; never exposed over IPC directly.
+    pub fn run_widget_for_entity(&self, widget: &str, entity_ref: &str) -> Result<WidgetData> {
+        let source = self.source()?.ok_or(EngineError::NoSource)?;
+        let entity = EntityContext::from(&self.get_entity(entity_ref)?);
+        let placement = Placement {
+            widget: widget.into(),
+            x: 0,
+            y: 0,
+            w: pharos_manifest::GRID_COLUMNS,
+            h: 1,
+            inputs: BTreeMap::new(),
+        };
+        self.run_leaf(&source, &placement, &BTreeMap::new(), Some(&entity))
+    }
+
+    /// Runs the leaf widget `placement` names: what `run_placement` and
+    /// `run_widget_for_entity` share. `entity` gives `entity.*`/`annotations.*` values.
+    fn run_leaf(
+        &self,
+        source: &Source,
+        placement: &Placement,
+        typed: &BTreeMap<String, String>,
+        entity: Option<&EntityContext>,
+    ) -> Result<WidgetData> {
         let name = &placement.widget;
         if name.is_empty() {
             // A user group has no widget of its own to run.
@@ -1190,12 +1222,12 @@ impl Engine {
         }
         let settings = self.settings()?;
         // The same decision the dashboard showed: only runnable placements run.
-        let pending = self.pending_capabilities(&source)?;
+        let pending = self.pending_capabilities(source)?;
         let root = fs::canonicalize(&source.local_path)?;
         match dashboard::placement_status(
             Some(&widget),
-            &placement,
-            &typed,
+            placement,
+            typed,
             &settings.setup_state(),
             &pending,
             &|def| settings::choices(&root, def),
@@ -1223,6 +1255,18 @@ impl Engine {
                 let root = fs::canonicalize(&source.local_path)?;
                 let dir = root.join(&file);
                 let dir = dir.parent().expect("widget file has a parent");
+                let values = Values {
+                    user: settings.usable_inputs(),
+                    placement,
+                    typed,
+                    widget_inputs: &widget.spec.inputs,
+                    secrets: BTreeMap::new(),
+                    entity,
+                };
+                let glob = glob
+                    .as_deref()
+                    .map(|g| render_template(g, |r| values.glob_value(r)))
+                    .transpose()?;
                 Ok(run::read_files(
                     &root,
                     dir,
@@ -1244,10 +1288,11 @@ impl Engine {
             ) => {
                 let values = Values {
                     user: settings.usable_inputs(),
-                    placement: &placement,
-                    typed: &typed,
+                    placement,
+                    typed,
                     widget_inputs: &widget.spec.inputs,
                     secrets: self.secret_values(std::iter::once(url).chain(headers.values()))?,
+                    entity,
                 };
                 let url = render_template(url, |r| values.get(r, true))?;
                 let headers = headers
@@ -1279,10 +1324,11 @@ impl Engine {
                 // No secrets in args (lint): they would show in `ps`.
                 let values = Values {
                     user: settings.usable_inputs(),
-                    placement: &placement,
-                    typed: &typed,
+                    placement,
+                    typed,
                     widget_inputs: &widget.spec.inputs,
                     secrets: BTreeMap::new(),
+                    entity,
                 };
                 let optional = settings.setup_state().optional;
                 let mut rendered = Vec::with_capacity(args.len());
@@ -1464,6 +1510,8 @@ struct Values<'a> {
     typed: &'a BTreeMap<String, String>,
     widget_inputs: &'a BTreeMap<String, InputDef>,
     secrets: BTreeMap<String, String>,
+    /// The entity a section runs for; `None` on dashboards.
+    entity: Option<&'a EntityContext>,
 }
 
 impl Values<'_> {
@@ -1508,6 +1556,36 @@ impl Values<'_> {
                     .ok_or_else(missing),
             },
             Namespace::Env => Err(missing()),
+            Namespace::Entity | Namespace::Annotations => {
+                let entity = self
+                    .entity
+                    .ok_or_else(|| EngineError::EntityOnly(ref_name(r)))?;
+                let value = if r.namespace == Namespace::Entity {
+                    entity.fields.get(r.key.as_str())
+                } else {
+                    entity.annotations.get(&r.key)
+                };
+                value
+                    .filter(|v| !v.is_empty())
+                    .ok_or_else(missing)
+                    .and_then(escape)
+            }
+        }
+    }
+
+    /// A value for a file glob: only catalog values, escaped to match themselves.
+    fn glob_value(&self, r: &TemplateRef) -> Result<String> {
+        let invalid = |reason: &str| EngineError::InvalidValue {
+            key: ref_name(r),
+            reason: reason.into(),
+        };
+        match r.namespace {
+            Namespace::Entity | Namespace::Annotations => {
+                run::glob_value(&self.get(r, false)?).map_err(invalid)
+            }
+            _ => Err(invalid(
+                "only entity and annotations values can be used in a glob",
+            )),
         }
     }
 }
@@ -1523,7 +1601,9 @@ impl Values<'_> {
                 .widget_inputs
                 .get(&r.key)
                 .is_some_and(InputDef::is_optional),
-            Namespace::Secrets | Namespace::Env => false,
+            Namespace::Secrets | Namespace::Env | Namespace::Entity | Namespace::Annotations => {
+                false
+            }
         };
         let mut dropped = false;
         let out = render_template(arg, |r| match self.get(r, false) {
@@ -1537,6 +1617,28 @@ impl Values<'_> {
             }
             other => other,
         })?;
+        // A catalog value may fill an arg but not start one with `-`: it could add a flag.
+        // The dash came from a catalog value when putting a plain letter in their place
+        // makes it go away, whatever other (possibly empty) values come before it.
+        if out.starts_with('-') {
+            let catalog =
+                |r: &TemplateRef| matches!(r.namespace, Namespace::Entity | Namespace::Annotations);
+            let plain = render_template(arg, |r| {
+                if catalog(r) {
+                    Ok("x".to_owned())
+                } else {
+                    Ok::<_, EngineError>(self.get(r, false).unwrap_or_default())
+                }
+            })?;
+            if !plain.starts_with('-')
+                && let Some(r) = template_refs(arg)?.into_iter().find(|r| catalog(r))
+            {
+                return Err(EngineError::InvalidValue {
+                    key: ref_name(&r),
+                    reason: "a catalog value can't start a command argument with \"-\"".into(),
+                });
+            }
+        }
         Ok((!dropped).then_some(out))
     }
 }
@@ -1552,6 +1654,8 @@ fn ref_name(r: &TemplateRef) -> String {
         Namespace::Inputs => "inputs",
         Namespace::Secrets => "secrets",
         Namespace::Env => "env",
+        Namespace::Entity => "entity",
+        Namespace::Annotations => "annotations",
     };
     format!("{ns}.{}", r.key)
 }

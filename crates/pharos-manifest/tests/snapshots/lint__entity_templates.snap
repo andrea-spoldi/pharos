@@ -1,0 +1,13 @@
+---
+source: crates/pharos-manifest/tests/lint.rs
+expression: "render(concat! (\"tests/fixtures/\", \"entity-templates\"))"
+---
+warning: dashboards/d.yaml: spec.widgets[0].widget: widget `ok-http` uses `entity.*`/`annotations.*`, which only have values on entity pages [entity-template-on-dashboard]
+warning: dashboards/d.yaml: spec.widgets[1].widget: widget `wrapper` uses `entity.*`/`annotations.*`, which only have values on entity pages [entity-template-on-dashboard]
+error: dashboards/d.yaml: spec.widgets[2].inputs.x: `entity.*` and `annotations.*` are only available inside widgets [template-not-allowed]
+error: widgets/bad-exec/widget.yaml: spec.source.executable: executable cannot be templated: it defines the widget's permissions [invalid-executable]
+error: widgets/bad-field/widget.yaml: spec.source.url: `entity.colour` is not an entity field (name, namespace, kind, ref, title, owner, system, lifecycle, type) [unknown-entity-field]
+error: widgets/bad-glob/widget.yaml: spec.source.glob: only `entity.*` and `annotations.*` can be used in a glob [template-not-allowed]
+error: widgets/bad-host/widget.yaml: spec.source.url: scheme and host must be literal, not templated [invalid-url]
+error: widgets/bad-path/widget.yaml: spec.source.path: file paths cannot be templated: they define the widget's permissions [template-not-allowed]
+-- 6 errors, 2 warnings
