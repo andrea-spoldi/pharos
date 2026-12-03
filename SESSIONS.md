@@ -6,12 +6,13 @@
 > History (closed tasks, all completed records, full decision text): `docs/sessions-archive.md`.
 
 ## Current session
-**S-022 closed** (2026-12-02). T-033b catalog index + read-only IPC merged (PR #30, `4f85e03`, D-049: index of the last applied sync, `list_entities`/`get_entity`, Backstage name rule, bare names in `catalog show`). Next: T-034 catalog explorer and entity pages (M; needs the published mockup link), or T-035 (S).
+**S-025 in progress** (2026-12-03): T-036a EntityPage kind + `entity`/`annotations` templating with the host/executable safety rule (M). T-036 was split into T-036a (manifest + engine) and T-036b (section runner, IPC, scheduler, minimal render).
 
 ## Open backlog
 | ID | Slice | Title | Size | Status |
 |---|---|---|---|---|
-| T-036 | 16 | EntityPage templates, entity/annotations templating, section runner | M | pending |
+| T-036a | 16 | EntityPage kind + entity/annotations templating, host/executable safety rule | M | in-progress |
+| T-036b | 16 | Entity section runner, IPC, scheduler, minimal section render | M | pending |
 | T-037a | 16 | Personal views engine: preferences, my team, approval on enable | M | pending |
 | T-037b | 16 | Customize panel UI: presets, scopes, switches, section layout | M | pending |
 | T-038 | 16 | Example entity sections, docs, slice 16 demo | S | pending |
@@ -27,10 +28,11 @@ Active decisions are summarised in the JSON below (superseded ones only in the a
 ```json
 {
   "project": "pharos",
-  "updated": "2026-12-02",
-  "current_session": {"id":"S-024","goal":"Rename the dashboard \"Customize\" action to \"Duplicate\"","task_ref":"T-035","started":"2026-12-02","status":"done","blocker":null},
+  "updated": "2026-12-03",
+  "current_session": {"id":"S-025","goal":"T-036a: EntityPage kind + entity/annotations templating with the host/executable safety rule","task_ref":"T-036a","started":"2026-12-03","status":"in-progress","blocker":null},
   "backlog": [
-    {"id":"T-036","title":"EntityPage templates, entity/annotations templating, section runner","description":"Slice 16. EntityPage kind under spec.entityPages (default entity-pages/): for {kind,type}, sections (id, title, group, description, widget, width 1-12, when.annotation, default on/off), presets; lint rules; {{ entity.* }} and {{ annotations.<full key> }} namespaces (first dot only separates), error outside entity sections, lint warn on dashboards; catalog values percent-encoded and never in URL scheme/host or a command executable (verify + tests incl. ../x, a?b=c, %2F, ../../etc/passwd); IPC entity_sections(ref), run_entity_section(ref, id); refresh scheduler covers sections. Depends on T-033b. Design: docs/superpowers/specs/2026-12-01-catalog-entity-pages-design.md","size":"M","priority":14,"status":"pending","tags":["slice-16","catalog"]},
+    {"id":"T-036a","title":"EntityPage kind + entity/annotations templating with host/executable safety rule","description":"Slice 16, first half of T-036 (split in S-025). EntityPage kind under spec.entityPages (default entity-pages/): for {kind,type}, sections (id, title, group, description, widget, width 1-12, when.annotation, default on/off), presets; lint rules; {{ entity.* }} and {{ annotations.<full key> }} namespaces (first dot only separates), error outside entity sections, lint warn on dashboards; catalog values percent-encoded and never in URL scheme/host or a command executable (verify + tests incl. ../x, a?b=c, %2F, ../../etc/passwd). Manifest + engine only, no UI. Depends on T-033b. Design: docs/superpowers/specs/2026-12-01-catalog-entity-pages-design.md","size":"M","priority":14,"status":"in-progress","tags":["slice-16","catalog"]},
+    {"id":"T-036b","title":"Entity section runner, IPC, scheduler, minimal section render","description":"Slice 16, second half of T-036 (split in S-025). IPC entity_sections(ref), run_entity_section(ref, id); refresh scheduler covers sections; minimal render of default-on sections on the entity page. Depends on T-036a. Design: docs/superpowers/specs/2026-12-01-catalog-entity-pages-design.md","size":"M","priority":14,"status":"pending","tags":["slice-16","catalog"]},
     {"id":"T-037a","title":"Personal views engine: preferences, my team, approval on enable","description":"Engine side of personal views: spec.catalog.team pointing at a platform input (overlaps T-014's team picker, which moves here); migration for entity_view_prefs (kind x mine|others|all, enabled, seen) and entity_view_overrides; effective set = override, else scope prefs, else default-on sections; New badge via seen; sync review skips widgets used only by sections nobody turned on; approval asked when a section is turned on. Depends on T-036. Design: docs/superpowers/specs/2026-12-01-catalog-entity-pages-design.md","size":"M","priority":14,"status":"pending","tags":["slice-16","catalog"]},
     {"id":"T-037b","title":"Customize panel UI: presets, scopes, switches, section layout","description":"Customize panel per the mockup: Customize · N on button, presets (Custom when no match), Apply to (mine/others/all, Only this one), always-shown baseline, grouped switches with derived needs line and New / Needs approval badges, unavailable sections dimmed, footer counts; switch styling fixed for dark mode; push >=1280px else overlay, Esc + focus return; baseline-only hint; row-fill section layout, one column under 900px. Depends on T-037a","size":"M","priority":14,"status":"pending","tags":["slice-16","catalog"]},
     {"id":"T-038","title":"Example entity sections, docs, slice 16 demo","description":"entity-pages/component.yaml with sections entity-pipelines, entity-pods, entity-docs, entity-apis, entity-logs (off), entity-incidents (off) and presets; docs (catalog format and lint, EntityPage authoring, entity/annotations namespaces and the host/executable rule, presets, preferences and my team, CI recipe to collect catalog-info.yaml); slice 16 demo, light and dark. Design: docs/superpowers/specs/2026-12-01-catalog-entity-pages-design.md","size":"S","priority":14,"status":"pending","tags":["slice-16","catalog"]},
