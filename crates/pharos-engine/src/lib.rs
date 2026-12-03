@@ -113,10 +113,16 @@ pub enum EngineError {
     UnsafeLink(String),
     #[error("no section `{0}` on this entity's page")]
     UnknownSection(String),
-    #[error("section `{section}` needs the annotation(s) {}", missing.join(", "))]
+    #[error(
+        "section `{section}` needs what this entity lacks: {}",
+        missing.iter().cloned().chain(fields.iter().map(|f| format!("entity.{f}"))).collect::<Vec<_>>().join(", ")
+    )]
     SectionUnavailable {
         section: String,
+        /// Annotation keys.
         missing: Vec<String>,
+        /// Entity fields.
+        fields: Vec<String>,
     },
     #[error("section `{0}` is turned off")]
     SectionOff(String),
@@ -1261,6 +1267,10 @@ impl Engine {
                         view.manifest.as_ref(),
                         &detail.annotations,
                     ),
+                    missing_fields: sections::missing_fields(
+                        view.manifest.as_ref(),
+                        &detail.summary,
+                    ),
                     needs: seen.widgets.get(&s.widget).cloned().unwrap_or_default(),
                     placement: view,
                 })
@@ -1290,10 +1300,12 @@ impl Engine {
             serde_json::from_str::<Widget>(&json).expect("stored manifests are valid JSON")
         });
         let missing = sections::missing_annotations(section, widget.as_ref(), &detail.annotations);
-        if !missing.is_empty() {
+        let fields = sections::missing_fields(widget.as_ref(), &detail.summary);
+        if !missing.is_empty() || !fields.is_empty() {
             return Err(EngineError::SectionUnavailable {
                 section: section.id.clone(),
                 missing,
+                fields,
             });
         }
         if section.default != SectionDefault::On {

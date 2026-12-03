@@ -682,6 +682,7 @@ mod tests {
                 EngineError::SectionUnavailable {
                     section: "s".into(),
                     missing: vec!["a/b".into()],
+                    fields: vec!["system".into()],
                 },
                 ErrorKind::NotRunnable,
             ),

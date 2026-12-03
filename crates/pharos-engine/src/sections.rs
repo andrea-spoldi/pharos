@@ -1,8 +1,9 @@
 //! Entity sections as the entity page shows them (T-036b). The engine decides everything:
 //! the frontend names an entity and a section id, never a widget.
 
+use crate::catalog::EntitySummary;
 use crate::dashboard::PlacementView;
-use pharos_manifest::{Capabilities, Section, Widget, needed_annotations};
+use pharos_manifest::{Capabilities, Section, Widget, needed_annotations, needed_fields};
 use serde::Serialize;
 use std::collections::BTreeMap;
 
@@ -31,6 +32,10 @@ pub struct EntitySectionView {
     /// Annotations the section needs that the entity lacks or has empty; the section is
     /// available only when this is empty.
     pub missing_annotations: Vec<String>,
+    /// `{{ entity.<field> }}` fields the widget uses that the entity lacks or has empty (only
+    /// `title`, `owner`, `system`, `lifecycle` and `type` can be missing). Available only when
+    /// this is empty too.
+    pub missing_fields: Vec<String>,
     /// What the widget declares (hosts, executables, paths, secrets), derived from the
     /// stored snapshot.
     pub needs: Capabilities,
@@ -51,5 +56,27 @@ pub(crate) fn missing_annotations(
     needed
         .into_iter()
         .filter(|k| annotations.get(k).is_none_or(|v| v.is_empty()))
+        .collect()
+}
+
+/// The entity fields `widget`'s source uses that `summary` lacks or holds empty, sorted.
+pub(crate) fn missing_fields(widget: Option<&Widget>, summary: &EntitySummary) -> Vec<String> {
+    let Some(widget) = widget else {
+        return Vec::new();
+    };
+    needed_fields(&widget.spec)
+        .into_iter()
+        .filter(|f| {
+            let value = match f.as_str() {
+                "title" => &summary.title,
+                "owner" => &summary.owner,
+                "system" => &summary.system,
+                "lifecycle" => &summary.lifecycle,
+                "type" => &summary.spec_type,
+                // name, namespace, kind and ref are always present.
+                _ => return false,
+            };
+            value.as_deref().is_none_or(str::is_empty)
+        })
         .collect()
 }

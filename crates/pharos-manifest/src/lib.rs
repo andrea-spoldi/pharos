@@ -22,7 +22,7 @@ pub use capabilities::{Capabilities, CapabilitySet, OriginError, http_origin};
 pub use diagnostic::{Diagnostic, Severity};
 pub use dot_path::segments;
 pub use duration::{MIN_REFRESH, parse_duration};
-pub use entity_page::{needed_annotations, page_for, unset_section_input};
+pub use entity_page::{needed_annotations, needed_fields, page_for, unset_section_input};
 pub use kinds::*;
 pub use load::{Loaded, Repo, load};
 pub use paths::{ConfineError, confine, display_relative};
