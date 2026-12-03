@@ -6,12 +6,12 @@
 > History (closed tasks, all completed records, full decision text): `docs/sessions-archive.md`.
 
 ## Current session
-**S-026 closed** (2026-12-03). T-036b entity sections backend merged (PR #35, `e0e4e0a`, D-052: entity pages stored per sync, section lint, `entity_sections`/`run_entity_section`). Next: T-036c entity sections UI (M).
+**S-027 in progress** (2026-12-03): T-036c entity sections UI (M): shared card with an injected fetch, sections on the entity page, their refresh scheduler.
 
 ## Open backlog
 | ID | Slice | Title | Size | Status |
 |---|---|---|---|---|
-| T-036c | 16 | Entity sections UI: shared card, sections on the entity page, refresh | M | pending |
+| T-036c | 16 | Entity sections UI: shared card, sections on the entity page, refresh | M | in-progress |
 | T-037a | 16 | Personal views engine: preferences, my team, approval on enable | M | pending |
 | T-037b | 16 | Customize panel UI: presets, scopes, switches, section layout | M | pending |
 | T-038 | 16 | Example entity sections, docs, slice 16 demo | S | pending |
@@ -28,9 +28,9 @@ Active decisions are summarised in the JSON below (superseded ones only in the a
 {
   "project": "pharos",
   "updated": "2026-12-03",
-  "current_session": {"id":"S-026","goal":"Entity sections backend (page storage, section lint, entity_sections/run_entity_section IPC)","task_ref":"T-036b","started":"2026-12-03","status":"done","blocker":null},
+  "current_session": {"id":"S-027","goal":"T-036c: entity sections UI (shared card, sections on the entity page, refresh)","task_ref":"T-036c","started":"2026-12-03","status":"in-progress","blocker":null},
   "backlog": [
-    {"id":"T-036c","title":"Entity sections UI: shared card, sections on the entity page, refresh","description":"Slice 16, third part of T-036 (split in S-026). WidgetFrame/Run take a fetch function and a refresh key (dashboards pass runPlacement); entity page renders available, enabled sections below the baseline as cards on the 12-column grid with each width, one column under 900px, own RefreshContext, reload on sync version; neutral needs-setup wording for sections. Depends on T-036b. Design: docs/superpowers/specs/2026-12-03-entity-section-runner-design.md","size":"M","priority":14,"status":"pending","tags":["slice-16","catalog"]},
+    {"id":"T-036c","title":"Entity sections UI: shared card, sections on the entity page, refresh","description":"Slice 16, third part of T-036 (split in S-026). WidgetFrame/Run take a fetch function and a refresh key (dashboards pass runPlacement); entity page renders available, enabled sections below the baseline as cards on the 12-column grid with each width, one column under 900px, own RefreshContext, reload on sync version; neutral needs-setup wording for sections. Depends on T-036b. Design: docs/superpowers/specs/2026-12-03-entity-section-runner-design.md","size":"M","priority":14,"status":"in-progress","tags":["slice-16","catalog"]},
     {"id":"T-037a","title":"Personal views engine: preferences, my team, approval on enable","description":"Engine side of personal views: spec.catalog.team pointing at a platform input (overlaps T-014's team picker, which moves here); migration for entity_view_prefs (kind x mine|others|all, enabled, seen) and entity_view_overrides; effective set = override, else scope prefs, else default-on sections; New badge via seen; sync review skips widgets used only by sections nobody turned on; approval asked when a section is turned on. Depends on T-036. Design: docs/superpowers/specs/2026-12-01-catalog-entity-pages-design.md","size":"M","priority":14,"status":"pending","tags":["slice-16","catalog"]},
     {"id":"T-037b","title":"Customize panel UI: presets, scopes, switches, section layout","description":"Customize panel per the mockup: Customize · N on button, presets (Custom when no match), Apply to (mine/others/all, Only this one), always-shown baseline, grouped switches with derived needs line and New / Needs approval badges, unavailable sections dimmed, footer counts; switch styling fixed for dark mode; push >=1280px else overlay, Esc + focus return; baseline-only hint; row-fill section layout, one column under 900px. Depends on T-037a","size":"M","priority":14,"status":"pending","tags":["slice-16","catalog"]},
     {"id":"T-038","title":"Example entity sections, docs, slice 16 demo","description":"entity-pages/component.yaml with sections entity-pipelines, entity-pods, entity-docs, entity-apis, entity-logs (off), entity-incidents (off) and presets; docs (catalog format and lint, EntityPage authoring, entity/annotations namespaces and the host/executable rule, presets, preferences and my team, CI recipe to collect catalog-info.yaml); slice 16 demo, light and dark. Design: docs/superpowers/specs/2026-12-01-catalog-entity-pages-design.md","size":"S","priority":14,"status":"pending","tags":["slice-16","catalog"]},
