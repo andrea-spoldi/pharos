@@ -2,6 +2,14 @@
 
 Date: 2026-12-03 · Session S-026 · Parent spec: `docs/superpowers/specs/2026-12-01-catalog-entity-pages-design.md` (Slice B, "Section runner (IPC)") · Builds on T-036a (D-051, `docs/superpowers/specs/2026-12-03-entitypage-templating-design.md`).
 
+## Split (S-026)
+
+Planning found that the app never stores entity pages: `plan_sync` keeps widgets, dashboards and the catalog only. Storing them (migration, sync-plan line, up-to-date check) joins the backend, and the task is split:
+- **T-036b (backend):** section lint, page matching, entity-page storage with its sync-plan line, `entity_sections`/`run_entity_section` and their Tauri commands.
+- **T-036c (UI):** the shared card refactor, sections on the entity page, their refresh scheduler.
+
+**Entity-page storage (my call).** Migration 008 adds `entity_pages (source_id, name, file, manifest)` like `dashboard_templates`, replaced in the `store_snapshot` transaction. `SyncPlan.entity_pages: Changes` is diffed like dashboards, counted by `is_up_to_date` and by the Home mirror, and shown as an "Entity pages" line in Sync review and the Home changelog. The first sync after upgrade lists every page as added.
+
 ## Intent
 
 An entity page shows the platform team's sections below the fixed baseline (About, Ownership & relations). Each section is an ordinary widget run for that entity. This task makes sections run and render; choosing which ones are on (preferences, Customize panel) is T-037a/T-037b. Until then the effective set is the page's `default: on` sections.
