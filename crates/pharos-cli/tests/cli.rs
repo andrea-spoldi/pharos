@@ -92,7 +92,7 @@ fn lint_fails_on_broken_repo() {
 fn lint_counts_entity_pages_only_when_present() {
     let (_, stdout) = pharos(&["lint", "../pharos-manifest/tests/fixtures/entity-pages"]);
     assert!(
-        stdout.contains("4 widgets, 0 dashboards, 0 catalog files, 6 entity pages: 13 errors"),
+        stdout.contains("7 widgets, 0 dashboards, 0 catalog files, 6 entity pages: 15 errors"),
         "{stdout}"
     );
     let (_, stdout) = pharos(&["lint", "--format", "json", "../../examples/platform-repo"]);

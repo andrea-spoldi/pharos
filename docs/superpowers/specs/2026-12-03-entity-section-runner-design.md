@@ -41,7 +41,7 @@ An entity page shows the platform team's sections below the fixed baseline (Abou
 
 ## Decided
 
-**Which widgets a section may use (user: option a).** Lint error `invalid-section-widget` at `spec.sections[i].widget` when the widget is a container (`spec.widgets` non-empty) or declares a widget input with `required: true` and no `default` (a section has nowhere to set it). Static widgets (no source) are allowed and render their content.
+**Which widgets a section may use (user: option a).** Lint error `invalid-section-widget` at `spec.sections[i].widget` when the widget is a container (`spec.widgets` non-empty) or declares a widget input with no `default`, unless it says `required: false` and only command args use it (a section has nowhere to set it; the rule mirrors the engine's missing-input check, widened after the final review). Static widgets (no source) are allowed and render their content.
 
 **Page matching (my call).** The page for an entity: `for.kind` equals the entity kind ignoring case, and `for.type` (when set) equals `spec.type` ignoring case; a page with a matching `type` wins over one without. Same comparison the `duplicate-entity-page` lint uses. No page → no sections (the baseline only).
 

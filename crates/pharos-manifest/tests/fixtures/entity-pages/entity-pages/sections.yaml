@@ -9,3 +9,6 @@ spec:
     - { id: defaulted, title: Defaulted, widget: has-default }
     - { id: static, title: Static, widget: w }
     - { id: key, title: Key, widget: w, when: { annotation: "bad key!" } }
+    - { id: no-required, title: NoRequired, widget: no-required }
+    - { id: optional-url, title: OptionalUrl, widget: optional-url }
+    - { id: optional-arg, title: OptionalArg, widget: optional-arg }

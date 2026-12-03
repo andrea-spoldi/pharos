@@ -763,10 +763,7 @@ fn validate_entity_pages(
                 ),
                 Some(w) => {
                     let wspec = &w.manifest.spec;
-                    let unset = wspec
-                        .inputs
-                        .iter()
-                        .find(|(_, d)| d.required == Some(true) && d.default.is_none());
+                    let unset = crate::entity_page::unset_section_input(wspec);
                     if !wspec.widgets.is_empty() {
                         sink.error(
                             "invalid-section-widget",
@@ -776,7 +773,7 @@ fn validate_entity_pages(
                                 s.widget
                             ),
                         );
-                    } else if let Some((key, _)) = unset {
+                    } else if let Some(key) = unset {
                         sink.error(
                             "invalid-section-widget",
                             &format!("{path}.widget"),

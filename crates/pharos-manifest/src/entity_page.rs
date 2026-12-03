@@ -40,6 +40,28 @@ pub fn needed_annotations(section: &Section, widget: &WidgetSpec) -> BTreeSet<St
     keys
 }
 
+/// The first widget input a section could never fill: one with no `default`, unless it says
+/// `required: false` and only command args use it (such an arg is dropped, D-045). Mirrors the
+/// engine's `missing_placement_inputs` for a placement with no values, which a section is.
+pub fn unset_section_input(widget: &WidgetSpec) -> Option<&str> {
+    let outside_args: BTreeSet<String> = match &widget.source {
+        Some(Source::Http { url, headers, .. }) => std::iter::once(url)
+            .chain(headers.values())
+            .flat_map(|t| template::refs(t).unwrap_or_default())
+            .filter(|r| r.namespace == Namespace::Inputs)
+            .map(|r| r.key)
+            .collect(),
+        _ => BTreeSet::new(),
+    };
+    widget
+        .inputs
+        .iter()
+        .find(|(key, def)| {
+            def.default.is_none() && (!def.is_optional() || outside_args.contains(*key))
+        })
+        .map(|(key, _)| key.as_str())
+}
+
 /// The source strings that may hold `entity.*`/`annotations.*` templates: an http url and
 /// headers, command args, a file glob.
 pub(crate) fn source_strings(spec: &WidgetSpec) -> Vec<&str> {
