@@ -10,6 +10,18 @@ Planning found that the app never stores entity pages: `plan_sync` keeps widgets
 
 **Entity-page storage (my call).** Migration 008 adds `entity_pages (source_id, name, file, manifest)` like `dashboard_templates`, replaced in the `store_snapshot` transaction. `SyncPlan.entity_pages: Changes` is diffed like dashboards, counted by `is_up_to_date` and by the Home mirror, and shown as an "Entity pages" line in Sync review and the Home changelog. The first sync after upgrade lists every page as added.
 
+## T-036c addendum (S-027)
+
+**Missing entity fields (user: option a).** Availability also covers entity fields. `needed_fields(widget)` (manifest) lists every `{{ entity.<field> }}` in the widget's source strings. `EntitySectionView` gains `missing_fields`: needed optional fields (`title`, `owner`, `system`, `lifecycle`, `type`) the entity lacks or has empty. `name`, `namespace`, `kind` and `ref` are always present. A section is available only when both `missing_annotations` and `missing_fields` are empty; `run_entity_section` refuses otherwise. `SectionUnavailable` gains `fields` next to `missing` (annotations). Recorded as D-053 together with the UI below.
+
+**UI (approach A, my calls on the details).**
+- `WidgetFrame` gains an optional `run: { key: string; fetch: () => Promise<WidgetData> }`. Without it, the frame builds today's `runPlacement(dashboardId, path)` and key from `slot`, so dashboards don't change. `Run` takes `key` and `fetch` instead of `slot`.
+- A `flow` flag lays a frame out as `grid-column: span w` with automatic height, with no fixed x, y or row. A `heading` override shows the section title instead of the widget's.
+- For sections, the needs-setup branch for placement inputs (unreachable after lint) says "This section's widget needs X, which a section can't set; ask your platform team". The user-input and secret branches keep **Open Settings**, since those are fixable.
+- `EntitySections` (in `EntityPage.tsx` or its own component) loads `entitySections(ref)` keyed on `(ref, version)`. It renders the sections that are `enabled` with both missing lists empty, in template order, in a `.entity-sections` 12-column grid below the baseline. It uses one column under 900px and its own `createRefreshScheduler` in a `RefreshContext`, disposed on cleanup. `onApproved` reloads the sections. Nothing renders when there's no page or no visible section. A failed `entitySections` call shows a small inline error and leaves the baseline alone.
+- Each section card runs `runEntitySection(ref, id)` with key `["entity", ref, id]`.
+- Groups (`section.group`) and descriptions aren't shown yet; that's T-037b's panel.
+
 ## Intent
 
 An entity page shows the platform team's sections below the fixed baseline (About, Ownership & relations). Each section is an ordinary widget run for that entity. This task makes sections run and render; choosing which ones are on (preferences, Customize panel) is T-037a/T-037b. Until then the effective set is the page's `default: on` sections.
