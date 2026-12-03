@@ -676,15 +676,7 @@ fn check_glob(sink: &mut Sink, scope: &Scope, glob: &str) {
 
 /// Whether a widget's own source reads `entity.*` or `annotations.*`.
 pub(crate) fn uses_entity(spec: &WidgetSpec) -> bool {
-    let strings: Vec<&str> = match &spec.source {
-        Some(Source::Http { url, headers, .. }) => std::iter::once(url.as_str())
-            .chain(headers.values().map(String::as_str))
-            .collect(),
-        Some(Source::Command { args, .. }) => args.iter().map(String::as_str).collect(),
-        Some(Source::File { glob, .. }) => glob.iter().map(String::as_str).collect(),
-        None => Vec::new(),
-    };
-    strings.iter().any(|s| {
+    crate::entity_page::source_strings(spec).iter().any(|s| {
         template::refs(s).is_ok_and(|refs| {
             refs.iter()
                 .any(|r| matches!(r.namespace, Namespace::Entity | Namespace::Annotations))
@@ -763,12 +755,35 @@ fn validate_entity_pages(
                     format!("section `{}` is already defined", s.id),
                 );
             }
-            if !widgets.contains_key(s.widget.as_str()) {
-                sink.error(
+            match widgets.get(s.widget.as_str()) {
+                None => sink.error(
                     "unknown-widget",
                     &format!("{path}.widget"),
                     format!("no widget named `{}`", s.widget),
-                );
+                ),
+                Some(w) => {
+                    let wspec = &w.manifest.spec;
+                    let unset = crate::entity_page::unset_section_input(wspec);
+                    if !wspec.widgets.is_empty() {
+                        sink.error(
+                            "invalid-section-widget",
+                            &format!("{path}.widget"),
+                            format!(
+                                "`{}` holds other widgets; a section must be a single widget",
+                                s.widget
+                            ),
+                        );
+                    } else if let Some(key) = unset {
+                        sink.error(
+                            "invalid-section-widget",
+                            &format!("{path}.widget"),
+                            format!(
+                                "`{}` needs input `{key}`, which a section can't set",
+                                s.widget
+                            ),
+                        );
+                    }
+                }
             }
             if !(1..=GRID_COLUMNS).contains(&s.width) {
                 sink.error(
@@ -785,6 +800,16 @@ fn validate_entity_pages(
                     "empty-annotation",
                     &format!("{path}.when.annotation"),
                     "the annotation key must not be empty",
+                );
+            } else if let Some(w) = s
+                .when
+                .as_ref()
+                .filter(|w| !crate::template::is_annotation_key(&w.annotation))
+            {
+                sink.error(
+                    "invalid-annotation-key",
+                    &format!("{path}.when.annotation"),
+                    format!("`{}` is not an annotation key", w.annotation),
                 );
             }
         }

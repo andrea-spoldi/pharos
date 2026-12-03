@@ -63,6 +63,7 @@ const firstPlan: SyncPlan = {
   widgets: { ...none, added: ["k8s-context", "my-pipelines"] },
   dashboards: { ...none, added: ["home"] },
   catalog: none,
+  entity_pages: none,
   diagnostics: [],
   capabilities: {
     "k8s-context": { executables: ["kubectl"] },
@@ -324,6 +325,17 @@ describe("Home", () => {
       const changelog = await screen.findByTestId("changelog");
       expect(changelog.textContent).toContain("Catalog:");
       expect(changelog.textContent).toContain("added component:default/ledger");
+      expect(commands.applySync).toHaveBeenCalledWith(false);
+      expect(commands.discardSync).not.toHaveBeenCalled();
+    });
+
+    it("applies an entity-page-only change at the same commit instead of dropping it", async () => {
+      vi.mocked(commands.planSync).mockResolvedValue(ok({ ...upToDate, entity_pages: { ...none, changed: ["component"] } }));
+      render(() => <Home source={synced} onSynced={() => {}} onDisconnected={() => {}} />);
+
+      const changelog = await screen.findByTestId("changelog");
+      expect(changelog.textContent).toContain("Entity pages:");
+      expect(changelog.textContent).toContain("changed component");
       expect(commands.applySync).toHaveBeenCalledWith(false);
       expect(commands.discardSync).not.toHaveBeenCalled();
     });

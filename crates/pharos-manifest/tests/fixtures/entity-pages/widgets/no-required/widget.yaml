@@ -1,0 +1,10 @@
+apiVersion: pharos.io/v1alpha1
+kind: Widget
+metadata: { name: no-required }
+spec:
+  inputs:
+    project: { type: string }
+  source:
+    type: http
+    url: "https://api.example.test/p/{{ inputs.project }}"
+  view: { type: raw }

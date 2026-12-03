@@ -8,6 +8,7 @@ pub mod catalog;
 mod diagnostic;
 pub mod dot_path;
 mod duration;
+mod entity_page;
 mod kinds;
 mod load;
 mod paths;
@@ -21,11 +22,12 @@ pub use capabilities::{Capabilities, CapabilitySet, OriginError, http_origin};
 pub use diagnostic::{Diagnostic, Severity};
 pub use dot_path::segments;
 pub use duration::{MIN_REFRESH, parse_duration};
+pub use entity_page::{needed_annotations, page_for, unset_section_input};
 pub use kinds::*;
 pub use load::{Loaded, Repo, load};
 pub use paths::{ConfineError, confine, display_relative};
 pub use template::{
-    ENTITY_FIELDS, Namespace, TemplateError, TemplateRef, refs as template_refs,
+    ENTITY_FIELDS, Namespace, TemplateError, TemplateRef, is_annotation_key, refs as template_refs,
     render as render_template,
 };
 

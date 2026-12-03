@@ -1,0 +1,6 @@
+apiVersion: pharos.io/v1alpha1
+kind: Widget
+metadata: { name: box }
+spec:
+  widgets:
+    - { widget: w, x: 0, y: 0, w: 12, h: 2 }

@@ -1,0 +1,11 @@
+apiVersion: pharos.io/v1alpha1
+kind: Widget
+metadata: { name: optional-arg }
+spec:
+  inputs:
+    ns: { type: string, required: false }
+  source:
+    type: command
+    executable: echo
+    args: ["{{ inputs.ns }}"]
+  view: { type: raw }

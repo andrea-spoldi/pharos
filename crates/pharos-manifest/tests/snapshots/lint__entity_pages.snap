@@ -11,5 +11,10 @@ error: entity-pages/bad.yaml: spec.sections[5].when.annotation: the annotation k
 error: entity-pages/bad.yaml: spec.presets[0].sections[0]: no section `zzz` on this page [unknown-section]
 error: entity-pages/bad.yaml: spec.presets[1].id: preset `p` is already defined [duplicate-preset]
 error: entity-pages/other-component.yaml: spec.for: another entity page (`entity-pages/component.yaml`) is already for `component` [duplicate-entity-page]
+error: entity-pages/sections.yaml: spec.sections[0].widget: `box` holds other widgets; a section must be a single widget [invalid-section-widget]
+error: entity-pages/sections.yaml: spec.sections[1].widget: `needs-input` needs input `project`, which a section can't set [invalid-section-widget]
+error: entity-pages/sections.yaml: spec.sections[4].when.annotation: `bad key!` is not an annotation key [invalid-annotation-key]
+error: entity-pages/sections.yaml: spec.sections[5].widget: `no-required` needs input `project`, which a section can't set [invalid-section-widget]
+error: entity-pages/sections.yaml: spec.sections[6].widget: `optional-url` needs input `project`, which a section can't set [invalid-section-widget]
 error: entity-pages/x-dup-name.yaml: metadata.name: entity page `component` is already defined in entity-pages/component.yaml [duplicate-name]
--- 10 errors, 0 warnings
+-- 15 errors, 0 warnings

@@ -27,6 +27,8 @@ pub struct SyncPlan {
     pub platform_changed: bool,
     pub widgets: Changes,
     pub dashboards: Changes,
+    /// `EntityPage` manifests by name.
+    pub entity_pages: Changes,
     /// Catalog entities by reference (`kind:namespace/name`).
     pub catalog: Changes,
     pub diagnostics: Vec<Diagnostic>,
@@ -52,6 +54,7 @@ impl SyncPlan {
             && !self.platform_changed
             && self.widgets.is_empty()
             && self.dashboards.is_empty()
+            && self.entity_pages.is_empty()
             && self.catalog.is_empty()
             && !self.needs_consent
     }
@@ -146,6 +149,7 @@ pub(crate) struct Snapshot {
     pub platform: Option<String>,
     pub widgets: BTreeMap<String, String>,
     pub dashboards: BTreeMap<String, String>,
+    pub entity_pages: BTreeMap<String, String>,
 }
 
 /// A plan plus the manifests it would store: name → (repo-relative file, JSON).
@@ -155,6 +159,7 @@ pub(crate) struct Pending {
     pub platform: Option<String>,
     pub widgets: BTreeMap<String, (String, String)>,
     pub dashboards: BTreeMap<String, (String, String)>,
+    pub entity_pages: BTreeMap<String, (String, String)>,
     /// Empty when the repo does not load.
     pub catalog: pharos_manifest::catalog::Catalog,
 }
