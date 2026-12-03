@@ -127,7 +127,8 @@ fn is_key(key: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
 }
 
-fn is_annotation_key(key: &str) -> bool {
+/// An annotation key as `{{ annotations.<key> }}` and `when.annotation` accept it.
+pub fn is_annotation_key(key: &str) -> bool {
     !key.is_empty()
         && key
             .chars()

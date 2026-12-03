@@ -1,0 +1,11 @@
+apiVersion: pharos.io/v1alpha1
+kind: EntityPage
+metadata: { name: sections }
+spec:
+  for: { kind: System }
+  sections:
+    - { id: container, title: Container, widget: box }
+    - { id: input, title: Input, widget: needs-input }
+    - { id: defaulted, title: Defaulted, widget: has-default }
+    - { id: static, title: Static, widget: w }
+    - { id: key, title: Key, widget: w, when: { annotation: "bad key!" } }
