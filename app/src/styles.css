@@ -1352,6 +1352,21 @@ pre.raw {
   }
 }
 
+/* Entity sections (T-036c): dashboard cards by width on 12 columns, automatic height; one column
+   below the sidebar breakpoint. */
+.entity-sections {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--space-3);
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .entity-sections > * {
+    grid-column: 1 / -1 !important;
+  }
+}
+
 .entity-card {
   display: flex;
   flex-direction: column;

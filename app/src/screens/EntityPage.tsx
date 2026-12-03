@@ -2,6 +2,7 @@ import { createResource, createSignal, For, type JSX, Match, Show, Switch } from
 import { commands, type EntityDetail, type EntityRelation } from "../bindings";
 import { CATALOG_KINDS, entityPath, kindLabel, refKind, refName } from "../catalog";
 import { IpcError, unwrap } from "../ipc";
+import { EntitySections } from "../components/EntitySections";
 
 /** A kind as Backstage spells it in documents. */
 const KIND_NAMES: Record<string, string> = {
@@ -320,7 +321,7 @@ function GroupBody(props: { entity: EntityDetail }) {
 
 /**
  * One catalog entity (re-read when `version` changes): header, About, and Ownership & relations; a group shows Members and Owns
- * instead. Reads only `get_entity`; links open from Rust by (ref, index).
+ * instead. The platform team's sections for it follow the baseline. Reads only `get_entity`; links open from Rust by (ref, index).
  */
 export function EntityPage(props: { entityRef: string; version?: number }) {
   // `version` changes after each applied sync, so an open page never shows a stale snapshot.
@@ -360,6 +361,7 @@ export function EntityPage(props: { entityRef: string; version?: number }) {
               <Show when={e().summary.kind === "group"} fallback={<EntityBody entity={e()} version={props.version} />}>
                 <GroupBody entity={e()} />
               </Show>
+              <EntitySections entityRef={e().summary.ref} version={props.version} />
             </>
           )}
         </Match>
