@@ -1,0 +1,15 @@
+---
+source: crates/pharos-manifest/tests/lint.rs
+expression: "render(concat! (\"tests/fixtures/\", \"entity-pages\"))"
+---
+error: entity-pages/bad.yaml: spec.for.kind: `Thing` is not a catalog kind [unknown-entity-kind]
+error: entity-pages/bad.yaml: spec.sections[1].id: section `a` is already defined [duplicate-section]
+error: entity-pages/bad.yaml: spec.sections[2].widget: no widget named `nope` [unknown-widget]
+error: entity-pages/bad.yaml: spec.sections[3].width: width must be 1 to 12 [invalid-width]
+error: entity-pages/bad.yaml: spec.sections[4].width: width must be 1 to 12 [invalid-width]
+error: entity-pages/bad.yaml: spec.sections[5].when.annotation: the annotation key must not be empty [empty-annotation]
+error: entity-pages/bad.yaml: spec.presets[0].sections[0]: no section `zzz` on this page [unknown-section]
+error: entity-pages/bad.yaml: spec.presets[1].id: preset `p` is already defined [duplicate-preset]
+error: entity-pages/other-component.yaml: spec.for: another entity page (`entity-pages/component.yaml`) is already for `component` [duplicate-entity-page]
+error: entity-pages/x-dup-name.yaml: metadata.name: entity page `component` is already defined in entity-pages/component.yaml [duplicate-name]
+-- 10 errors, 0 warnings

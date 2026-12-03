@@ -1,4 +1,5 @@
 use crate::capabilities::{bare_origin, http_origin};
+use crate::catalog::EntityKind;
 use crate::diagnostic::{Diagnostic, Sink};
 use crate::duration::{MIN_REFRESH, parse_duration};
 use crate::kinds::*;
@@ -33,6 +34,8 @@ pub(crate) fn validate(repo: &Repo, out: &mut Vec<Diagnostic>) {
 
     validate_containers(&widgets, out);
     crate::catalog::lint_catalog(&repo.catalog, out);
+
+    validate_entity_pages(repo, &widgets, out);
 
     let mut dashboards: HashMap<&str, &Loaded<Dashboard>> = HashMap::new();
     for d in &repo.dashboards {
@@ -706,6 +709,106 @@ fn uses_entity_deep(widgets: &HashMap<&str, &Loaded<Widget>>, name: &str) -> boo
         stack.extend(spec.widgets.iter().map(|p| p.widget.as_str()));
     }
     false
+}
+
+fn validate_entity_pages(
+    repo: &Repo,
+    widgets: &HashMap<&str, &Loaded<Widget>>,
+    out: &mut Vec<Diagnostic>,
+) {
+    let mut names: HashMap<&str, &Loaded<EntityPage>> = HashMap::new();
+    // (kind, type) -> the first page's file.
+    let mut targets: HashMap<(String, Option<String>), &str> = HashMap::new();
+    for page in &repo.entity_pages {
+        let mut sink = Sink {
+            file: &page.file,
+            out,
+        };
+        check_unique(&mut sink, &mut names, page, "entity page");
+        let spec = &page.manifest.spec;
+        let target = &spec.target;
+        if target.kind.parse::<EntityKind>().is_err() {
+            sink.error(
+                "unknown-entity-kind",
+                "spec.for.kind",
+                format!("`{}` is not a catalog kind", target.kind),
+            );
+        } else {
+            let key = (
+                target.kind.to_ascii_lowercase(),
+                target.spec_type.as_ref().map(|t| t.to_ascii_lowercase()),
+            );
+            if let Some(first) = targets.get(&key) {
+                let what = match &target.spec_type {
+                    Some(t) => format!("`{}` type `{t}`", target.kind),
+                    None => format!("`{}`", target.kind),
+                };
+                sink.error(
+                    "duplicate-entity-page",
+                    "spec.for",
+                    format!("another entity page (`{first}`) is already for {what}"),
+                );
+            } else {
+                targets.insert(key, &page.file);
+            }
+        }
+
+        let mut ids = std::collections::HashSet::new();
+        for (i, s) in spec.sections.iter().enumerate() {
+            let path = format!("spec.sections[{i}]");
+            if !ids.insert(s.id.as_str()) {
+                sink.error(
+                    "duplicate-section",
+                    &format!("{path}.id"),
+                    format!("section `{}` is already defined", s.id),
+                );
+            }
+            if !widgets.contains_key(s.widget.as_str()) {
+                sink.error(
+                    "unknown-widget",
+                    &format!("{path}.widget"),
+                    format!("no widget named `{}`", s.widget),
+                );
+            }
+            if !(1..=GRID_COLUMNS).contains(&s.width) {
+                sink.error(
+                    "invalid-width",
+                    &format!("{path}.width"),
+                    format!("width must be 1 to {GRID_COLUMNS}"),
+                );
+            }
+            if s.when
+                .as_ref()
+                .is_some_and(|w| w.annotation.trim().is_empty())
+            {
+                sink.error(
+                    "empty-annotation",
+                    &format!("{path}.when.annotation"),
+                    "the annotation key must not be empty",
+                );
+            }
+        }
+        let mut presets = std::collections::HashSet::new();
+        for (i, p) in spec.presets.iter().enumerate() {
+            let path = format!("spec.presets[{i}]");
+            if !presets.insert(p.id.as_str()) {
+                sink.error(
+                    "duplicate-preset",
+                    &format!("{path}.id"),
+                    format!("preset `{}` is already defined", p.id),
+                );
+            }
+            for (j, section) in p.sections.iter().enumerate() {
+                if !ids.contains(section.as_str()) {
+                    sink.error(
+                        "unknown-section",
+                        &format!("{path}.sections[{j}]"),
+                        format!("no section `{section}` on this page"),
+                    );
+                }
+            }
+        }
+    }
 }
 
 fn check_duration(sink: &mut Sink, path: &str, value: &str) {

@@ -106,8 +106,14 @@ fn render_text(report: &LintReport) -> String {
         out.push_str(&format!("{d}\n"));
     }
     let s = &report.summary;
+    // Entity pages are named only when there are some, so older repos read as before.
+    let pages = if s.entity_pages > 0 {
+        format!(", {}", plural(s.entity_pages, "entity page"))
+    } else {
+        String::new()
+    };
     out.push_str(&format!(
-        "{}, {}, {}: {}, {}\n",
+        "{}, {}, {}{pages}: {}, {}\n",
         plural(s.widgets, "widget"),
         plural(s.dashboards, "dashboard"),
         plural(s.catalog_files, "catalog file"),

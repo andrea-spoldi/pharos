@@ -1,0 +1,5 @@
+apiVersion: pharos.io/v1alpha1
+kind: EntityPage
+metadata: { name: component }
+spec:
+  for: { kind: API }
