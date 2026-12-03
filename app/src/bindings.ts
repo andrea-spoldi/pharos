@@ -474,6 +474,8 @@ export type SyncPlan = {
 	platform_changed: boolean,
 	widgets: Changes,
 	dashboards: Changes,
+	/**  `EntityPage` manifests by name. */
+	entity_pages: Changes,
 	/**  Catalog entities by reference (`kind:namespace/name`). */
 	catalog: Changes,
 	diagnostics: Diagnostic[],

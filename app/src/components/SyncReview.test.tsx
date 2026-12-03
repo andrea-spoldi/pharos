@@ -11,6 +11,7 @@ const plan: SyncPlan = {
   widgets: { ...none, changed: ["status-page"] },
   dashboards: none,
   catalog: none,
+  entity_pages: none,
   diagnostics: [],
   capabilities: {
     "status-page": { hosts: ["https://status.acme.dev"] },
@@ -59,6 +60,12 @@ describe("SyncReview", () => {
     show({ ...plan, catalog: { ...none, added: ["component:default/audit"] } });
     const line = screen.getByText("Catalog:").closest("li")!;
     expect(line.textContent).toContain("added component:default/audit");
+  });
+
+  it("lists entity page changes on their own line", () => {
+    show({ ...plan, entity_pages: { ...none, added: ["component"] } });
+    const line = screen.getByText("Entity pages:").closest("li")!;
+    expect(line.textContent).toContain("added component");
   });
 
   it("shortens a long change list to the first ten and a count", () => {

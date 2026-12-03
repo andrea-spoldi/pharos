@@ -14,6 +14,7 @@ const MIGRATION_LIST: &[M<'_>] = &[
     M::up(include_str!("migrations/005_seen_capabilities.sql")),
     M::up(include_str!("migrations/006_typed_inputs.sql")),
     M::up(include_str!("migrations/007_catalog.sql")),
+    M::up(include_str!("migrations/008_entity_pages.sql")),
 ];
 const MIGRATIONS: Migrations<'_> = Migrations::from_slice(MIGRATION_LIST);
 
@@ -95,6 +96,7 @@ pub fn snapshot(conn: &Connection, source_id: i64) -> rusqlite::Result<Snapshot>
         platform,
         widgets: manifests(conn, "widgets", source_id)?,
         dashboards: manifests(conn, "dashboard_templates", source_id)?,
+        entity_pages: manifests(conn, "entity_pages", source_id)?,
     })
 }
 
@@ -185,6 +187,7 @@ pub fn store_snapshot(
     for (table, rows) in [
         ("widgets", &pending.widgets),
         ("dashboard_templates", &pending.dashboards),
+        ("entity_pages", &pending.entity_pages),
     ] {
         tx.execute(
             &format!("DELETE FROM {table} WHERE source_id = ?1"),

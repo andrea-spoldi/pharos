@@ -202,6 +202,7 @@ impl Engine {
         let (repo, _) = pharos_manifest::load(&source.local_path);
         let mut widgets = BTreeMap::new();
         let mut dashboards = BTreeMap::new();
+        let mut entity_pages = BTreeMap::new();
         let mut platform = None;
         if let Some(repo) = &repo {
             platform = repo.platform.as_ref().map(|p| to_json(&p.manifest));
@@ -216,6 +217,12 @@ impl Engine {
                 dashboards
                     .entry(name)
                     .or_insert_with(|| (d.file.clone(), to_json(&d.manifest)));
+            }
+            for p in &repo.entity_pages {
+                let name = p.manifest.metadata.name.clone();
+                entity_pages
+                    .entry(name)
+                    .or_insert_with(|| (p.file.clone(), to_json(&p.manifest)));
             }
         }
 
@@ -258,6 +265,7 @@ impl Engine {
             platform_changed: old.platform != platform,
             widgets: sync::diff(&old.widgets, &widgets),
             dashboards: sync::diff(&old.dashboards, &dashboards),
+            entity_pages: sync::diff(&old.entity_pages, &entity_pages),
             catalog: sync::diff(&db::catalog_documents(&self.conn, source.id)?, &entities),
             needs_consent: capability_changes.values().any(|c| !c.added.is_empty()),
             capability_changes,
@@ -270,6 +278,7 @@ impl Engine {
             platform,
             widgets,
             dashboards,
+            entity_pages,
             catalog,
         });
         Ok(&pending.plan)
@@ -368,6 +377,11 @@ impl Engine {
     /// Platform dashboards of the last applied sync, by name.
     pub fn dashboard_templates(&self) -> Result<Vec<Dashboard>> {
         self.load_manifests("dashboard_templates")
+    }
+
+    /// The `EntityPage` manifests of the last applied sync, by name.
+    pub fn entity_pages(&self) -> Result<Vec<pharos_manifest::EntityPage>> {
+        self.load_manifests("entity_pages")
     }
 
     /// Dashboards as the UI renders them: platform `home` first, then platform by name,

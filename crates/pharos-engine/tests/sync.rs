@@ -464,3 +464,52 @@ fn state_survives_reopen() {
     assert_eq!(engine.widgets().unwrap().len(), 12);
     assert!(engine.pending_sync().is_none());
 }
+
+const COMPONENT_PAGE: &str = "apiVersion: pharos.io/v1alpha1\nkind: EntityPage\nmetadata: { name: component }\nspec:\n  for: { kind: Component }\n  sections:\n    - { id: hello, title: Hello, widget: welcome, default: on }\n";
+
+#[test]
+fn entity_pages_are_stored_and_listed_in_the_plan() {
+    let f = Fixture::new();
+    f.write("entity-pages/component.yaml", COMPONENT_PAGE);
+    f.commit("page");
+    let mut engine = Engine::open(&f.data).unwrap();
+    engine.add_source(&f.url(), "main").unwrap();
+    let plan = engine.plan_sync().unwrap();
+    assert_eq!(plan.entity_pages.added, ["component"]);
+    assert_eq!(plan.errors(), 0);
+    engine.apply_sync(true).unwrap();
+    let pages = engine.entity_pages().unwrap();
+    assert_eq!(pages.len(), 1);
+    assert_eq!(pages[0].metadata.name, "component");
+    assert_eq!(pages[0].spec.sections[0].title, "Hello");
+}
+
+#[test]
+fn entity_page_only_change_is_not_up_to_date() {
+    let f = Fixture::new();
+    f.write("entity-pages/component.yaml", COMPONENT_PAGE);
+    f.commit("page");
+    let mut engine = f.synced_engine();
+
+    f.write(
+        "entity-pages/component.yaml",
+        &COMPONENT_PAGE.replace("Hello", "Howdy"),
+    );
+    f.commit("retitle");
+    let plan = engine.plan_sync().unwrap();
+    assert!(!plan.is_up_to_date());
+    assert_eq!(plan.entity_pages.changed, ["component"]);
+    assert!(plan.widgets.is_empty() && plan.dashboards.is_empty());
+    engine.apply_sync(false).unwrap();
+    assert_eq!(
+        engine.entity_pages().unwrap()[0].spec.sections[0].title,
+        "Howdy"
+    );
+
+    f.delete("entity-pages/component.yaml");
+    f.commit("drop page");
+    let plan = engine.plan_sync().unwrap();
+    assert_eq!(plan.entity_pages.removed, ["component"]);
+    engine.apply_sync(false).unwrap();
+    assert!(engine.entity_pages().unwrap().is_empty());
+}

@@ -76,6 +76,7 @@ const upToDate: SyncPlan = {
   widgets: none,
   dashboards: none,
   catalog: none,
+  entity_pages: none,
   diagnostics: [],
   capabilities: {},
   capability_hash: "sha256:x",
