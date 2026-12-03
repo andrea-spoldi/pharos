@@ -1605,15 +1605,6 @@ impl Values<'_> {
                 false
             }
         };
-        // A catalog value may fill an arg but not start one with `-`: it could add a flag.
-        let catalog_first = if arg.starts_with("{{") {
-            template_refs(arg)?
-                .into_iter()
-                .next()
-                .filter(|r| matches!(r.namespace, Namespace::Entity | Namespace::Annotations))
-        } else {
-            None
-        };
         let mut dropped = false;
         let out = render_template(arg, |r| match self.get(r, false) {
             Ok(v) if v.is_empty() && is_optional(r) => {
@@ -1626,13 +1617,27 @@ impl Values<'_> {
             }
             other => other,
         })?;
-        if let Some(r) = catalog_first
-            && out.starts_with('-')
-        {
-            return Err(EngineError::InvalidValue {
-                key: ref_name(&r),
-                reason: "a catalog value can't start a command argument with \"-\"".into(),
-            });
+        // A catalog value may fill an arg but not start one with `-`: it could add a flag.
+        // The dash came from a catalog value when putting a plain letter in their place
+        // makes it go away, whatever other (possibly empty) values come before it.
+        if out.starts_with('-') {
+            let catalog =
+                |r: &TemplateRef| matches!(r.namespace, Namespace::Entity | Namespace::Annotations);
+            let plain = render_template(arg, |r| {
+                if catalog(r) {
+                    Ok("x".to_owned())
+                } else {
+                    Ok::<_, EngineError>(self.get(r, false).unwrap_or_default())
+                }
+            })?;
+            if !plain.starts_with('-')
+                && let Some(r) = template_refs(arg)?.into_iter().find(|r| catalog(r))
+            {
+                return Err(EngineError::InvalidValue {
+                    key: ref_name(&r),
+                    reason: "a catalog value can't start a command argument with \"-\"".into(),
+                });
+            }
         }
         Ok((!dropped).then_some(out))
     }

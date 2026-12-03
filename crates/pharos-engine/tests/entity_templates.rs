@@ -280,6 +280,23 @@ fn catalog_value_cannot_start_an_arg() {
 }
 
 #[test]
+fn catalog_value_cannot_start_an_arg_after_an_empty_value() {
+    let f = fixture();
+    widget(
+        &f,
+        "ent-prefix",
+        "  inputs:\n    prefix: { type: string, default: \"\" }\n  source:\n    type: command\n    executable: echo\n    args: [\"{{ inputs.prefix }}{{ annotations.t/flag }}\"]\n  view: { type: raw }",
+    );
+    f.commit("entity widget");
+    let engine = f.synced_engine();
+    let err = engine.run_widget_for_entity("ent-prefix", ODD).unwrap_err();
+    assert!(
+        matches!(&err, EngineError::InvalidValue { key, reason } if key == "annotations.t/flag" && reason.contains("can't start a command argument")),
+        "{err:?}"
+    );
+}
+
+#[test]
 fn dashboard_placement_of_entity_widget_is_entity_only() {
     let f = fixture();
     http_widget(
