@@ -143,4 +143,39 @@ describe("EntitySections", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("Could not run this widget");
     expect(headings()).toEqual(["A", "E2"]);
   });
+
+  it("a sync re-runs each section once and keeps its card", async () => {
+    vi.mocked(commands.entitySections).mockImplementation(async () => ok(page([section("a")])));
+    const [version, setVersion] = createSignal(1);
+    render(() => <EntitySections entityRef={REF} version={version()} />);
+    await waitFor(() => expect(commands.runEntitySection).toHaveBeenCalledTimes(1));
+    const card = document.querySelector(".entity-sections article");
+    setVersion(2);
+    await waitFor(() => expect(commands.entitySections).toHaveBeenCalledTimes(2));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(commands.runEntitySection).toHaveBeenCalledTimes(2);
+    expect(document.querySelector(".entity-sections article")).toBe(card);
+  });
+
+  it("moving to another entity runs only that entity's sections", async () => {
+    const OTHER = "component:default/ledger";
+    let release: () => void = () => {};
+    vi.mocked(commands.entitySections).mockImplementation(async (ref) => {
+      if (ref === OTHER) await new Promise<void>((r) => (release = r));
+      return ok(page([section(ref === OTHER ? "b" : "a")]));
+    });
+    const [entity, setEntity] = createSignal(REF);
+    render(() => <EntitySections entityRef={entity()} version={1} />);
+    await waitFor(() => expect(commands.runEntitySection).toHaveBeenCalledTimes(1));
+    setEntity(OTHER);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(headings()).toEqual([]);
+    release();
+    await waitFor(() => expect(headings()).toEqual(["B"]));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(vi.mocked(commands.runEntitySection).mock.calls).toEqual([
+      [REF, "a"],
+      [OTHER, "b"],
+    ]);
+  });
 });
