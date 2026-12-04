@@ -6,12 +6,12 @@
 > History (closed tasks, all completed records, full decision text): `docs/sessions-archive.md`.
 
 ## Current session
-**S-028 closed** (2026-12-04): T-037a personal views engine done (PR #37, merge 4021c9f, D-054). Next: T-037c (sync review skips widgets used only by sections nobody turned on), then T-037b, T-038.
+**S-029 in progress** (2026-12-04): T-037c sync review skips widgets used only by sections nobody turned on (M). S-028 closed: T-037a done (PR #37, D-054).
 
 ## Open backlog
 | ID | Slice | Title | Size | Status |
 |---|---|---|---|---|
-| T-037c | 16 | Sync review skips widgets used only by sections nobody turned on | M | pending |
+| T-037c | 16 | Sync review skips widgets used only by sections nobody turned on | M | in-progress |
 | T-037b | 16 | Customize panel UI: presets, scopes, switches, section layout | M | pending |
 | T-038 | 16 | Example entity sections, docs, slice 16 demo | S | pending |
 | T-012 | 12 | Command palette (postponed behind slice 11) | S | pending |
@@ -27,9 +27,9 @@ Active decisions are summarised in the JSON below (superseded ones only in the a
 {
   "project": "pharos",
   "updated": "2026-12-04",
-  "current_session": {"id":"S-028","goal":"T-037a: personal views engine (my team, preferences, per-entity section set, New flags)","task_ref":"T-037a","started":"2026-12-04","status":"closed","blocker":null},
+  "current_session": {"id":"S-029","goal":"T-037c: sync review skips widgets used only by sections nobody turned on","task_ref":"T-037c","started":"2026-12-04","status":"in-progress","blocker":null},
   "backlog": [
-    {"id":"T-037c","title":"Sync review skips widgets used only by sections nobody turned on","description":"Split from T-037a in S-028. The sync review (and the consent decision) must not ask about widgets used only by entity sections that no stored scope preference or override turns on (nor the page default); they stay unapproved silently until a section using them is turned on, then show Needs approval in the section. Touches pending_approvals / capability_changes, which dashboards also rely on. Depends on T-037a. Design: docs/superpowers/specs/2026-12-01-catalog-entity-pages-design.md","size":"M","priority":14,"status":"pending","tags":["slice-16","catalog"]},
+    {"id":"T-037c","title":"Sync review skips widgets used only by sections nobody turned on","description":"Split from T-037a in S-028. The sync review (and the consent decision) must not ask about widgets used only by entity sections that no stored scope preference or override turns on (nor the page default); they stay unapproved silently until a section using them is turned on, then show Needs approval in the section. Touches pending_approvals / capability_changes, which dashboards also rely on. Depends on T-037a. Design: docs/superpowers/specs/2026-12-01-catalog-entity-pages-design.md","size":"M","priority":14,"status":"in-progress","tags":["slice-16","catalog"]},
     {"id":"T-037b","title":"Customize panel UI: presets, scopes, switches, section layout","description":"Engine API from T-037a (D-054): entitySections gives team, mine, has_override and sections[].new; saveSectionChoices(ref, all|mine|others|entity, map) (all clears mine/others, empty entity map removes the exception), markSectionsSeen(ref) when the panel opens; show mine/others only when mine is not null. Customize panel per the mockup: Customize · N on button, presets (Custom when no match), Apply to (mine/others/all, Only this one), always-shown baseline, grouped switches with derived needs line and New / Needs approval badges, unavailable sections dimmed, footer counts; switch styling fixed for dark mode; push >=1280px else overlay, Esc + focus return; baseline-only hint; row-fill section layout, one column under 900px. Depends on T-037a","size":"M","priority":14,"status":"pending","tags":["slice-16","catalog"]},
     {"id":"T-038","title":"Example entity sections, docs, slice 16 demo","description":"entity-pages/component.yaml with sections entity-pipelines, entity-pods, entity-docs, entity-apis, entity-logs (off), entity-incidents (off) and presets; docs (catalog format and lint, EntityPage authoring, entity/annotations namespaces and the host/executable rule, presets, preferences and my team, CI recipe to collect catalog-info.yaml); slice 16 demo, light and dark. Design: docs/superpowers/specs/2026-12-01-catalog-entity-pages-design.md","size":"S","priority":14,"status":"pending","tags":["slice-16","catalog"]},
     {"id":"T-012","title":"Command palette","description":"Postponed in S-017 behind slice 11 (data shaping). Scope notes from S-017 recon: ⌘K overlay reusing the portalled Dialog and the Sidebar shortcut guard; results = dashboards, placed widgets (one per placement, e.g. \"service-catalog · on Home\"; navigate + scroll + focus the frame, which needs an id/tabindex), actions (Sync now, Refresh all = re-run current dashboard widgets without a git fetch via the version bump, New dashboard, Settings, Toggle sidebar, theme). Open question: placed widgets only (proposed) vs also unplaced catalog widgets. S-020: after slice 15, palette results can include catalog entities (entity pages)","size":"S","priority":15,"status":"pending","tags":["slice-12","ui"]},
