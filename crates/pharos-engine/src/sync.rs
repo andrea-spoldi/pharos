@@ -60,6 +60,8 @@ impl SyncPlan {
             && self.entity_pages.is_empty()
             && self.catalog.is_empty()
             && !self.needs_consent
+            // Applying records what skipped widgets now declare as seen (T-037c).
+            && self.skipped.is_empty()
     }
 }
 
@@ -372,5 +374,31 @@ mod tests {
             section_only_off(&pages, &BTreeSet::new(), &on),
             names(&["w"])
         );
+    }
+
+    #[test]
+    fn a_plan_that_skips_widgets_is_not_up_to_date() {
+        let plan = SyncPlan {
+            from_commit: Some("a".into()),
+            to_commit: "a".into(),
+            platform_changed: false,
+            widgets: Changes::default(),
+            dashboards: Changes::default(),
+            entity_pages: Changes::default(),
+            catalog: Changes::default(),
+            diagnostics: Vec::new(),
+            capabilities: CapabilitySet::default(),
+            capability_hash: String::new(),
+            capability_changes: BTreeMap::new(),
+            needs_consent: false,
+            skipped: Vec::new(),
+        };
+        assert!(plan.is_up_to_date());
+        // Applying it records what the skipped widgets now declare as seen.
+        let plan = SyncPlan {
+            skipped: vec!["sec-http".into()],
+            ..plan
+        };
+        assert!(!plan.is_up_to_date());
     }
 }

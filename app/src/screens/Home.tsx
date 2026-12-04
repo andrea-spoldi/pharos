@@ -27,6 +27,7 @@ const isUpToDate = (plan: SyncPlan) =>
   plan.from_commit === plan.to_commit &&
   !plan.platform_changed &&
   !plan.needs_consent &&
+  !plan.skipped.length &&
   [plan.widgets, plan.dashboards, plan.catalog, plan.entity_pages].every((c) => !c.added.length && !c.changed.length && !c.removed.length);
 
 /**

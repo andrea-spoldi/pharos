@@ -331,6 +331,16 @@ describe("Home", () => {
       expect(commands.applySync).toHaveBeenCalledWith(false);
     });
 
+    it("applies a plan that only skips widgets at the same commit instead of dropping it", async () => {
+      vi.mocked(commands.planSync).mockResolvedValue(ok({ ...upToDate, skipped: ["sec-http"] }));
+      render(() => <Home source={synced} onSynced={() => {}} onDisconnected={() => {}} />);
+
+      const changelog = await screen.findByTestId("changelog");
+      expect(changelog.textContent).toContain("Not asked yet: sec-http");
+      expect(commands.applySync).toHaveBeenCalledWith(false);
+      expect(commands.discardSync).not.toHaveBeenCalled();
+    });
+
     it("applies a catalog-only change at the same commit instead of dropping it", async () => {
       // E.g. the first launch after an upgrade that adds the catalog index.
       vi.mocked(commands.planSync).mockResolvedValue(
