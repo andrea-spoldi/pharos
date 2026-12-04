@@ -568,6 +568,11 @@ export type SyncPlan = {
 	capability_changes: { [key in string]: CapabilityChange },
 	/**  Some widget declares a capability that is neither approved nor already seen. */
 	needs_consent: boolean,
+	/**
+	 *  Widgets left out of `capability_changes` because only entity sections that are off
+	 *  use them (T-037c): a sync never approves them; turning a section on asks.
+	 */
+	skipped: string[],
 };
 
 export type View = {

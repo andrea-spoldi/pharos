@@ -173,6 +173,13 @@ export function SyncReview(props: {
         </div>
       </Show>
 
+      <Show when={errors().length === 0 && props.plan.skipped.length > 0}>
+        <p class="muted" data-testid="skipped">
+          {props.plan.skipped.length} widget{props.plan.skipped.length === 1 ? "" : "s"} used only by entity sections you
+          haven't turned on: you'll be asked when you turn one on. {props.plan.skipped.join(", ")}
+        </p>
+      </Show>
+
       <div class="row">
         <Show
           when={errors().length === 0}

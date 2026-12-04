@@ -241,6 +241,12 @@ export function Home(props: {
                     <strong>Waiting for approval:</strong> {withCaps(p(), "added").join(", ")}
                   </li>
                 </Show>
+                <Show when={p().skipped.length > 0}>
+                  <li>
+                    <strong>Not asked yet:</strong> {p().skipped.join(", ")} (used only by entity sections you haven't
+                    turned on)
+                  </li>
+                </Show>
               </ul>
               <button type="button" class="link" onClick={() => setChangelog(null)}>
                 Dismiss

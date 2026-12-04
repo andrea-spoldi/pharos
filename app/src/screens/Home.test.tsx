@@ -75,6 +75,7 @@ const firstPlan: SyncPlan = {
     "my-pipelines": { added: { hosts: ["https://gitlab.com"] }, removed: {} },
   },
   needs_consent: true,
+  skipped: [],
 };
 
 const home: DashboardView = {
@@ -313,6 +314,21 @@ describe("Home", () => {
       expect(onSynced).toHaveBeenCalled();
       // Initial load, the up-to-date launch sync, then the applied update.
       await waitFor(() => expect(commands.listDashboards).toHaveBeenCalledTimes(3));
+    });
+
+    it("names widgets it didn't ask about in the changelog", async () => {
+      vi.mocked(commands.planSync)
+        .mockResolvedValueOnce(ok(upToDate))
+        .mockResolvedValueOnce(ok({ ...update, skipped: ["sec-http"] }));
+      render(() => <Home source={synced} onSynced={() => {}} onDisconnected={() => {}} />);
+      await screen.findByTestId("up-to-date");
+
+      fireEvent.click(screen.getByText("Sync now"));
+      const changelog = await screen.findByTestId("changelog");
+      expect(changelog.textContent).toContain(
+        "Not asked yet: sec-http (used only by entity sections you haven't turned on)",
+      );
+      expect(commands.applySync).toHaveBeenCalledWith(false);
     });
 
     it("applies a catalog-only change at the same commit instead of dropping it", async () => {
