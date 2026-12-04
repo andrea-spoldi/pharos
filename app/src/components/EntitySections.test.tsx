@@ -64,6 +64,7 @@ function section(id: string, over: Partial<EntitySectionView> = {}): EntitySecti
     width: 12,
     default_on: true,
     enabled: true,
+    new: false,
     missing_annotations: [],
     missing_fields: [],
     needs: {},
@@ -72,7 +73,7 @@ function section(id: string, over: Partial<EntitySectionView> = {}): EntitySecti
   } as EntitySectionView;
 }
 
-const page = (sections: EntitySectionView[]): Sections => ({ page: "component", sections });
+const page = (sections: EntitySectionView[]): Sections => ({ page: "component", team: null, mine: null, has_override: false, sections });
 const headings = () => Array.from(document.querySelectorAll(".entity-sections .widget-head strong")).map((e) => e.textContent);
 
 describe("EntitySections", () => {
@@ -110,7 +111,7 @@ describe("EntitySections", () => {
   });
 
   it("renders nothing without a page", async () => {
-    vi.mocked(commands.entitySections).mockResolvedValue(ok({ page: null, sections: [] }));
+    vi.mocked(commands.entitySections).mockResolvedValue(ok({ page: null, team: null, mine: null, has_override: false, sections: [] }));
     render(() => <EntitySections entityRef={REF} version={1} />);
     await waitFor(() => expect(commands.entitySections).toHaveBeenCalled());
     expect(document.querySelector(".entity-sections")).toBeNull();

@@ -103,7 +103,7 @@ describe("EntityPage", () => {
     vi.mocked(commands.getEntity).mockReset();
     vi.mocked(commands.getEntity).mockImplementation(async (ref) => (byRef[ref] ? ok(byRef[ref]) : err("unknownEntity")));
     vi.mocked(commands.openEntityLink).mockReset();
-    vi.mocked(commands.entitySections).mockReset().mockResolvedValue(ok({ page: null, sections: [] }));
+    vi.mocked(commands.entitySections).mockReset().mockResolvedValue(ok({ page: null, team: null, mine: null, has_override: false, sections: [] }));
   });
 
   it("shows the header with chips, owner and links", async () => {

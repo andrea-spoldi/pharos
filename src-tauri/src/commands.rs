@@ -3,9 +3,10 @@
 //! be taken on the main thread.
 
 use pharos_engine::{
-    CommandError as RunCommandError, DashboardView, Engine, EngineError, EntityDetail,
-    EntityFilter, EntitySections, EntitySummary, FileError, GitError, HttpError, PlacementGeometry,
-    Report, SettingsView, Source, StoredKind, SyncPlan, WidgetData, WidgetSummary,
+    ChoiceTarget, CommandError as RunCommandError, DashboardView, Engine, EngineError,
+    EntityDetail, EntityFilter, EntitySections, EntitySummary, FileError, GitError, HttpError,
+    PlacementGeometry, Report, SettingsView, Source, StoredKind, SyncPlan, WidgetData,
+    WidgetSummary,
 };
 use pharos_manifest::{Platform, Widget};
 use serde::Serialize;
@@ -109,7 +110,9 @@ impl From<EngineError> for CommandError {
             | EngineError::EntityOnly(_)
             | EngineError::UnknownSection(_)
             | EngineError::SectionUnavailable { .. }
-            | EngineError::SectionOff(_) => ErrorKind::NotRunnable,
+            | EngineError::SectionOff(_)
+            | EngineError::NoEntityPage(_)
+            | EngineError::NoTeam => ErrorKind::NotRunnable,
             EngineError::NothingToReport(_) => ErrorKind::NothingToReport,
             EngineError::NeedsApproval(_) => ErrorKind::NeedsApproval,
             EngineError::NeedsSetup(_) | EngineError::MissingValue(_) => ErrorKind::NeedsSetup,
@@ -336,6 +339,30 @@ pub async fn run_entity_section(
         e.run_entity_section(&entity_ref, &section_id)
     })
     .await
+}
+
+/// Saves the user's section choices for one layer of `entity_ref`'s page (T-037a): all,
+/// mine, others, or this entity alone. Only flags on section ids cross IPC; ids the stored
+/// page doesn't declare are dropped.
+#[tauri::command]
+#[specta::specta]
+pub async fn save_section_choices(
+    state: State<'_, AppState>,
+    entity_ref: String,
+    target: ChoiceTarget,
+    enabled: BTreeMap<String, bool>,
+) -> CmdResult<()> {
+    with_engine(state, move |e| {
+        e.save_section_choices(&entity_ref, target, enabled)
+    })
+    .await
+}
+
+/// Marks the sections `entity_ref`'s page has now as seen (Customize opened).
+#[tauri::command]
+#[specta::specta]
+pub async fn mark_sections_seen(state: State<'_, AppState>, entity_ref: String) -> CmdResult<()> {
+    with_engine(state, move |e| e.mark_sections_seen(&entity_ref)).await
 }
 
 /// Opens the `index`th link of a catalog entity in the browser, from Rust. The frontend
@@ -687,6 +714,11 @@ mod tests {
                 ErrorKind::NotRunnable,
             ),
             (EngineError::SectionOff("s".into()), ErrorKind::NotRunnable),
+            (
+                EngineError::NoEntityPage("api:default/x".into()),
+                ErrorKind::NotRunnable,
+            ),
+            (EngineError::NoTeam, ErrorKind::NotRunnable),
             (
                 EngineError::Command(RunCommandError::NotApproved("sh".into())),
                 ErrorKind::PermissionDenied,

@@ -36,6 +36,14 @@ export const commands = {
 	 *  the widget, its source and its values come from the stored snapshot and catalog index.
 	 */
 	runEntitySection: (entityRef: string, sectionId: string) => typedError<WidgetData, CommandError>(__TAURI_INVOKE("run_entity_section", { entityRef, sectionId })),
+	/**
+	 *  Saves the user's section choices for one layer of `entity_ref`'s page (T-037a): all,
+	 *  mine, others, or this entity alone. Only flags on section ids cross IPC; ids the stored
+	 *  page doesn't declare are dropped.
+	 */
+	saveSectionChoices: (entityRef: string, target: ChoiceTarget, enabled: { [key in string]: boolean }) => typedError<null, CommandError>(__TAURI_INVOKE("save_section_choices", { entityRef, target, enabled })),
+	/**  Marks the sections `entity_ref`'s page has now as seen (Customize opened). */
+	markSectionsSeen: (entityRef: string) => typedError<null, CommandError>(__TAURI_INVOKE("mark_sections_seen", { entityRef })),
 	pendingSync: () => typedError<SyncPlan | null, CommandError>(__TAURI_INVOKE("pending_sync")),
 	/**
 	 *  `approve` approves exactly the additions the held plan lists, never a set supplied by
@@ -132,6 +140,17 @@ export type Changes = {
 	changed: string[],
 };
 
+/**  Which layer a save replaces. */
+export type ChoiceTarget = 
+/**  Every entity on the page; also clears Mine and Others. */
+"all" | 
+/**  Entities the user's team owns. */
+"mine" | 
+/**  Entities other teams own. */
+"others" | 
+/**  This entity only; an empty map removes the exception. */
+"entity";
+
 export type Column = {
 	/**  Dot path into each row, e.g. `metadata.name`. */
 	field: string,
@@ -213,8 +232,13 @@ export type EntitySectionView = {
 	width: number,
 	/**  `default: on` in the template. */
 	default_on: boolean,
-	/**  Whether it runs for this entity: the template default until preferences exist (T-037a). */
+	/**
+	 *  Whether it runs for this entity: the user's choice for the entity, else for its scope
+	 *  (mine/others), else for all, else the template default (T-037a).
+	 */
 	enabled: boolean,
+	/**  Added since the user last opened Customize for this page (never before the first time). */
+	new: boolean,
 	/**
 	 *  Annotations the section needs that the entity lacks or has empty; the section is
 	 *  available only when this is empty.
@@ -238,6 +262,12 @@ export type EntitySectionView = {
 export type EntitySections = {
 	/**  The `EntityPage` that matches the entity; `None` shows the baseline only. */
 	page: string | null,
+	/**  The user's team (the input `spec.catalog.team` names), when configured and set. */
+	team: string | null,
+	/**  Whether the entity's owner is that team; `None` without a (valid) team. */
+	mine: boolean | null,
+	/**  The user saved choices for this entity alone ("Only this one"). */
+	has_override: boolean,
 	/**  In the template's order. */
 	sections: EntitySectionView[],
 };
