@@ -1,8 +1,9 @@
 import { createResource, createSignal, For, type JSX, Match, Show, Switch } from "solid-js";
-import { commands, type EntityDetail, type EntityRelation } from "../bindings";
+import { commands, type EntityDetail, type EntityRelation, type EntitySections as SectionsView } from "../bindings";
 import { CATALOG_KINDS, entityPath, kindLabel, refKind, refName } from "../catalog";
 import { IpcError, unwrap } from "../ipc";
 import { EntitySections } from "../components/EntitySections";
+import { createEntitySections, onCount } from "../entitySections";
 
 /** A kind as Backstage spells it in documents. */
 const KIND_NAMES: Record<string, string> = {
@@ -65,10 +66,13 @@ function RefLink(props: { entity: EntityDetail; target: string }) {
   return <Target rel={rel()} />;
 }
 
-function Card(props: { id: string; title: string; class?: string; children: JSX.Element }) {
+function Card(props: { id: string; title: string; class?: string; tag?: string; children: JSX.Element }) {
   return (
     <section class={`card entity-card ${props.class ?? ""}`} aria-labelledby={props.id}>
-      <h2 id={props.id}>{props.title}</h2>
+      <div class="entity-card-head">
+        <h2 id={props.id}>{props.title}</h2>
+        <Show when={props.tag}>{(t) => <span class="baseline-tag">{t()}</span>}</Show>
+      </div>
       {props.children}
     </section>
   );
@@ -166,7 +170,15 @@ function RelationLists(props: { entity: EntityDetail }) {
   );
 }
 
-function Header(props: { entity: EntityDetail }) {
+/** Which saved view the page shows, for the Customize button's tooltip. */
+export function scopeTooltip(view: SectionsView, name: string): string {
+  if (view.has_override) return `Showing your view for ${name} only`;
+  if (view.mine === true) return "Your team owns this: showing your my team's components view";
+  if (view.mine === false) return "Owned by another team: showing your other teams' components view";
+  return "Showing your all components view";
+}
+
+function Header(props: { entity: EntityDetail; sections?: SectionsView; open: boolean; onToggle: () => void }) {
   const s = () => props.entity.summary;
   const [linkFailed, setLinkFailed] = createSignal(false);
   const open = async (index: number) => {
@@ -190,6 +202,24 @@ function Header(props: { entity: EntityDetail }) {
           {(l) => (
             <span class="chip" classList={{ ok: l() === "production" }}>
               {l()}
+            </span>
+          )}
+        </Show>
+        <Show when={props.sections?.mine === true}>
+          <span class="chip">your team</span>
+        </Show>
+        <Show when={props.sections?.page ? props.sections : undefined}>
+          {(v) => (
+            <span class="entity-actions">
+              <button
+                type="button"
+                class="sections-btn"
+                aria-expanded={props.open}
+                title={scopeTooltip(v(), displayName(props.entity))}
+                onClick={() => props.onToggle()}
+              >
+                Customize<span class="count">{onCount(v())} on</span>
+              </button>
             </span>
           )}
         </Show>
@@ -226,11 +256,11 @@ function Header(props: { entity: EntityDetail }) {
   );
 }
 
-function EntityBody(props: { entity: EntityDetail; version?: number }) {
+function EntityBody(props: { entity: EntityDetail; version?: number; baselineTag?: string }) {
   const s = () => props.entity.summary;
   return (
     <div class="entity-grid">
-      <Card id="about-title" title="About" class="span-7">
+      <Card id="about-title" title="About" class="span-7" tag={props.baselineTag}>
         <Fields
           rows={[
             ["Description", s().description],
@@ -243,7 +273,7 @@ function EntityBody(props: { entity: EntityDetail; version?: number }) {
           ]}
         />
       </Card>
-      <Card id="relations-title" title="Ownership & relations" class="span-5">
+      <Card id="relations-title" title="Ownership & relations" class="span-5" tag={props.baselineTag}>
         <Show when={s().owner}>{(o) => <OwnerCard entity={props.entity} owner={o()} version={props.version} />}</Show>
         <RelationLists entity={props.entity} />
       </Card>
@@ -334,6 +364,13 @@ export function EntityPage(props: { entityRef: string; version?: number }) {
     return e instanceof IpcError && (e.kind === "unknownEntity" || e.kind === "badRef");
   };
   const kind = () => refKind(props.entityRef) || "component";
+  // One load of the page's sections, shared by the header, the drawer and the cards.
+  const sections = createEntitySections(
+    () => props.entityRef,
+    () => props.version,
+  );
+  const view = () => sections.loaded()?.view;
+  const [open, setOpen] = createSignal(false);
   return (
     <section class="stack entity-page" data-testid="entity-page" data-ref={props.entityRef}>
       <Switch>
@@ -357,11 +394,16 @@ export function EntityPage(props: { entityRef: string; version?: number }) {
         <Match when={entity()}>
           {(e) => (
             <>
-              <Header entity={e()} />
-              <Show when={e().summary.kind === "group"} fallback={<EntityBody entity={e()} version={props.version} />}>
+              <Header entity={e()} sections={view()} open={open()} onToggle={() => setOpen(!open())} />
+              <Show
+                when={e().summary.kind === "group"}
+                fallback={
+                  <EntityBody entity={e()} version={props.version} baselineTag={view()?.page ? "Always shown" : undefined} />
+                }
+              >
                 <GroupBody entity={e()} />
               </Show>
-              <EntitySections entityRef={e().summary.ref} version={props.version} />
+              <EntitySections data={sections} version={props.version} />
             </>
           )}
         </Match>

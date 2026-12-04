@@ -1447,3 +1447,39 @@ pre.raw {
   font-weight: 500;
   margin: 0 0 var(--space-1);
 }
+
+/* ── Customize (T-037b): the header button, the team chip, section and baseline tags ── */
+.entity-actions {
+  margin-left: auto;
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.sections-btn .count {
+  margin-left: 6px;
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+/* A section's group, right after its title; the auto margin keeps the actions at the end. */
+.widget-head .group-tag {
+  margin-right: auto;
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.entity-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.baseline-tag {
+  font-size: 0.7rem;
+  color: var(--muted);
+}

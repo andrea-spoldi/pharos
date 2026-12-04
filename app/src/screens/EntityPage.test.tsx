@@ -272,4 +272,149 @@ describe("EntityPage", () => {
   });
 });
 
+describe("EntityPage Customize button", () => {
+  const P = "component:default/payment-service";
+  const sec = (id: string, over: Record<string, unknown> = {}) => ({
+    id,
+    title: id.toUpperCase(),
+    group: null,
+    description: null,
+    width: 12,
+    default_on: true,
+    enabled: true,
+    new: false,
+    missing_annotations: [],
+    missing_fields: [],
+    needs: {},
+    placement: {
+      widget: "notes",
+      container: false,
+      title: null,
+      x: 0,
+      y: 0,
+      w: 12,
+      h: 1,
+      manifest: {
+        apiVersion: "pharos.io/v1alpha1",
+        kind: "Widget",
+        metadata: { name: "notes", title: null, version: null, description: null },
+        spec: { source: null, refresh: null, inputs: {}, view: { type: "markdown", columns: [], content: "hi" }, permissions: { hosts: [] } },
+      },
+      status: { kind: "static" },
+      inputs: {},
+      typed_inputs: {},
+      reads: null,
+      id: null,
+      children: [],
+    },
+    ...over,
+  });
+  const view = (over: Record<string, unknown> = {}) => ({
+    page: "service",
+    team: "payments-team",
+    mine: null,
+    has_override: false,
+    sections: [sec("a"), sec("b"), sec("c", { missing_annotations: ["x/y"] })],
+    ...over,
+  });
+  const renderPage = () => {
+    const history = createMemoryHistory();
+    history.set({ value: "/e" });
+    render(() => (
+      <MemoryRouter history={history}>
+        <Route path="/e" component={() => <EntityPage entityRef={P} />} />
+      </MemoryRouter>
+    ));
+  };
+  const button = () => screen.findByRole("button", { name: /Customize/ });
+
+  beforeEach(() => {
+    vi.mocked(commands.getEntity).mockReset();
+    vi.mocked(commands.getEntity).mockImplementation(async (ref) => (byRef[ref] ? ok(byRef[ref]) : err("unknownEntity")));
+    vi.mocked(commands.entitySections).mockReset();
+  });
+
+  it("shows Customize with the number of sections on", async () => {
+    vi.mocked(commands.entitySections).mockResolvedValue(ok(view() as never));
+    renderPage();
+    expect((await button()).textContent).toContain("2 on");
+  });
+
+  it("has no Customize button without a page", async () => {
+    vi.mocked(commands.entitySections).mockResolvedValue(ok(view({ page: null, sections: [] }) as never));
+    renderPage();
+    await screen.findByRole("heading", { level: 1, name: "Payment Service" });
+    await waitFor(() => expect(commands.entitySections).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByRole("button", { name: /Customize/ })).toBeNull();
+    expect(screen.queryByText("Always shown")).toBeNull();
+  });
+
+  it("shows 0 on when every section is unavailable", async () => {
+    vi.mocked(commands.entitySections).mockResolvedValue(
+      ok(view({ sections: [sec("a", { missing_fields: ["system"] }), sec("b", { missing_annotations: ["x/y"] })] }) as never),
+    );
+    renderPage();
+    expect((await button()).textContent).toContain("0 on");
+  });
+
+  it("names the scope in the tooltip", async () => {
+    vi.mocked(commands.entitySections).mockResolvedValue(ok(view({ mine: true }) as never));
+    renderPage();
+    expect((await button()).getAttribute("title")).toBe("Your team owns this: showing your my team's components view");
+  });
+
+  it("names the exception in the tooltip", async () => {
+    vi.mocked(commands.entitySections).mockResolvedValue(ok(view({ mine: true, has_override: true }) as never));
+    renderPage();
+    expect((await button()).getAttribute("title")).toBe("Showing your view for Payment Service only");
+  });
+
+  it("names other teams and all components in the tooltip", async () => {
+    vi.mocked(commands.entitySections).mockResolvedValueOnce(ok(view({ mine: false }) as never));
+    renderPage();
+    expect((await button()).getAttribute("title")).toBe("Owned by another team: showing your other teams' components view");
+  });
+
+  it("names all components in the tooltip without a team", async () => {
+    vi.mocked(commands.entitySections).mockResolvedValueOnce(ok(view({ mine: null, team: null }) as never));
+    renderPage();
+    expect((await button()).getAttribute("title")).toBe("Showing your all components view");
+  });
+
+  it("shows a your team chip for my team's entities", async () => {
+    vi.mocked(commands.entitySections).mockResolvedValue(ok(view({ mine: true }) as never));
+    renderPage();
+    await button();
+    const title = document.querySelector(".entity-title") as HTMLElement;
+    expect(within(title).getByText("your team")).toBeTruthy();
+  });
+
+  for (const mine of [false, null]) {
+    it(`has no your team chip when mine is ${mine}`, async () => {
+      vi.mocked(commands.entitySections).mockResolvedValue(ok(view({ mine }) as never));
+      renderPage();
+      await button();
+      expect(within(document.querySelector(".entity-title") as HTMLElement).queryByText("your team")).toBeNull();
+    });
+  }
+
+  it("tags the baseline cards Always shown", async () => {
+    vi.mocked(commands.entitySections).mockResolvedValue(ok(view() as never));
+    renderPage();
+    await button();
+    expect(within(screen.getByRole("region", { name: "About" })).getByText("Always shown")).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: "Ownership & relations" })).getByText("Always shown")).toBeTruthy();
+  });
+
+  it("loads sections once per entity", async () => {
+    vi.mocked(commands.entitySections).mockResolvedValue(ok(view() as never));
+    renderPage();
+    await button();
+    await screen.findByText("A", { selector: ".widget-head strong" });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(commands.entitySections).toHaveBeenCalledTimes(1);
+  });
+});
+
 void IpcError;

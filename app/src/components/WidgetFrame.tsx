@@ -77,6 +77,8 @@ export function WidgetFrame(props: {
   heading?: string;
   /** An entity section: a widget input it can't set is the platform team's to fix. */
   section?: boolean;
+  /** A small label after the heading (an entity section's group). */
+  tag?: string;
 }) {
   const p = () => props.placement;
   const name = () => p().manifest?.metadata.title ?? p().widget;
@@ -215,6 +217,7 @@ export function WidgetFrame(props: {
         onPointerDown={onHeaderPointerDown}
       >
         <strong>{props.heading ?? p().title ?? p().manifest?.metadata.title ?? <code>{p().widget}</code>}</strong>
+        <Show when={props.tag}>{(t) => <span class="group-tag">{t()}</span>}</Show>
         <span class="widget-actions">
           <Show when={refresh()}>
             {(h) => (

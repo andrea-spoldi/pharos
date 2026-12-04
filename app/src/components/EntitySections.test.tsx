@@ -4,6 +4,16 @@ import { createSignal, type JSX } from "solid-js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { commands, type EntitySectionView, type EntitySections as Sections, type PlacementView } from "../bindings";
 import { EntitySections } from "./EntitySections";
+import { createEntitySections } from "../entitySections";
+
+/** The page-level wiring: one shared load, handed to the cards. */
+function Loaded(props: { entityRef: string; version?: number }) {
+  const data = createEntitySections(
+    () => props.entityRef,
+    () => props.version,
+  );
+  return <EntitySections data={data} version={props.version} />;
+}
 
 vi.mock("../bindings", () => ({
   commands: { entitySections: vi.fn(), runEntitySection: vi.fn(), runPlacement: vi.fn(), approveWidget: vi.fn(), reportWidget: vi.fn() },
@@ -95,7 +105,7 @@ describe("EntitySections", () => {
         ]),
       ),
     );
-    render(() => <EntitySections entityRef={REF} version={1} />);
+    render(() => <Loaded entityRef={REF} version={1} />);
     await waitFor(() => expect(headings()).toEqual(["A", "E"]));
     await waitFor(() => expect(commands.runEntitySection).toHaveBeenCalledWith(REF, "a"));
     expect(commands.runEntitySection).toHaveBeenCalledTimes(1);
@@ -104,7 +114,7 @@ describe("EntitySections", () => {
 
   it("uses each section's width", async () => {
     vi.mocked(commands.entitySections).mockResolvedValue(ok(page([section("a", { width: 7, placement: placement({ w: 7 }) })])));
-    render(() => <EntitySections entityRef={REF} version={1} />);
+    render(() => <Loaded entityRef={REF} version={1} />);
     await waitFor(() => expect(headings()).toEqual(["A"]));
     const article = document.querySelector(".entity-sections article") as HTMLElement;
     expect(article.style.gridColumn).toBe("span 7");
@@ -112,21 +122,21 @@ describe("EntitySections", () => {
 
   it("renders nothing without a page", async () => {
     vi.mocked(commands.entitySections).mockResolvedValue(ok({ page: null, team: null, mine: null, has_override: false, sections: [] }));
-    render(() => <EntitySections entityRef={REF} version={1} />);
+    render(() => <Loaded entityRef={REF} version={1} />);
     await waitFor(() => expect(commands.entitySections).toHaveBeenCalled());
     expect(document.querySelector(".entity-sections")).toBeNull();
   });
 
   it("a load error is shown inline", async () => {
     vi.mocked(commands.entitySections).mockResolvedValue({ status: "error", error: { kind: "internal", message: "db locked" } } as never);
-    render(() => <EntitySections entityRef={REF} version={1} />);
+    render(() => <Loaded entityRef={REF} version={1} />);
     expect((await screen.findByRole("alert")).textContent).toContain("Could not load this page's sections.");
   });
 
   it("reloads and re-runs after a sync", async () => {
     vi.mocked(commands.entitySections).mockResolvedValue(ok(page([section("a")])));
     const [version, setVersion] = createSignal(1);
-    render(() => <EntitySections entityRef={REF} version={version()} />);
+    render(() => <Loaded entityRef={REF} version={version()} />);
     await waitFor(() => expect(commands.runEntitySection).toHaveBeenCalledTimes(1));
     setVersion(2);
     await waitFor(() => expect(commands.entitySections).toHaveBeenCalledTimes(2));
@@ -140,7 +150,7 @@ describe("EntitySections", () => {
         ? ({ status: "error", error: { kind: "notRunnable", message: "section `e2` is turned off" } } as never)
         : ok({ rows: [{ value: "row" }], truncated: false }),
     );
-    render(() => <EntitySections entityRef={REF} version={1} />);
+    render(() => <Loaded entityRef={REF} version={1} />);
     expect((await screen.findByRole("alert")).textContent).toContain("Could not run this widget");
     expect(headings()).toEqual(["A", "E2"]);
   });
@@ -148,7 +158,7 @@ describe("EntitySections", () => {
   it("a sync re-runs each section once and keeps its card", async () => {
     vi.mocked(commands.entitySections).mockImplementation(async () => ok(page([section("a")])));
     const [version, setVersion] = createSignal(1);
-    render(() => <EntitySections entityRef={REF} version={version()} />);
+    render(() => <Loaded entityRef={REF} version={version()} />);
     await waitFor(() => expect(commands.runEntitySection).toHaveBeenCalledTimes(1));
     const card = document.querySelector(".entity-sections article");
     setVersion(2);
@@ -166,7 +176,7 @@ describe("EntitySections", () => {
       return ok(page([section(ref === OTHER ? "b" : "a")]));
     });
     const [entity, setEntity] = createSignal(REF);
-    render(() => <EntitySections entityRef={entity()} version={1} />);
+    render(() => <Loaded entityRef={entity()} version={1} />);
     await waitFor(() => expect(commands.runEntitySection).toHaveBeenCalledTimes(1));
     setEntity(OTHER);
     await new Promise((r) => setTimeout(r, 20));
@@ -178,5 +188,11 @@ describe("EntitySections", () => {
       [REF, "a"],
       [OTHER, "b"],
     ]);
+  });
+  it("tags a section with its group", async () => {
+    vi.mocked(commands.entitySections).mockResolvedValue(ok(page([section("a", { group: "Delivery" })])));
+    render(() => <Loaded entityRef={REF} version={1} />);
+    await waitFor(() => expect(headings()).toEqual(["A"]));
+    expect(document.querySelector(".entity-sections .widget-head .group-tag")?.textContent).toBe("Delivery");
   });
 });
