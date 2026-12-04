@@ -516,6 +516,13 @@ pub fn delete_placement(conn: &Connection, id: i64) -> rusqlite::Result<()> {
         .map(drop)
 }
 
+/// Every widget the user placed on any of their dashboards or groups.
+pub fn user_widgets(conn: &Connection) -> rusqlite::Result<std::collections::BTreeSet<String>> {
+    let mut stmt =
+        conn.prepare("SELECT DISTINCT widget FROM placements WHERE widget IS NOT NULL")?;
+    stmt.query_map([], |r| r.get(0))?.collect()
+}
+
 pub fn placements_of(conn: &Connection, dashboard_id: i64) -> rusqlite::Result<Vec<PlacementRow>> {
     let mut stmt = conn.prepare(
         "SELECT id, parent_id, widget, title, x, y, w, h, position, inputs, typed_inputs

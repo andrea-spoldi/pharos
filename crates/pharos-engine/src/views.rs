@@ -95,6 +95,31 @@ pub(crate) fn seen(
     .map(|j| j.map(|j| serde_json::from_str(&j).expect("stored ids are valid JSON")))
 }
 
+/// `(page, section id)` for every section any stored choice turns on: any scope, any entity.
+pub(crate) fn stored_on(
+    conn: &Connection,
+    source_id: i64,
+) -> rusqlite::Result<BTreeSet<(String, String)>> {
+    let mut out = BTreeSet::new();
+    for table in ["entity_view_prefs", "entity_view_overrides"] {
+        let mut stmt = conn.prepare(&format!(
+            "SELECT page, enabled FROM {table} WHERE source_id = ?1"
+        ))?;
+        let rows = stmt.query_map([source_id], |r| {
+            Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+        })?;
+        for row in rows {
+            let (page, json) = row?;
+            for (id, on) in choices(Some(json)) {
+                if on {
+                    out.insert((page.clone(), id));
+                }
+            }
+        }
+    }
+    Ok(out)
+}
+
 /// Which layer a save replaces.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
