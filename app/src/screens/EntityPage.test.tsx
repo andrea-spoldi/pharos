@@ -1,11 +1,14 @@
 import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
+import { createMemoryHistory, MemoryRouter, Route } from "@solidjs/router";
 import { createSignal } from "solid-js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { commands, type EntityDetail, type EntityRelation } from "../bindings";
 import { IpcError } from "../ipc";
 import { EntityPage } from "./EntityPage";
 
-vi.mock("../bindings", () => ({ commands: { getEntity: vi.fn(), openEntityLink: vi.fn() } }));
+vi.mock("../bindings", () => ({
+  commands: { getEntity: vi.fn(), openEntityLink: vi.fn(), entitySections: vi.fn(), runEntitySection: vi.fn() },
+}));
 
 const ok = <T,>(data: T) => ({ status: "ok" as const, data });
 const err = (kind: "unknownEntity" | "badRef", message = "no entity") => ({
@@ -100,6 +103,7 @@ describe("EntityPage", () => {
     vi.mocked(commands.getEntity).mockReset();
     vi.mocked(commands.getEntity).mockImplementation(async (ref) => (byRef[ref] ? ok(byRef[ref]) : err("unknownEntity")));
     vi.mocked(commands.openEntityLink).mockReset();
+    vi.mocked(commands.entitySections).mockReset().mockResolvedValue(ok({ page: null, sections: [] }));
   });
 
   it("shows the header with chips, owner and links", async () => {
@@ -217,6 +221,54 @@ describe("EntityPage", () => {
     expect(about.textContent).toContain("payments@acme.dev");
     expect(within(about).getByRole("link", { name: "Engineering" })).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Ownership & relations" })).toBeNull();
+  });
+
+  it("shows sections below the baseline", async () => {
+    const placement = {
+      widget: "notes",
+      container: false,
+      title: null,
+      x: 0,
+      y: 0,
+      w: 12,
+      h: 1,
+      manifest: {
+        apiVersion: "pharos.io/v1alpha1",
+        kind: "Widget",
+        metadata: { name: "notes", title: null, version: null, description: null },
+        spec: { source: null, refresh: null, inputs: {}, view: { type: "markdown", columns: [], content: "hi" }, permissions: { hosts: [] } },
+      },
+      status: { kind: "static" },
+      inputs: {},
+      typed_inputs: {},
+      reads: null,
+      id: null,
+      children: [],
+    };
+    const notesSection = {
+      id: "notes",
+      title: "Notes",
+      group: null,
+      description: null,
+      width: 12,
+      default_on: true,
+      enabled: true,
+      missing_annotations: [],
+      missing_fields: [],
+      needs: {},
+      placement,
+    };
+    vi.mocked(commands.entitySections).mockResolvedValue(ok({ page: "component", sections: [notesSection] } as never));
+    const history = createMemoryHistory();
+    history.set({ value: "/e" });
+    render(() => (
+      <MemoryRouter history={history}>
+        <Route path="/e" component={() => <EntityPage entityRef="component:default/payment-service" />} />
+      </MemoryRouter>
+    ));
+    const notes = await screen.findByText("Notes", { selector: ".widget-head strong" });
+    const relations = screen.getByText("Ownership & relations");
+    expect(relations.compareDocumentPosition(notes) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
 

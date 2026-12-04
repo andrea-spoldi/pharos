@@ -2,13 +2,16 @@ import { useNavigate } from "@solidjs/router";
 import { createComputed, createMemo, createResource, createSignal, Index, type JSX, Match, onCleanup, Show, Switch, untrack, useContext } from "solid-js";
 import { Dynamic } from "solid-js/web";
 import { PlacementInputs } from "./PlacementInputs";
-import { commands, type Capabilities, type Manifest, type PlacementView, type WidgetSpec } from "../bindings";
+import { commands, type Capabilities, type Manifest, type PlacementView, type WidgetData, type WidgetSpec } from "../bindings";
 import { type Box, type DragController, type DragMode } from "./grid-layout";
 import { toIpcError, unwrap, type IpcError } from "../ipc";
 import { CardView, KvView, ListView, RawView, TableView } from "../views";
 import { MarkdownSourceView, MarkdownView } from "../views/markdown";
 import { CapabilityList } from "./SyncReview";
 import { localHandle, parseRefresh, RefreshContext, type RefreshHandle, updatedAgo } from "../refresh";
+
+/** What a runnable leaf calls, and the key its refresh handle registers under. */
+export type SlotRun = { key: string; fetch: () => Promise<WidgetData> };
 
 const views = { table: TableView, list: ListView, card: CardView, kv: KvView, raw: RawView, markdown: MarkdownSourceView } as const;
 
@@ -66,6 +69,14 @@ export function WidgetFrame(props: {
   drag?: DragController;
   /** A blocked widget was approved; the dashboards reload to run it. */
   onApproved: () => void;
+  /** How a runnable leaf fetches, and its refresh key; default: `runPlacement` by `slot`. */
+  run?: SlotRun;
+  /** Lay out as `grid-column: span w` with automatic height (entity sections); no grips. */
+  flow?: boolean;
+  /** Shown instead of the widget's own title. */
+  heading?: string;
+  /** An entity section: a widget input it can't set is the platform team's to fix. */
+  section?: boolean;
 }) {
   const p = () => props.placement;
   const name = () => p().manifest?.metadata.title ?? p().widget;
@@ -75,13 +86,21 @@ export function WidgetFrame(props: {
     const id = p().id;
     return (id !== null && props.drag?.boxOf(id)) || p();
   };
-  const style = () => ({
-    "grid-column": `${box().x + 1} / span ${box().w}`,
-    "grid-row": `${box().y + 1} / span ${box().h}`,
-  });
+  const style = () =>
+    props.flow
+      ? { "grid-column": `span ${box().w}` }
+      : {
+          "grid-column": `${box().x + 1} / span ${box().w}`,
+          "grid-row": `${box().y + 1} / span ${box().h}`,
+        };
+  const run = (): SlotRun =>
+    props.run ?? {
+      key: JSON.stringify([props.slot.dashboardId, props.slot.path]),
+      fetch: () => unwrap(commands.runPlacement(props.slot.dashboardId, props.slot.path)),
+    };
   const status = () => p().status;
   /** The heading: a user group's own title, else the widget's. */
-  const heading = () => p().title ?? name();
+  const heading = () => props.heading ?? p().title ?? name();
   /** Only the user's own placements carry an id; platform and manifest-expanded ones do not. */
   const editing = () => {
     const e = props.edit;
@@ -96,7 +115,7 @@ export function WidgetFrame(props: {
   const grips = () => {
     const d = props.drag;
     const id = p().id;
-    return d && id !== null && d.enabled() ? { d, id } : undefined;
+    return !props.flow && d && id !== null && d.enabled() ? { d, id } : undefined;
   };
   // Translate a pointer gesture into a target box in grid cells and feed the coordinator. The
   // cell size is measured from the live grid (12 columns, 80px rows, a --space-3 gap); jsdom
@@ -195,7 +214,7 @@ export function WidgetFrame(props: {
         data-move-handle={grips() ? "" : undefined}
         onPointerDown={onHeaderPointerDown}
       >
-        <strong>{p().title ?? p().manifest?.metadata.title ?? <code>{p().widget}</code>}</strong>
+        <strong>{props.heading ?? p().title ?? p().manifest?.metadata.title ?? <code>{p().widget}</code>}</strong>
         <span class="widget-actions">
           <Show when={refresh()}>
             {(h) => (
@@ -295,14 +314,14 @@ export function WidgetFrame(props: {
                     when={ownPlacementId()}
                     fallback={
                       <p>
-                        This dashboard doesn't set{" "}
+                        {props.section ? "This section's widget needs " : "This dashboard doesn't set "}
                         {s().placement_inputs.map((k, i) => (
                           <>
                             {i ? ", " : ""}
                             <code>{k}</code>
                           </>
                         ))}
-                        ; ask your platform team.
+                        {props.section ? ", which a section can't set; ask your platform team." : "; ask your platform team."}
                       </p>
                     }
                   >
@@ -351,7 +370,7 @@ export function WidgetFrame(props: {
             {(m) => (
               <Run
                 widget={m()}
-                slot={props.slot}
+                run={run()}
                 reads={p().reads}
                 version={props.version}
                 onRefresh={setRefresh}
@@ -458,7 +477,7 @@ function NeedsApproval(props: { widget: string; added: Capabilities; onApproved:
 /** Keyed on the sync version; a re-run keeps the previous rows on screen (no skeleton flash). */
 function Run(props: {
   widget: Manifest<WidgetSpec>;
-  slot: { dashboardId: string; path: number[] };
+  run: SlotRun;
   reads: string | null;
   version: number;
   /** Publishes this run's refresh handle to the frame's header (undefined once unmounted). */
@@ -471,7 +490,7 @@ function Run(props: {
   const rerun = () => void refetch();
   // Primitive memos: a sync hands back new objects for the same slot, which must not re-register.
   const interval = createMemo(() => parseRefresh(props.widget.spec.refresh));
-  const key = createMemo(() => JSON.stringify([props.slot.dashboardId, props.slot.path]));
+  const key = createMemo(() => props.run.key);
   const handle = createMemo(() => {
     const k = key();
     const h = scheduler?.register(k, untrack(interval), rerun) ?? localHandle(rerun);
@@ -484,14 +503,13 @@ function Run(props: {
   // A string key, so a new manifest object for the same slot and version doesn't re-run. Every
   // fetch (mount, version bump, manual or scheduled refresh) reports to the handle.
   const [data, { refetch }] = createResource(
-    () => JSON.stringify([props.version, props.slot.dashboardId, props.slot.path]),
-    async (key) => {
-      const [, dashboardId, path] = JSON.parse(key) as [number, string, number[]];
+    () => JSON.stringify([props.version, key()]),
+    async () => {
       const h = handle();
       h.started();
       let ok = false;
       try {
-        const d = await unwrap(commands.runPlacement(dashboardId, path));
+        const d = await untrack(() => props.run.fetch)();
         ok = true;
         return d;
       } finally {

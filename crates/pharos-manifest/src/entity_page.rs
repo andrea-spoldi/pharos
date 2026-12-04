@@ -40,6 +40,16 @@ pub fn needed_annotations(section: &Section, widget: &WidgetSpec) -> BTreeSet<St
     keys
 }
 
+/// The `{{ entity.<field> }}` fields a widget's source uses.
+pub fn needed_fields(widget: &WidgetSpec) -> BTreeSet<String> {
+    source_strings(widget)
+        .into_iter()
+        .flat_map(|s| template::refs(s).unwrap_or_default())
+        .filter(|r| r.namespace == Namespace::Entity)
+        .map(|r| r.key)
+        .collect()
+}
+
 /// The first widget input a section could never fill: one with no `default`, unless it says
 /// `required: false` and only command args use it (such an arg is dropped, D-045). Mirrors the
 /// engine's `missing_placement_inputs` for a placement with no values, which a section is.
@@ -159,5 +169,15 @@ mod tests {
         assert_eq!(got, want);
         let plain = spec("view: { type: markdown, content: hi }\n");
         assert!(needed_annotations(&section(None), &plain).is_empty());
+    }
+
+    #[test]
+    fn needed_fields_lists_entity_refs() {
+        let w = spec(
+            "source:\n  type: http\n  url: \"https://x.test/{{ entity.system }}/{{ entity.name }}\"\n  headers: { X-A: \"{{ annotations.a }}\" }\nview: { type: raw }\n",
+        );
+        let want: BTreeSet<String> = ["name", "system"].map(String::from).into();
+        assert_eq!(needed_fields(&w), want);
+        assert!(needed_fields(&spec("view: { type: markdown, content: hi }\n")).is_empty());
     }
 }

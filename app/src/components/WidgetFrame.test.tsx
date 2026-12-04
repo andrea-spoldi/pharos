@@ -561,4 +561,46 @@ describe("WidgetFrame", () => {
       expect(screen.queryByRole("button", { name: /^Inputs for/ })).toBeNull();
     });
   });
+
+  it("runs an injected fetch instead of runPlacement", async () => {
+    const fetch = vi.fn().mockResolvedValue(rows);
+    render(() => <WidgetFrame onApproved={() => {}} slot={slot} run={{ key: "k", fetch }} placement={placement({})} version={0} />);
+    expect(await screen.findByText("payment-service")).toBeTruthy();
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(commands.runPlacement).not.toHaveBeenCalled();
+  });
+
+  it("re-runs an injected fetch when the version changes", async () => {
+    const fetch = vi.fn().mockResolvedValue(rows);
+    const [version, setVersion] = createSignal(1);
+    render(() => <WidgetFrame onApproved={() => {}} slot={slot} run={{ key: "k", fetch }} placement={placement({})} version={version()} />);
+    await screen.findByText("payment-service");
+    setVersion(2);
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+  });
+
+  it("flow frames span their width without a row", () => {
+    const { container } = render(() => <WidgetFrame onApproved={() => {}} slot={slot} flow placement={placement({ w: 7, status: { kind: "static" }, reads: null })} version={0} />);
+    const article = container.querySelector("article") as HTMLElement;
+    expect(article.style.gridColumn).toBe("span 7");
+    expect(article.style.gridRow).toBe("");
+  });
+
+  it("a heading overrides the widget title", () => {
+    render(() => <WidgetFrame onApproved={() => {}} slot={slot} heading="CI/CD" placement={placement({ status: { kind: "static" }, reads: null })} version={0} />);
+    expect(screen.getByText("CI/CD", { selector: "header *" })).toBeTruthy();
+    expect(screen.queryByText("Service Catalog")).toBeNull();
+  });
+
+  it("a section's missing widget input asks the platform team", () => {
+    render(() => (
+      <WidgetFrame onApproved={() => {}} slot={slot} section
+        placement={placement({ status: { kind: "needsSetup", inputs: [], secrets: [], placement_inputs: ["project"] } })}
+        version={0}
+      />
+    ));
+    expect(document.body.textContent).toContain("This section's widget needs project, which a section can't set; ask your platform team.");
+    expect(document.body.textContent).not.toContain("This dashboard");
+    expect(document.querySelector("form")).toBeNull();
+  });
 });

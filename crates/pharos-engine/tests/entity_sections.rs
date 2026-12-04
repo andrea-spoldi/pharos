@@ -90,6 +90,21 @@ spec:
     http("sec-off", "off");
     http("sec-empty", "empty");
     http("sec-src", "{{ annotations.t/nope }}");
+    http("sec-field", "{{ entity.system }}");
+    http("sec-title", "{{ entity.title }}");
+    f.write(
+        "catalog/blank.yaml",
+        r#"apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: blank
+  title: ""
+spec:
+  type: service
+  lifecycle: production
+  owner: payments-team
+"#,
+    );
     f.write(
         "entity-pages/component.yaml",
         r#"apiVersion: pharos.io/v1alpha1
@@ -103,6 +118,8 @@ spec:
     - { id: needs-empty, title: Empty, widget: sec-empty, default: on, when: { annotation: t/empty } }
     - { id: needs-src, title: Src, widget: sec-src, default: on }
     - { id: static-sec, title: Static, widget: welcome, default: on }
+    - { id: needs-field, title: Field, widget: sec-field, default: on }
+    - { id: needs-title, title: Title, widget: sec-title, default: on }
 "#,
     );
     f.commit("sections");
@@ -137,7 +154,9 @@ fn sections_follow_the_template_with_derived_fields() {
             "off-sec",
             "needs-empty",
             "needs-src",
-            "static-sec"
+            "static-sec",
+            "needs-field",
+            "needs-title"
         ]
     );
     let on = by_id(&view.sections, "on-http");
@@ -210,9 +229,14 @@ fn run_entity_section_refuses_off_unavailable_and_unknown() {
     let err = |r: &str, id: &str| engine.run_entity_section(r, id).unwrap_err();
     assert!(matches!(err(ODD, "off-sec"), EngineError::SectionOff(_)));
     match err(ODD, "needs-empty") {
-        EngineError::SectionUnavailable { section, missing } => {
+        EngineError::SectionUnavailable {
+            section,
+            missing,
+            fields,
+        } => {
             assert_eq!(section, "needs-empty");
             assert_eq!(missing, ["t/empty"]);
+            assert!(fields.is_empty());
         }
         other => panic!("{other:?}"),
     }
@@ -245,4 +269,41 @@ fn bad_or_unknown_ref_is_reported() {
         engine.run_entity_section("component:default/ghost", "on-http"),
         Err(EngineError::UnknownEntity(_))
     ));
+}
+
+#[test]
+fn missing_entity_field_makes_a_section_unavailable() {
+    let server = serve(1);
+    let f = fixture(&server.origin);
+    let engine = synced(&f, true);
+    let view = engine.entity_sections(ODD).unwrap();
+    let s = by_id(&view.sections, "needs-field");
+    assert_eq!(s.missing_fields, ["system"]);
+    assert!(s.missing_annotations.is_empty());
+    assert!(by_id(&view.sections, "on-http").missing_fields.is_empty());
+    match engine.run_entity_section(ODD, "needs-field").unwrap_err() {
+        EngineError::SectionUnavailable {
+            section,
+            missing,
+            fields,
+        } => {
+            assert_eq!(section, "needs-field");
+            assert!(missing.is_empty());
+            assert_eq!(fields, ["system"]);
+        }
+        other => panic!("{other:?}"),
+    }
+    assert!(server.requests.lock().unwrap().is_empty());
+}
+
+#[test]
+fn empty_entity_field_counts_as_missing() {
+    let server = serve(0);
+    let f = fixture(&server.origin);
+    let engine = synced(&f, true);
+    let view = engine.entity_sections("component:default/blank").unwrap();
+    assert_eq!(
+        by_id(&view.sections, "needs-title").missing_fields,
+        ["title"]
+    );
 }

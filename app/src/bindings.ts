@@ -219,6 +219,12 @@ export type EntitySectionView = {
 	 */
 	missing_annotations: string[],
 	/**
+	 *  `{{ entity.<field> }}` fields the widget uses that the entity lacks or has empty (only
+	 *  `title`, `owner`, `system`, `lifecycle` and `type` can be missing). Available only when
+	 *  this is empty too.
+	 */
+	missing_fields: string[],
+	/**
 	 *  What the widget declares (hosts, executables, paths, secrets), derived from the
 	 *  stored snapshot.
 	 */
