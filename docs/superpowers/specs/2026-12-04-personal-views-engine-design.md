@@ -39,9 +39,9 @@ Customize panel, presets, badges in the UI (T-037b); sync review skipping unused
 
 **Storage (migration 009, my calls on shape).**
 - `entity_view_prefs(source_id, page, scope ∈ {mine, others, all}, enabled JSON)`, PK `(source_id, page, scope)`. `enabled` is an object `{section id: bool}` holding only switched sections.
-- `entity_view_overrides(source_id, entity_ref, enabled JSON)`, the same object shape.
+- `entity_view_overrides(source_id, page, entity_ref, enabled JSON)`, the same object shape. It is keyed by page too, so an entity that moves to another page doesn't carry its exception there (final review).
 - `entity_view_seen(source_id, page, seen JSON)`, a list of section ids. The row exists once the user has opened Customize for that page.
-- All three cascade on source delete. Ids the page no longer declares are ignored on read and dropped on the next write.
+- All three cascade on source delete. Ids the page no longer declares are ignored on read (in every layer, so `has_override` counts only declared ids) and dropped on the next write.
 
 **Resolution.** `enabled = override[id] ?? scope[id] ?? all[id] ?? default_on`, where `scope` is mine or others and is skipped when there's no team. `run_entity_section` refuses with `SectionOff` on the effective value. Approval is still enforced at run time.
 

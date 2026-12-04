@@ -61,8 +61,9 @@ pub(crate) fn load_layers(
 ) -> rusqlite::Result<Layers> {
     let entity = conn
         .query_row(
-            "SELECT enabled FROM entity_view_overrides WHERE source_id = ?1 AND entity_ref = ?2",
-            params![source_id, entity_ref],
+            "SELECT enabled FROM entity_view_overrides
+             WHERE source_id = ?1 AND page = ?2 AND entity_ref = ?3",
+            params![source_id, page, entity_ref],
             |r| r.get(0),
         )
         .optional()
@@ -144,15 +145,16 @@ pub(crate) fn save(
         }
         ChoiceTarget::Entity if enabled.is_empty() => {
             tx.execute(
-                "DELETE FROM entity_view_overrides WHERE source_id = ?1 AND entity_ref = ?2",
-                params![source_id, entity_ref],
+                "DELETE FROM entity_view_overrides
+                 WHERE source_id = ?1 AND page = ?2 AND entity_ref = ?3",
+                params![source_id, page, entity_ref],
             )?;
         }
         ChoiceTarget::Entity => {
             tx.execute(
-                "INSERT OR REPLACE INTO entity_view_overrides (source_id, entity_ref, enabled)
-                 VALUES (?1, ?2, ?3)",
-                params![source_id, entity_ref, json],
+                "INSERT OR REPLACE INTO entity_view_overrides (source_id, page, entity_ref, enabled)
+                 VALUES (?1, ?2, ?3, ?4)",
+                params![source_id, page, entity_ref, json],
             )?;
         }
     }

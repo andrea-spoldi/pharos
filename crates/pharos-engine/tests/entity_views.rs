@@ -287,3 +287,39 @@ fn no_page_is_refused() {
     let err = engine.mark_sections_seen(api).unwrap_err();
     assert!(matches!(err, EngineError::NoEntityPage(_)), "{err:?}");
 }
+
+#[test]
+fn override_with_only_removed_sections_is_no_override() {
+    let f = fixture();
+    let mut engine = with_team(&f);
+    save(&mut engine, ODD, ChoiceTarget::Entity, &[("b", true)]);
+    assert!(engine.entity_sections(ODD).unwrap().has_override);
+    f.write(
+        "entity-pages/service.yaml",
+        r#"apiVersion: pharos.io/v1alpha1
+kind: EntityPage
+metadata: { name: service }
+spec:
+  for: { kind: component, type: service }
+  sections:
+    - { id: a, title: A, widget: welcome, default: on }
+"#,
+    );
+    f.resync(&mut engine, "drop b");
+    assert!(!engine.entity_sections(ODD).unwrap().has_override);
+}
+
+#[test]
+fn override_stays_with_its_page() {
+    let f = fixture();
+    let mut engine = with_team(&f);
+    save(&mut engine, ODD, ChoiceTarget::Entity, &[("a", false)]);
+    assert!(!enabled(&engine, ODD, "a"));
+    // odd becomes a website, so the untyped page (which also has an `a`) applies.
+    entity(&f, "odd", "website", "payments-team");
+    f.resync(&mut engine, "odd is a website");
+    let view = engine.entity_sections(ODD).unwrap();
+    assert_eq!(view.page.as_deref(), Some("any-component"));
+    assert!(!view.has_override);
+    assert!(by_id(&view.sections, "a").enabled);
+}

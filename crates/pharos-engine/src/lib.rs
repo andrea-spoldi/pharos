@@ -1238,7 +1238,7 @@ impl Engine {
             });
         };
         let source = self.source()?.ok_or(EngineError::NoSource)?;
-        let (team, mine, layers) = self.section_layers(source.id, &page.metadata.name, &detail)?;
+        let (team, mine, layers) = self.section_layers(source.id, page, &detail)?;
         let seen_ids = views::seen(&self.conn, source.id, &page.metadata.name)?;
         let root = fs::canonicalize(&source.local_path)?;
         let setup = self.settings()?.setup_state();
@@ -1307,7 +1307,7 @@ impl Engine {
     ) -> Result<()> {
         let (source, detail, page) = self.page_of(entity_ref)?;
         if matches!(target, ChoiceTarget::Mine | ChoiceTarget::Others) {
-            let (_, mine, _) = self.section_layers(source.id, &page.metadata.name, &detail)?;
+            let (_, mine, _) = self.section_layers(source.id, &page, &detail)?;
             if mine.is_none() {
                 return Err(EngineError::NoTeam);
             }
@@ -1353,24 +1353,31 @@ impl Engine {
     }
 
     /// The user's team, whether `detail` is theirs, and the stored choices that apply to it
-    /// on `page`.
+    /// on `page`, keeping only ids the page declares now.
     fn section_layers(
         &self,
         source_id: i64,
-        page: &str,
+        page: &pharos_manifest::EntityPage,
         detail: &EntityDetail,
     ) -> Result<(Option<String>, Option<bool>, views::Layers)> {
         let team = self.team()?;
         let mine = team
             .as_deref()
             .and_then(|t| views::is_mine(t, detail.summary.owner.as_deref()));
-        let layers = views::load_layers(
+        let mut layers = views::load_layers(
             &self.conn,
             source_id,
-            page,
+            &page.metadata.name,
             &detail.summary.entity_ref,
             mine,
         )?;
+        // Ids the page no longer declares are ignored, so they never count as a choice.
+        let declared = |id: &String| page.spec.sections.iter().any(|s| &s.id == id);
+        layers.entity.retain(|id, _| declared(id));
+        if let Some(scope) = &mut layers.scope {
+            scope.retain(|id, _| declared(id));
+        }
+        layers.all.retain(|id, _| declared(id));
         Ok((team, mine, layers))
     }
 
@@ -1420,7 +1427,7 @@ impl Engine {
                 fields,
             });
         }
-        let (_, _, layers) = self.section_layers(source.id, &page.metadata.name, &detail)?;
+        let (_, _, layers) = self.section_layers(source.id, page, &detail)?;
         if !views::resolve(&layers, &section.id, section.default == SectionDefault::On) {
             return Err(EngineError::SectionOff(section.id.clone()));
         }

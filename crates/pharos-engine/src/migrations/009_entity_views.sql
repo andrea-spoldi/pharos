@@ -8,12 +8,14 @@ CREATE TABLE entity_view_prefs (
     PRIMARY KEY (source_id, page, scope)
 );
 
--- "Only this one": choices for a single entity, over the scopes.
+-- "Only this one": choices for a single entity on one page, over the scopes. Keyed by page
+-- too, so an entity that moves to another page doesn't carry its choices there.
 CREATE TABLE entity_view_overrides (
     source_id  INTEGER NOT NULL REFERENCES sources (id) ON DELETE CASCADE,
+    page       TEXT NOT NULL,
     entity_ref TEXT NOT NULL,
     enabled    TEXT NOT NULL,  -- JSON object
-    PRIMARY KEY (source_id, entity_ref)
+    PRIMARY KEY (source_id, page, entity_ref)
 );
 
 -- Section ids present when the user last opened Customize for a page; no row means never.
