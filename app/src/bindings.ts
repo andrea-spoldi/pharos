@@ -121,6 +121,8 @@ export type CapabilitySet = { [key in string]: Capabilities };
 export type CatalogSettings = {
 	/**  Catalog discovery root, relative to the repo root. */
 	path?: string,
+	/**  `{{ user.<key> }}` naming the platform input that holds the user's team (a group). */
+	team?: string | null,
 };
 
 /**  Names added, removed or changed between the stored snapshot and the repo. */

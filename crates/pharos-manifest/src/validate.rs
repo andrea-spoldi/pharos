@@ -115,6 +115,21 @@ fn validate_platform(repo: &Repo, platform: &Platform, sink: &mut Sink) {
         }
         _ => {}
     }
+    if platform.spec.catalog.team.is_some() {
+        match crate::kinds::team_input(&platform.spec.catalog) {
+            Some(key) if platform.spec.inputs.contains_key(key) => {}
+            Some(key) => sink.error(
+                "invalid-catalog-team",
+                "spec.catalog.team",
+                format!("`user.{key}` is not declared in spec.inputs"),
+            ),
+            None => sink.error(
+                "invalid-catalog-team",
+                "spec.catalog.team",
+                "team must be a single `{{ user.<key> }}`".to_owned(),
+            ),
+        }
+    }
 }
 
 fn plain_https_url(s: &str) -> bool {

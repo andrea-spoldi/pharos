@@ -71,12 +71,28 @@ pub struct CatalogSettings {
     /// Catalog discovery root, relative to the repo root.
     #[serde(default = "default_catalog_dir")]
     pub path: String,
+    /// `{{ user.<key> }}` naming the platform input that holds the user's team (a group).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub team: Option<String>,
+}
+
+/// The input key `settings.team` points at, when it is exactly one `{{ user.<key> }}`.
+pub fn team_input(settings: &CatalogSettings) -> Option<&str> {
+    let team = settings.team.as_deref()?;
+    let inner = team.trim().strip_prefix("{{")?.strip_suffix("}}")?;
+    if inner.contains("{{") || inner.contains("}}") {
+        return None;
+    }
+    let key = inner.trim().strip_prefix("user.")?;
+    let [r] = crate::template::refs(team).ok()?.try_into().ok()?;
+    (r.namespace == crate::template::Namespace::User && r.key == key).then_some(key)
 }
 
 impl Default for CatalogSettings {
     fn default() -> Self {
         CatalogSettings {
             path: default_catalog_dir(),
+            team: None,
         }
     }
 }
