@@ -22,6 +22,7 @@ const plan: SyncPlan = {
     "status-page": { added: { hosts: ["https://status.acme.dev"] }, removed: {} },
   },
   needs_consent: true,
+  skipped: [],
 };
 
 const show = (p: SyncPlan, onApply = vi.fn()) => {
@@ -95,5 +96,26 @@ describe("SyncReview", () => {
     expect(screen.queryByText("Approve and apply")).toBeNull();
     fireEvent.click(screen.getByText("Apply"));
     expect(onApply).toHaveBeenCalledWith(false);
+  });
+
+  it("names widgets skipped because only off sections use them", () => {
+    show({ ...plan, capability_changes: {}, needs_consent: false, skipped: ["sec-http", "sec-b"] });
+    const line = screen.getByTestId("skipped").textContent!;
+    expect(line).toContain(
+      "2 widgets used only by entity sections you haven't turned on: you'll be asked when you turn one on.",
+    );
+    expect(line).toContain("sec-http, sec-b");
+    expect(screen.getByText("Apply")).toBeTruthy();
+    expect(screen.queryByText("Approve and apply")).toBeNull();
+  });
+
+  it("uses the singular for one skipped widget", () => {
+    show({ ...plan, skipped: ["sec-http"] });
+    expect(screen.getByTestId("skipped").textContent).toContain("1 widget used only by entity sections");
+  });
+
+  it("says nothing about skipped widgets when there are none", () => {
+    show(plan);
+    expect(screen.queryByTestId("skipped")).toBeNull();
   });
 });

@@ -82,6 +82,7 @@ const upToDate: SyncPlan = {
   capability_hash: "sha256:x",
   capability_changes: {},
   needs_consent: false,
+  skipped: [],
 };
 
 /** Renders through Home, which owns the list wiring, so these tests exercise the real thing. */

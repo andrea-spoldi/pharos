@@ -39,6 +39,9 @@ pub struct SyncPlan {
     pub capability_changes: BTreeMap<String, CapabilityChange>,
     /// Some widget declares a capability that is neither approved nor already seen.
     pub needs_consent: bool,
+    /// Widgets left out of `capability_changes` because only entity sections that are off
+    /// use them (T-037c): a sync never approves them; turning a section on asks.
+    pub skipped: Vec<String>,
 }
 
 impl SyncPlan {
@@ -57,6 +60,8 @@ impl SyncPlan {
             && self.entity_pages.is_empty()
             && self.catalog.is_empty()
             && !self.needs_consent
+            // Applying records what skipped widgets now declare as seen (T-037c).
+            && self.skipped.is_empty()
     }
 }
 
@@ -141,6 +146,31 @@ pub(crate) fn merge_approval(
         }
     }
     out
+}
+
+/// Widgets named by some section of `pages`, not in `used_elsewhere`, that no section that
+/// is on uses. A section is on with `default: on` or when `on` holds `(page, section id)`.
+pub(crate) fn section_only_off(
+    pages: &[pharos_manifest::EntityPage],
+    used_elsewhere: &BTreeSet<String>,
+    on: &BTreeSet<(String, String)>,
+) -> BTreeSet<String> {
+    let mut used_by_on = BTreeSet::new();
+    let mut in_sections = BTreeSet::new();
+    for page in pages {
+        for s in &page.spec.sections {
+            in_sections.insert(s.widget.clone());
+            let is_on = s.default == pharos_manifest::SectionDefault::On
+                || on.contains(&(page.metadata.name.clone(), s.id.clone()));
+            if is_on {
+                used_by_on.insert(s.widget.clone());
+            }
+        }
+    }
+    in_sections
+        .into_iter()
+        .filter(|w| !used_elsewhere.contains(w) && !used_by_on.contains(w))
+        .collect()
 }
 
 /// Stored manifests: name → JSON.
@@ -304,5 +334,71 @@ mod tests {
                 changed: vec!["b".into()],
             }
         );
+    }
+
+    fn page(name: &str, sections: &str) -> pharos_manifest::EntityPage {
+        serde_yaml_ng::from_str(&format!(
+            "apiVersion: pharos.io/v1alpha1\nkind: EntityPage\nmetadata: {{ name: {name} }}\nspec:\n  for: {{ kind: component }}\n  sections:\n{sections}"
+        ))
+        .unwrap()
+    }
+
+    fn names(of: &[&str]) -> BTreeSet<String> {
+        of.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn section_only_off_widgets() {
+        let pages = [page(
+            "p",
+            "    - { id: x, title: X, widget: off-w }\n    - { id: y, title: Y, widget: on-w, default: on }\n    - { id: z, title: Z, widget: chosen-w }\n    - { id: d, title: D, widget: dash-w }\n",
+        )];
+        let on = [("p".to_string(), "z".to_string())].into();
+        assert_eq!(
+            section_only_off(&pages, &names(&["dash-w"]), &on),
+            names(&["off-w"])
+        );
+    }
+
+    #[test]
+    fn a_widget_any_on_section_uses_is_not_skipped() {
+        let pages = [
+            page("p", "    - { id: x, title: X, widget: w }\n"),
+            page("q", "    - { id: x, title: X, widget: w, default: on }\n"),
+        ];
+        assert!(section_only_off(&pages, &BTreeSet::new(), &BTreeSet::new()).is_empty());
+        // The same id on another page doesn't count.
+        let pages = [page("p", "    - { id: x, title: X, widget: w }\n")];
+        let on = [("q".to_string(), "x".to_string())].into();
+        assert_eq!(
+            section_only_off(&pages, &BTreeSet::new(), &on),
+            names(&["w"])
+        );
+    }
+
+    #[test]
+    fn a_plan_that_skips_widgets_is_not_up_to_date() {
+        let plan = SyncPlan {
+            from_commit: Some("a".into()),
+            to_commit: "a".into(),
+            platform_changed: false,
+            widgets: Changes::default(),
+            dashboards: Changes::default(),
+            entity_pages: Changes::default(),
+            catalog: Changes::default(),
+            diagnostics: Vec::new(),
+            capabilities: CapabilitySet::default(),
+            capability_hash: String::new(),
+            capability_changes: BTreeMap::new(),
+            needs_consent: false,
+            skipped: Vec::new(),
+        };
+        assert!(plan.is_up_to_date());
+        // Applying it records what the skipped widgets now declare as seen.
+        let plan = SyncPlan {
+            skipped: vec!["sec-http".into()],
+            ..plan
+        };
+        assert!(!plan.is_up_to_date());
     }
 }

@@ -276,12 +276,48 @@ impl Engine {
                 .entry(w.manifest.metadata.name.clone())
                 .or_default();
         }
-        let capability_changes = sync::capability_changes(
+        let mut capability_changes = sync::capability_changes(
             &db::approved_capabilities(&self.conn, source.id)?,
             &db::seen_capabilities(&self.conn, source.id)?,
             &declared,
             &containers,
         );
+        // T-037c: widgets only sections that are off use are not asked about.
+        let mut used_elsewhere = db::user_widgets(&self.conn)?;
+        if let Some(r) = &repo {
+            used_elsewhere.extend(
+                r.dashboards
+                    .iter()
+                    .flat_map(|d| &d.manifest.spec.widgets)
+                    .map(|p| p.widget.clone()),
+            );
+            used_elsewhere.extend(
+                r.widgets
+                    .iter()
+                    .flat_map(|w| &w.manifest.spec.widgets)
+                    .map(|p| p.widget.clone()),
+            );
+        }
+        let pages: Vec<_> = repo
+            .iter()
+            .flat_map(|r| &r.entity_pages)
+            .map(|p| p.manifest.clone())
+            .collect();
+        let skipped: Vec<String> = sync::section_only_off(
+            &pages,
+            &used_elsewhere,
+            &views::stored_on(&self.conn, source.id)?,
+        )
+        .into_iter()
+        .filter(|w| {
+            capability_changes
+                .get(w)
+                .is_some_and(|c| !c.added.is_empty())
+        })
+        .collect();
+        for w in &skipped {
+            capability_changes.remove(w);
+        }
         let plan = SyncPlan {
             from_commit: source.synced_commit.clone(),
             to_commit,
@@ -292,6 +328,7 @@ impl Engine {
             catalog: sync::diff(&db::catalog_documents(&self.conn, source.id)?, &entities),
             needs_consent: capability_changes.values().any(|c| !c.added.is_empty()),
             capability_changes,
+            skipped,
             diagnostics: report.diagnostics,
             capabilities: report.capabilities,
             capability_hash: report.capability_hash,

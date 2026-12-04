@@ -27,6 +27,7 @@ const isUpToDate = (plan: SyncPlan) =>
   plan.from_commit === plan.to_commit &&
   !plan.platform_changed &&
   !plan.needs_consent &&
+  !plan.skipped.length &&
   [plan.widgets, plan.dashboards, plan.catalog, plan.entity_pages].every((c) => !c.added.length && !c.changed.length && !c.removed.length);
 
 /**
@@ -239,6 +240,12 @@ export function Home(props: {
                 <Show when={!changelogApproved() && withCaps(p(), "added").length > 0}>
                   <li>
                     <strong>Waiting for approval:</strong> {withCaps(p(), "added").join(", ")}
+                  </li>
+                </Show>
+                <Show when={p().skipped.length > 0}>
+                  <li>
+                    <strong>Not asked yet:</strong> {p().skipped.join(", ")} (used only by entity sections you haven't
+                    turned on)
                   </li>
                 </Show>
               </ul>
