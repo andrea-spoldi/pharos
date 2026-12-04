@@ -12,6 +12,12 @@ use std::collections::BTreeMap;
 pub struct EntitySections {
     /// The `EntityPage` that matches the entity; `None` shows the baseline only.
     pub page: Option<String>,
+    /// The user's team (the input `spec.catalog.team` names), when configured and set.
+    pub team: Option<String>,
+    /// Whether the entity's owner is that team; `None` without a (valid) team.
+    pub mine: Option<bool>,
+    /// The user saved choices for this entity alone ("Only this one").
+    pub has_override: bool,
     /// In the template's order.
     pub sections: Vec<EntitySectionView>,
 }
@@ -27,8 +33,11 @@ pub struct EntitySectionView {
     pub width: u32,
     /// `default: on` in the template.
     pub default_on: bool,
-    /// Whether it runs for this entity: the template default until preferences exist (T-037a).
+    /// Whether it runs for this entity: the user's choice for the entity, else for its scope
+    /// (mine/others), else for all, else the template default (T-037a).
     pub enabled: bool,
+    /// Added since the user last opened Customize for this page (never before the first time).
+    pub new: bool,
     /// Annotations the section needs that the entity lacks or has empty; the section is
     /// available only when this is empty.
     pub missing_annotations: Vec<String>,

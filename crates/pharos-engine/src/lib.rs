@@ -17,6 +17,7 @@ mod secrets;
 mod sections;
 mod settings;
 mod sync;
+mod views;
 
 use pharos_manifest::{
     CapabilitySet, Dashboard, InputDef, Metadata, Namespace, Placement, Platform, SectionDefault,
@@ -44,6 +45,7 @@ pub use settings::{
 };
 use sync::Pending;
 pub use sync::{CapabilityChange, Changes, SyncPlan};
+pub use views::ChoiceTarget;
 
 #[derive(Debug, thiserror::Error)]
 pub enum EngineError {
@@ -126,6 +128,10 @@ pub enum EngineError {
     },
     #[error("section `{0}` is turned off")]
     SectionOff(String),
+    #[error("`{0}` has no entity page, so it has no sections to choose")]
+    NoEntityPage(String),
+    #[error("no team is set, so there are no team choices to save")]
+    NoTeam,
     #[error("nothing is applied yet; settings are available after the first sync")]
     NoPlatform,
     /// `message` comes from the store and never contains the value.
@@ -1225,10 +1231,15 @@ impl Engine {
         ) else {
             return Ok(EntitySections {
                 page: None,
+                team: None,
+                mine: None,
+                has_override: false,
                 sections: Vec::new(),
             });
         };
         let source = self.source()?.ok_or(EngineError::NoSource)?;
+        let (team, mine, layers) = self.section_layers(source.id, page, &detail)?;
+        let seen_ids = views::seen(&self.conn, source.id, &page.metadata.name)?;
         let root = fs::canonicalize(&source.local_path)?;
         let setup = self.settings()?.setup_state();
         let pending = self.pending_capabilities(&source)?;
@@ -1261,7 +1272,8 @@ impl Engine {
                     description: s.description.clone(),
                     width: s.width,
                     default_on,
-                    enabled: default_on,
+                    enabled: views::resolve(&layers, &s.id, default_on),
+                    new: seen_ids.as_ref().is_some_and(|seen| !seen.contains(&s.id)),
                     missing_annotations: sections::missing_annotations(
                         s,
                         view.manifest.as_ref(),
@@ -1278,8 +1290,113 @@ impl Engine {
             .collect::<Result<_>>()?;
         Ok(EntitySections {
             page: Some(page.metadata.name.clone()),
+            team,
+            mine,
+            has_override: !layers.entity.is_empty(),
             sections,
         })
+    }
+
+    /// Replaces the user's section choices for `target` on `entity_ref`'s page (or, for
+    /// `Entity`, for that entity alone). Ids the page doesn't declare are dropped.
+    pub fn save_section_choices(
+        &mut self,
+        entity_ref: &str,
+        target: ChoiceTarget,
+        enabled: BTreeMap<String, bool>,
+    ) -> Result<()> {
+        let (source, detail, page) = self.page_of(entity_ref)?;
+        if matches!(target, ChoiceTarget::Mine | ChoiceTarget::Others) {
+            let (_, mine, _) = self.section_layers(source.id, &page, &detail)?;
+            if mine.is_none() {
+                return Err(EngineError::NoTeam);
+            }
+        }
+        let enabled: views::Choices = enabled
+            .into_iter()
+            .filter(|(id, _)| page.spec.sections.iter().any(|s| &s.id == id))
+            .collect();
+        views::save(
+            &mut self.conn,
+            source.id,
+            &page.metadata.name,
+            &detail.summary.entity_ref,
+            target,
+            &enabled,
+        )?;
+        Ok(())
+    }
+
+    /// Records the sections `entity_ref`'s page has now as seen, which clears their New flag.
+    pub fn mark_sections_seen(&mut self, entity_ref: &str) -> Result<()> {
+        let (source, _, page) = self.page_of(entity_ref)?;
+        let ids = page.spec.sections.iter().map(|s| s.id.clone()).collect();
+        views::mark_seen(&self.conn, source.id, &page.metadata.name, &ids)?;
+        Ok(())
+    }
+
+    /// The source, the entity and the page that matches it; `NoEntityPage` without one.
+    fn page_of(
+        &self,
+        entity_ref: &str,
+    ) -> Result<(Source, EntityDetail, pharos_manifest::EntityPage)> {
+        let detail = self.get_entity(entity_ref)?;
+        let page = pharos_manifest::page_for(
+            &self.entity_pages()?,
+            &detail.summary.kind,
+            detail.summary.spec_type.as_deref(),
+        )
+        .cloned()
+        .ok_or_else(|| EngineError::NoEntityPage(entity_ref.to_owned()))?;
+        let source = self.source()?.ok_or(EngineError::NoSource)?;
+        Ok((source, detail, page))
+    }
+
+    /// The user's team, whether `detail` is theirs, and the stored choices that apply to it
+    /// on `page`, keeping only ids the page declares now.
+    fn section_layers(
+        &self,
+        source_id: i64,
+        page: &pharos_manifest::EntityPage,
+        detail: &EntityDetail,
+    ) -> Result<(Option<String>, Option<bool>, views::Layers)> {
+        let team = self.team()?;
+        let mine = team
+            .as_deref()
+            .and_then(|t| views::is_mine(t, detail.summary.owner.as_deref()));
+        let mut layers = views::load_layers(
+            &self.conn,
+            source_id,
+            &page.metadata.name,
+            &detail.summary.entity_ref,
+            mine,
+        )?;
+        // Ids the page no longer declares are ignored, so they never count as a choice.
+        let declared = |id: &String| page.spec.sections.iter().any(|s| &s.id == id);
+        layers.entity.retain(|id, _| declared(id));
+        if let Some(scope) = &mut layers.scope {
+            scope.retain(|id, _| declared(id));
+        }
+        layers.all.retain(|id, _| declared(id));
+        Ok((team, mine, layers))
+    }
+
+    /// The value of the input `spec.catalog.team` names: stored, else its default. `None`
+    /// when not configured, unset, empty or no longer one of an enum's choices.
+    fn team(&self) -> Result<Option<String>> {
+        let Some(platform) = self.platform()? else {
+            return Ok(None);
+        };
+        let Some(key) = pharos_manifest::team_input(&platform.spec.catalog) else {
+            return Ok(None);
+        };
+        Ok(self
+            .settings()?
+            .inputs
+            .into_iter()
+            .find(|i| i.key == key && !i.stale)
+            .and_then(|i| i.value.or(i.default))
+            .filter(|v| !v.trim().is_empty()))
     }
 
     /// Runs one section for `entity_ref`. Everything is re-derived from storage: the page,
@@ -1288,13 +1405,15 @@ impl Engine {
     pub fn run_entity_section(&self, entity_ref: &str, section_id: &str) -> Result<WidgetData> {
         let detail = self.get_entity(entity_ref)?;
         let pages = self.entity_pages()?;
-        let section = pharos_manifest::page_for(
+        let page = pharos_manifest::page_for(
             &pages,
             &detail.summary.kind,
             detail.summary.spec_type.as_deref(),
-        )
-        .and_then(|p| p.spec.sections.iter().find(|s| s.id == section_id))
-        .ok_or_else(|| EngineError::UnknownSection(section_id.to_owned()))?;
+        );
+        let section = page
+            .and_then(|p| p.spec.sections.iter().find(|s| s.id == section_id))
+            .ok_or_else(|| EngineError::UnknownSection(section_id.to_owned()))?;
+        let page = page.expect("a section implies its page");
         let source = self.source()?.ok_or(EngineError::NoSource)?;
         let widget = db::widget(&self.conn, source.id, &section.widget)?.map(|(_, json)| {
             serde_json::from_str::<Widget>(&json).expect("stored manifests are valid JSON")
@@ -1308,7 +1427,8 @@ impl Engine {
                 fields,
             });
         }
-        if section.default != SectionDefault::On {
+        let (_, _, layers) = self.section_layers(source.id, page, &detail)?;
+        if !views::resolve(&layers, &section.id, section.default == SectionDefault::On) {
             return Err(EngineError::SectionOff(section.id.clone()));
         }
         self.run_widget_for_entity(&section.widget, entity_ref)

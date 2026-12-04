@@ -15,6 +15,7 @@ const MIGRATION_LIST: &[M<'_>] = &[
     M::up(include_str!("migrations/006_typed_inputs.sql")),
     M::up(include_str!("migrations/007_catalog.sql")),
     M::up(include_str!("migrations/008_entity_pages.sql")),
+    M::up(include_str!("migrations/009_entity_views.sql")),
 ];
 const MIGRATIONS: Migrations<'_> = Migrations::from_slice(MIGRATION_LIST);
 

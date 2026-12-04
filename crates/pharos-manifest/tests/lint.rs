@@ -211,3 +211,65 @@ fn refresh_at_minimum_is_fine() {
 fn malformed_refresh_reports_only_invalid_duration() {
     assert_eq!(refresh_codes("fast"), vec!["invalid-duration"]);
 }
+
+fn team_diags(team: &str) -> Vec<(&'static str, Option<String>, String)> {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(
+        dir.path().join("pharos.yaml"),
+        format!(
+            "apiVersion: pharos.io/v1alpha1\nkind: Platform\nmetadata: {{ name: t }}\nspec:\n  inputs:\n    team: {{ type: string }}\n  catalog: {{ team: '{team}' }}\n"
+        ),
+    )
+    .unwrap();
+    lint(dir.path())
+        .diagnostics
+        .into_iter()
+        .map(|d| (d.code, d.path, d.message))
+        .collect()
+}
+
+#[test]
+fn catalog_team_pointing_at_a_declared_input_is_fine() {
+    assert_eq!(team_diags("{{ user.team }}"), vec![]);
+}
+
+#[test]
+fn catalog_team_must_name_a_declared_input() {
+    assert_eq!(
+        team_diags("{{ user.nope }}"),
+        vec![(
+            "invalid-catalog-team",
+            Some("spec.catalog.team".into()),
+            "`user.nope` is not declared in spec.inputs".into()
+        )]
+    );
+}
+
+#[test]
+fn catalog_team_must_be_a_single_user_template() {
+    for bad in ["payments-team", "{{ user.team }}-x"] {
+        assert_eq!(
+            team_diags(bad),
+            vec![(
+                "invalid-catalog-team",
+                Some("spec.catalog.team".into()),
+                "team must be a single `{{ user.<key> }}`".into()
+            )],
+            "{bad}"
+        );
+    }
+}
+
+#[test]
+fn team_input_reads_the_key() {
+    use pharos_manifest::{CatalogSettings, team_input};
+    let with = |t: &str| CatalogSettings {
+        team: Some(t.into()),
+        ..CatalogSettings::default()
+    };
+    assert_eq!(team_input(&with("{{ user.team }}")), Some("team"));
+    assert_eq!(team_input(&with(" {{user.team}} ")), Some("team"));
+    assert_eq!(team_input(&with("x {{ user.team }}")), None);
+    assert_eq!(team_input(&with("{{ entity.owner }}")), None);
+    assert_eq!(team_input(&CatalogSettings::default()), None);
+}
