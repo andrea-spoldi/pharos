@@ -17,6 +17,7 @@ mod secrets;
 mod sections;
 mod settings;
 mod sync;
+mod views;
 
 use pharos_manifest::{
     CapabilitySet, Dashboard, InputDef, Metadata, Namespace, Placement, Platform, SectionDefault,
@@ -1225,10 +1226,15 @@ impl Engine {
         ) else {
             return Ok(EntitySections {
                 page: None,
+                team: None,
+                mine: None,
+                has_override: false,
                 sections: Vec::new(),
             });
         };
         let source = self.source()?.ok_or(EngineError::NoSource)?;
+        let (team, mine, layers) = self.section_layers(source.id, &page.metadata.name, &detail)?;
+        let seen_ids = views::seen(&self.conn, source.id, &page.metadata.name)?;
         let root = fs::canonicalize(&source.local_path)?;
         let setup = self.settings()?.setup_state();
         let pending = self.pending_capabilities(&source)?;
@@ -1261,7 +1267,8 @@ impl Engine {
                     description: s.description.clone(),
                     width: s.width,
                     default_on,
-                    enabled: default_on,
+                    enabled: views::resolve(&layers, &s.id, default_on),
+                    new: seen_ids.as_ref().is_some_and(|seen| !seen.contains(&s.id)),
                     missing_annotations: sections::missing_annotations(
                         s,
                         view.manifest.as_ref(),
@@ -1278,8 +1285,51 @@ impl Engine {
             .collect::<Result<_>>()?;
         Ok(EntitySections {
             page: Some(page.metadata.name.clone()),
+            team,
+            mine,
+            has_override: !layers.entity.is_empty(),
             sections,
         })
+    }
+
+    /// The user's team, whether `detail` is theirs, and the stored choices that apply to it
+    /// on `page`.
+    fn section_layers(
+        &self,
+        source_id: i64,
+        page: &str,
+        detail: &EntityDetail,
+    ) -> Result<(Option<String>, Option<bool>, views::Layers)> {
+        let team = self.team()?;
+        let mine = team
+            .as_deref()
+            .and_then(|t| views::is_mine(t, detail.summary.owner.as_deref()));
+        let layers = views::load_layers(
+            &self.conn,
+            source_id,
+            page,
+            &detail.summary.entity_ref,
+            mine,
+        )?;
+        Ok((team, mine, layers))
+    }
+
+    /// The value of the input `spec.catalog.team` names: stored, else its default. `None`
+    /// when not configured, unset, empty or no longer one of an enum's choices.
+    fn team(&self) -> Result<Option<String>> {
+        let Some(platform) = self.platform()? else {
+            return Ok(None);
+        };
+        let Some(key) = pharos_manifest::team_input(&platform.spec.catalog) else {
+            return Ok(None);
+        };
+        Ok(self
+            .settings()?
+            .inputs
+            .into_iter()
+            .find(|i| i.key == key && !i.stale)
+            .and_then(|i| i.value.or(i.default))
+            .filter(|v| !v.trim().is_empty()))
     }
 
     /// Runs one section for `entity_ref`. Everything is re-derived from storage: the page,
@@ -1288,13 +1338,15 @@ impl Engine {
     pub fn run_entity_section(&self, entity_ref: &str, section_id: &str) -> Result<WidgetData> {
         let detail = self.get_entity(entity_ref)?;
         let pages = self.entity_pages()?;
-        let section = pharos_manifest::page_for(
+        let page = pharos_manifest::page_for(
             &pages,
             &detail.summary.kind,
             detail.summary.spec_type.as_deref(),
-        )
-        .and_then(|p| p.spec.sections.iter().find(|s| s.id == section_id))
-        .ok_or_else(|| EngineError::UnknownSection(section_id.to_owned()))?;
+        );
+        let section = page
+            .and_then(|p| p.spec.sections.iter().find(|s| s.id == section_id))
+            .ok_or_else(|| EngineError::UnknownSection(section_id.to_owned()))?;
+        let page = page.expect("a section implies its page");
         let source = self.source()?.ok_or(EngineError::NoSource)?;
         let widget = db::widget(&self.conn, source.id, &section.widget)?.map(|(_, json)| {
             serde_json::from_str::<Widget>(&json).expect("stored manifests are valid JSON")
@@ -1308,7 +1360,8 @@ impl Engine {
                 fields,
             });
         }
-        if section.default != SectionDefault::On {
+        let (_, _, layers) = self.section_layers(source.id, &page.metadata.name, &detail)?;
+        if !views::resolve(&layers, &section.id, section.default == SectionDefault::On) {
             return Err(EngineError::SectionOff(section.id.clone()));
         }
         self.run_widget_for_entity(&section.widget, entity_ref)
