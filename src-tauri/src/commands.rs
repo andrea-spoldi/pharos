@@ -358,6 +358,22 @@ pub async fn save_section_choices(
     .await
 }
 
+/// Turns one section on or off in one scope; the id must be one the stored page declares.
+#[tauri::command]
+#[specta::specta]
+pub async fn set_section_choice(
+    state: State<'_, AppState>,
+    entity_ref: String,
+    target: ChoiceTarget,
+    section_id: String,
+    on: bool,
+) -> CmdResult<()> {
+    with_engine(state, move |e| {
+        e.set_section_choice(&entity_ref, target, &section_id, on)
+    })
+    .await
+}
+
 /// Marks the sections `entity_ref`'s page has now as seen (Customize opened).
 #[tauri::command]
 #[specta::specta]
