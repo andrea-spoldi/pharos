@@ -45,6 +45,7 @@ pub use settings::{
 };
 use sync::Pending;
 pub use sync::{CapabilityChange, Changes, SyncPlan};
+pub use views::ChoiceTarget;
 
 #[derive(Debug, thiserror::Error)]
 pub enum EngineError {
@@ -127,6 +128,10 @@ pub enum EngineError {
     },
     #[error("section `{0}` is turned off")]
     SectionOff(String),
+    #[error("`{0}` has no entity page, so it has no sections to choose")]
+    NoEntityPage(String),
+    #[error("no team is set, so there are no team choices to save")]
+    NoTeam,
     #[error("nothing is applied yet; settings are available after the first sync")]
     NoPlatform,
     /// `message` comes from the store and never contains the value.
@@ -1290,6 +1295,61 @@ impl Engine {
             has_override: !layers.entity.is_empty(),
             sections,
         })
+    }
+
+    /// Replaces the user's section choices for `target` on `entity_ref`'s page (or, for
+    /// `Entity`, for that entity alone). Ids the page doesn't declare are dropped.
+    pub fn save_section_choices(
+        &mut self,
+        entity_ref: &str,
+        target: ChoiceTarget,
+        enabled: BTreeMap<String, bool>,
+    ) -> Result<()> {
+        let (source, detail, page) = self.page_of(entity_ref)?;
+        if matches!(target, ChoiceTarget::Mine | ChoiceTarget::Others) {
+            let (_, mine, _) = self.section_layers(source.id, &page.metadata.name, &detail)?;
+            if mine.is_none() {
+                return Err(EngineError::NoTeam);
+            }
+        }
+        let enabled: views::Choices = enabled
+            .into_iter()
+            .filter(|(id, _)| page.spec.sections.iter().any(|s| &s.id == id))
+            .collect();
+        views::save(
+            &mut self.conn,
+            source.id,
+            &page.metadata.name,
+            &detail.summary.entity_ref,
+            target,
+            &enabled,
+        )?;
+        Ok(())
+    }
+
+    /// Records the sections `entity_ref`'s page has now as seen, which clears their New flag.
+    pub fn mark_sections_seen(&mut self, entity_ref: &str) -> Result<()> {
+        let (source, _, page) = self.page_of(entity_ref)?;
+        let ids = page.spec.sections.iter().map(|s| s.id.clone()).collect();
+        views::mark_seen(&self.conn, source.id, &page.metadata.name, &ids)?;
+        Ok(())
+    }
+
+    /// The source, the entity and the page that matches it; `NoEntityPage` without one.
+    fn page_of(
+        &self,
+        entity_ref: &str,
+    ) -> Result<(Source, EntityDetail, pharos_manifest::EntityPage)> {
+        let detail = self.get_entity(entity_ref)?;
+        let page = pharos_manifest::page_for(
+            &self.entity_pages()?,
+            &detail.summary.kind,
+            detail.summary.spec_type.as_deref(),
+        )
+        .cloned()
+        .ok_or_else(|| EngineError::NoEntityPage(entity_ref.to_owned()))?;
+        let source = self.source()?.ok_or(EngineError::NoSource)?;
+        Ok((source, detail, page))
     }
 
     /// The user's team, whether `detail` is theirs, and the stored choices that apply to it

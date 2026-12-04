@@ -94,6 +94,89 @@ pub(crate) fn seen(
     .map(|j| j.map(|j| serde_json::from_str(&j).expect("stored ids are valid JSON")))
 }
 
+/// Which layer a save replaces.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub enum ChoiceTarget {
+    /// Every entity on the page; also clears Mine and Others.
+    All,
+    /// Entities the user's team owns.
+    Mine,
+    /// Entities other teams own.
+    Others,
+    /// This entity only; an empty map removes the exception.
+    Entity,
+}
+
+/// Replaces the layer `target` names. `enabled` holds only ids the page declares.
+pub(crate) fn save(
+    conn: &mut Connection,
+    source_id: i64,
+    page: &str,
+    entity_ref: &str,
+    target: ChoiceTarget,
+    enabled: &Choices,
+) -> rusqlite::Result<()> {
+    let json = serde_json::to_string(enabled).expect("choices serialize");
+    let tx = conn.transaction()?;
+    let put = |scope: &str| {
+        tx.execute(
+            "INSERT OR REPLACE INTO entity_view_prefs (source_id, page, scope, enabled)
+             VALUES (?1, ?2, ?3, ?4)",
+            params![source_id, page, scope, json],
+        )
+    };
+    match target {
+        ChoiceTarget::All => {
+            tx.execute(
+                "DELETE FROM entity_view_prefs WHERE source_id = ?1 AND page = ?2
+                 AND scope IN ('mine', 'others')",
+                params![source_id, page],
+            )?;
+            put("all")?;
+        }
+        ChoiceTarget::Mine => {
+            put("mine")?;
+        }
+        ChoiceTarget::Others => {
+            put("others")?;
+        }
+        ChoiceTarget::Entity if enabled.is_empty() => {
+            tx.execute(
+                "DELETE FROM entity_view_overrides WHERE source_id = ?1 AND entity_ref = ?2",
+                params![source_id, entity_ref],
+            )?;
+        }
+        ChoiceTarget::Entity => {
+            tx.execute(
+                "INSERT OR REPLACE INTO entity_view_overrides (source_id, entity_ref, enabled)
+                 VALUES (?1, ?2, ?3)",
+                params![source_id, entity_ref, json],
+            )?;
+        }
+    }
+    tx.commit()
+}
+
+/// Records `ids` as the sections seen on `page`.
+pub(crate) fn mark_seen(
+    conn: &Connection,
+    source_id: i64,
+    page: &str,
+    ids: &BTreeSet<String>,
+) -> rusqlite::Result<()> {
+    conn.execute(
+        "INSERT OR REPLACE INTO entity_view_seen (source_id, page, seen) VALUES (?1, ?2, ?3)",
+        params![
+            source_id,
+            page,
+            serde_json::to_string(ids).expect("ids serialize")
+        ],
+    )?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
