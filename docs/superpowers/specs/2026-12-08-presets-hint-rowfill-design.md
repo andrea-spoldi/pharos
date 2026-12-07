@@ -35,8 +35,9 @@ page tidy as sections are switched on and off: no half-empty rows.
 
 One sensible way; no alternative was worth weighing:
 
-- **Engine:** `EntitySections` gains `presets: Vec<PresetView>` (`id`, `title`,
-  `description`, `sections`) in template order, empty without a page. Preset section ids are
+- **Engine:** `EntitySections` gains `presets: Vec<pharos_manifest::Preset>` (`id`, `title`,
+  `description`, `sections`; the manifest type, already specta-derived) in template order,
+  empty without a page. Preset section ids are
   passed through as declared (lint guarantees they exist). No new command.
 - **Applying a preset** reuses `save_section_choices(ref, scope, map)`, which already replaces one
   layer in one transaction. The map lists **every** section the page declares: `true` if the
