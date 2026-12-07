@@ -323,3 +323,66 @@ fn override_stays_with_its_page() {
     assert!(!view.has_override);
     assert!(by_id(&view.sections, "a").enabled);
 }
+
+fn set_one(engine: &mut Engine, entity: &str, target: ChoiceTarget, id: &str, on: bool) {
+    engine.set_section_choice(entity, target, id, on).unwrap();
+}
+
+#[test]
+fn set_one_keeps_other_choices() {
+    let f = fixture();
+    let mut engine = with_team(&f);
+    save(&mut engine, ODD, ChoiceTarget::All, &[("a", false)]);
+    set_one(&mut engine, ODD, ChoiceTarget::All, "b", true);
+    assert!(!enabled(&engine, ODD, "a"));
+    assert!(enabled(&engine, ODD, "b"));
+}
+
+#[test]
+fn set_one_under_all_clears_that_id_from_team_scopes() {
+    let f = fixture();
+    let mut engine = with_team(&f);
+    save(&mut engine, ODD, ChoiceTarget::Mine, &[("b", false)]);
+    save(&mut engine, OTHER, ChoiceTarget::Others, &[("b", false)]);
+    set_one(&mut engine, ODD, ChoiceTarget::All, "b", true);
+    assert!(enabled(&engine, ODD, "b"));
+    assert!(enabled(&engine, OTHER, "b"));
+}
+
+#[test]
+fn set_one_under_all_keeps_other_team_choices() {
+    let f = fixture();
+    let mut engine = with_team(&f);
+    save(&mut engine, ODD, ChoiceTarget::Mine, &[("a", false)]);
+    set_one(&mut engine, ODD, ChoiceTarget::All, "b", true);
+    assert!(!enabled(&engine, ODD, "a"));
+    assert!(enabled(&engine, ODD, "b"));
+}
+
+#[test]
+fn set_one_entity_creates_the_exception() {
+    let f = fixture();
+    let mut engine = with_team(&f);
+    set_one(&mut engine, ODD, ChoiceTarget::Entity, "b", true);
+    let odd = engine.entity_sections(ODD).unwrap();
+    assert!(odd.has_override);
+    assert!(by_id(&odd.sections, "b").enabled);
+    assert!(!enabled(&engine, OTHER, "b"));
+    assert!(!engine.entity_sections(OTHER).unwrap().has_override);
+}
+
+#[test]
+fn set_one_refuses_unknown_ids_and_missing_team() {
+    let f = fixture();
+    let mut engine = with_team(&f);
+    let err = engine
+        .set_section_choice(ODD, ChoiceTarget::All, "ghost", true)
+        .unwrap_err();
+    assert!(matches!(err, EngineError::UnknownSection(_)), "{err:?}");
+    let bare = fixture();
+    let mut no_team = bare.synced_engine();
+    let err = no_team
+        .set_section_choice(ODD, ChoiceTarget::Mine, "b", true)
+        .unwrap_err();
+    assert!(matches!(err, EngineError::NoTeam), "{err:?}");
+}

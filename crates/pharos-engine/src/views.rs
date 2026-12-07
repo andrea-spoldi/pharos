@@ -186,6 +186,73 @@ pub(crate) fn save(
     tx.commit()
 }
 
+/// Sets one section in the layer `target` names, keeping the layer's other choices. For
+/// `All` it also drops `id` from Mine and Others, so "all components" covers every one.
+pub(crate) fn set_one(
+    conn: &mut Connection,
+    source_id: i64,
+    page: &str,
+    entity_ref: &str,
+    target: ChoiceTarget,
+    id: &str,
+    on: bool,
+) -> rusqlite::Result<()> {
+    let tx = conn.transaction()?;
+    let set_pref = |scope: &str, value: Option<bool>| -> rusqlite::Result<()> {
+        let mut map = pref(&tx, source_id, page, scope)?;
+        match value {
+            Some(v) => {
+                map.insert(id.to_owned(), v);
+            }
+            None if map.remove(id).is_none() => return Ok(()),
+            None => {}
+        }
+        tx.execute(
+            "INSERT OR REPLACE INTO entity_view_prefs (source_id, page, scope, enabled)
+             VALUES (?1, ?2, ?3, ?4)",
+            params![
+                source_id,
+                page,
+                scope,
+                serde_json::to_string(&map).expect("choices serialize")
+            ],
+        )?;
+        Ok(())
+    };
+    match target {
+        ChoiceTarget::All => {
+            set_pref("mine", None)?;
+            set_pref("others", None)?;
+            set_pref("all", Some(on))?;
+        }
+        ChoiceTarget::Mine => set_pref("mine", Some(on))?,
+        ChoiceTarget::Others => set_pref("others", Some(on))?,
+        ChoiceTarget::Entity => {
+            let mut map = tx
+                .query_row(
+                    "SELECT enabled FROM entity_view_overrides
+                     WHERE source_id = ?1 AND page = ?2 AND entity_ref = ?3",
+                    params![source_id, page, entity_ref],
+                    |r| r.get(0),
+                )
+                .optional()
+                .map(choices)?;
+            map.insert(id.to_owned(), on);
+            tx.execute(
+                "INSERT OR REPLACE INTO entity_view_overrides (source_id, page, entity_ref, enabled)
+                 VALUES (?1, ?2, ?3, ?4)",
+                params![
+                    source_id,
+                    page,
+                    entity_ref,
+                    serde_json::to_string(&map).expect("choices serialize")
+                ],
+            )?;
+        }
+    }
+    tx.commit()
+}
+
 /// Records `ids` as the sections seen on `page`.
 pub(crate) fn mark_seen(
     conn: &Connection,

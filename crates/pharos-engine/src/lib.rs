@@ -1364,6 +1364,37 @@ impl Engine {
         Ok(())
     }
 
+    /// Turns section `section_id` on or off in the layer `target` names, leaving that layer's
+    /// other choices alone. Under `All` it also drops the id from Mine and Others (D-056).
+    pub fn set_section_choice(
+        &mut self,
+        entity_ref: &str,
+        target: ChoiceTarget,
+        section_id: &str,
+        on: bool,
+    ) -> Result<()> {
+        let (source, detail, page) = self.page_of(entity_ref)?;
+        if !page.spec.sections.iter().any(|s| s.id == section_id) {
+            return Err(EngineError::UnknownSection(section_id.to_owned()));
+        }
+        if matches!(target, ChoiceTarget::Mine | ChoiceTarget::Others) {
+            let (_, mine, _) = self.section_layers(source.id, &page, &detail)?;
+            if mine.is_none() {
+                return Err(EngineError::NoTeam);
+            }
+        }
+        views::set_one(
+            &mut self.conn,
+            source.id,
+            &page.metadata.name,
+            &detail.summary.entity_ref,
+            target,
+            section_id,
+            on,
+        )?;
+        Ok(())
+    }
+
     /// Records the sections `entity_ref`'s page has now as seen, which clears their New flag.
     pub fn mark_sections_seen(&mut self, entity_ref: &str) -> Result<()> {
         let (source, _, page) = self.page_of(entity_ref)?;

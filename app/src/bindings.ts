@@ -42,6 +42,8 @@ export const commands = {
 	 *  page doesn't declare are dropped.
 	 */
 	saveSectionChoices: (entityRef: string, target: ChoiceTarget, enabled: { [key in string]: boolean }) => typedError<null, CommandError>(__TAURI_INVOKE("save_section_choices", { entityRef, target, enabled })),
+	/**  Turns one section on or off in one scope; the id must be one the stored page declares. */
+	setSectionChoice: (entityRef: string, target: ChoiceTarget, sectionId: string, on: boolean) => typedError<null, CommandError>(__TAURI_INVOKE("set_section_choice", { entityRef, target, sectionId, on })),
 	/**  Marks the sections `entity_ref`'s page has now as seen (Customize opened). */
 	markSectionsSeen: (entityRef: string) => typedError<null, CommandError>(__TAURI_INVOKE("mark_sections_seen", { entityRef })),
 	pendingSync: () => typedError<SyncPlan | null, CommandError>(__TAURI_INVOKE("pending_sync")),

@@ -1447,3 +1447,317 @@ pre.raw {
   font-weight: 500;
   margin: 0 0 var(--space-1);
 }
+
+/* ── Customize (T-037b): the header button, the team chip, section and baseline tags ── */
+.entity-actions {
+  margin-left: auto;
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.sections-btn .count {
+  margin-left: 6px;
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+/* A section's group, right after its title; the auto margin keeps the actions at the end. */
+.widget-head .group-tag {
+  margin-right: auto;
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.entity-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.baseline-tag {
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+/* ── Customize drawer (T-037b). Pushes the page at 1280px and wider; overlays below. ── */
+.drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(400px, 100vw);
+  z-index: 20;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  box-shadow: var(--shadow-pop);
+}
+
+@media (min-width: 1280px) {
+  .entity-page.with-drawer {
+    margin-right: 400px;
+  }
+}
+
+.drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.drawer-head h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.drawer-head h2:focus {
+  outline: none;
+}
+
+.drawer-body {
+  flex: 1;
+  overflow: auto;
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.drawer p {
+  margin: 0;
+}
+
+.drawer-foot {
+  padding: var(--space-3);
+  border-top: 1px solid var(--border-soft);
+  font-size: 0.82rem;
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.drawer-foot b {
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.scope-group {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.field-label {
+  padding: 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 var(--space-1);
+}
+
+.scope-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.scope-opt {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: 6px var(--space-2);
+  border-radius: var(--radius);
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.scope-opt:hover {
+  background: var(--surface-2);
+}
+
+.scope-opt.selected {
+  background: var(--accent-wash);
+}
+
+.scope-opt input {
+  width: auto;
+  padding: 0;
+  margin: 3px 0 0;
+  accent-color: var(--accent);
+}
+
+.scope-opt small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.sec-group h3 {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 var(--space-1);
+}
+
+.sec {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: var(--space-2);
+  border-radius: var(--radius);
+}
+
+.sec:hover {
+  background: var(--surface-2);
+}
+
+.sec .txt {
+  flex: 1;
+  min-width: 0;
+}
+
+.sec .t {
+  font-weight: 600;
+  font-size: 0.92rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.sec .d {
+  font-size: 0.82rem;
+  color: var(--muted);
+  margin-top: 1px;
+}
+
+.sec .needs {
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  color: var(--muted);
+  margin-top: 3px;
+  overflow-wrap: anywhere;
+}
+
+.sec.unavailable .t,
+.sec.unavailable .d {
+  opacity: 0.55;
+}
+
+.sec .lock {
+  align-self: center;
+  font-size: 0.74rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.badge-new {
+  font-size: 0.66rem;
+  font-weight: 600;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-fg);
+  letter-spacing: 0.03em;
+}
+
+.badge-wait {
+  font-size: 0.66rem;
+  font-weight: 600;
+  padding: 0 6px;
+  border-radius: 999px;
+  border: 1px solid var(--accent-weak);
+  color: var(--accent);
+}
+
+/* Switch: a native checkbox over a drawn track, so keyboard and screen readers get the real control.
+   Off: --surface-2 track with an inset --border outline and a --muted knob; on: --accent with an
+   --accent-fg knob. Tokens only, so it holds in both themes. */
+.switch {
+  position: relative;
+  flex: none;
+  display: block;
+  width: 34px;
+  height: 20px;
+  margin-top: 2px;
+}
+
+.switch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.switch span {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--border);
+  pointer-events: none;
+}
+
+.switch span::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.switch input:checked + span {
+  background: var(--accent);
+  box-shadow: none;
+}
+
+.switch input:checked + span::after {
+  background: var(--accent-fg);
+  transform: translateX(14px);
+}
+
+.switch input:focus-visible + span {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.switch input:disabled {
+  cursor: default;
+}
+
+.switch input:disabled + span {
+  opacity: 0.45;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .switch span,
+  .switch span::after {
+    transition: background-color 150ms ease, transform 150ms ease;
+  }
+
+  .entity-page {
+    transition: margin-right 150ms ease;
+  }
+}
