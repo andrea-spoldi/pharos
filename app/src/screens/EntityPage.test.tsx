@@ -7,7 +7,15 @@ import { IpcError } from "../ipc";
 import { EntityPage } from "./EntityPage";
 
 vi.mock("../bindings", () => ({
-  commands: { getEntity: vi.fn(), openEntityLink: vi.fn(), entitySections: vi.fn(), runEntitySection: vi.fn() },
+  commands: {
+    getEntity: vi.fn(),
+    openEntityLink: vi.fn(),
+    entitySections: vi.fn(),
+    runEntitySection: vi.fn(),
+    markSectionsSeen: vi.fn(),
+    setSectionChoice: vi.fn(),
+    saveSectionChoices: vi.fn(),
+  },
 }));
 
 const ok = <T,>(data: T) => ({ status: "ok" as const, data });
@@ -414,6 +422,68 @@ describe("EntityPage Customize button", () => {
     await screen.findByText("A", { selector: ".widget-head strong" });
     await new Promise((r) => setTimeout(r, 20));
     expect(commands.entitySections).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("EntityPage Customize drawer", () => {
+  const P = "component:default/payment-service";
+  const view = (id: string) => ({
+    page: "service",
+    team: null,
+    mine: null,
+    has_override: false,
+    sections: [
+      {
+        id,
+        title: id.toUpperCase(),
+        group: null,
+        description: null,
+        width: 12,
+        default_on: false,
+        enabled: false,
+        new: false,
+        missing_annotations: [],
+        missing_fields: [],
+        needs: {},
+        placement: { status: { kind: "static" } },
+      },
+    ],
+  });
+  beforeEach(() => {
+    vi.mocked(commands.getEntity).mockReset();
+    vi.mocked(commands.getEntity).mockImplementation(async (ref) => (byRef[ref] ? ok(byRef[ref]) : err("unknownEntity")));
+    vi.mocked(commands.entitySections).mockReset().mockImplementation(async (ref) => ok(view(ref === P ? "a" : "z") as never));
+    vi.mocked(commands.markSectionsSeen).mockReset().mockResolvedValue(ok(null));
+    vi.mocked(commands.setSectionChoice).mockReset().mockResolvedValue(ok(null));
+  });
+
+  it("opens and closes the drawer", async () => {
+    render(() => <EntityPage entityRef={P} />);
+    const button = await screen.findByRole("button", { name: /Customize/ });
+    fireEvent.click(button);
+    const drawer = await screen.findByRole("complementary", { name: "Customize this page" });
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    expect(document.activeElement).toBe(within(drawer).getByRole("heading", { name: "Customize this page" }));
+    expect(screen.getByTestId("entity-page").classList.contains("with-drawer")).toBe(true);
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
+    expect(document.activeElement).toBe(button);
+    await waitFor(() => expect(commands.entitySections).toHaveBeenCalledTimes(2));
+  });
+
+  it("switching entity with the drawer open shows the new entity", async () => {
+    const LEDGER = "component:default/ledger";
+    byRef[LEDGER] = detail(LEDGER, { title: "Ledger" });
+    const [ref, setRef] = createSignal(P);
+    render(() => <EntityPage entityRef={ref()} />);
+    fireEvent.click(await screen.findByRole("button", { name: /Customize/ }));
+    await screen.findByRole("checkbox", { name: "Show A" });
+    setRef(LEDGER);
+    const z = await screen.findByRole("checkbox", { name: "Show Z" });
+    expect(screen.queryByRole("checkbox", { name: "Show A" })).toBeNull();
+    fireEvent.click(z);
+    await waitFor(() => expect(commands.setSectionChoice).toHaveBeenCalledWith(LEDGER, "all", "z", true));
+    expect(vi.mocked(commands.setSectionChoice).mock.calls.every(([r]) => r === LEDGER)).toBe(true);
   });
 });
 

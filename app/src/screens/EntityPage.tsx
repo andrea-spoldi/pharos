@@ -3,6 +3,7 @@ import { commands, type EntityDetail, type EntityRelation, type EntitySections a
 import { CATALOG_KINDS, entityPath, kindLabel, refKind, refName } from "../catalog";
 import { IpcError, unwrap } from "../ipc";
 import { EntitySections } from "../components/EntitySections";
+import { CustomizePanel } from "../components/CustomizePanel";
 import { createEntitySections, onCount } from "../entitySections";
 
 /** A kind as Backstage spells it in documents. */
@@ -178,7 +179,13 @@ export function scopeTooltip(view: SectionsView, name: string): string {
   return "Showing your all components view";
 }
 
-function Header(props: { entity: EntityDetail; sections?: SectionsView; open: boolean; onToggle: () => void }) {
+function Header(props: {
+  entity: EntityDetail;
+  sections?: SectionsView;
+  open: boolean;
+  onToggle: () => void;
+  buttonRef: (el: HTMLButtonElement) => void;
+}) {
   const s = () => props.entity.summary;
   const [linkFailed, setLinkFailed] = createSignal(false);
   const open = async (index: number) => {
@@ -212,6 +219,7 @@ function Header(props: { entity: EntityDetail; sections?: SectionsView; open: bo
           {(v) => (
             <span class="entity-actions">
               <button
+                ref={props.buttonRef}
                 type="button"
                 class="sections-btn"
                 aria-expanded={props.open}
@@ -371,8 +379,25 @@ export function EntityPage(props: { entityRef: string; version?: number }) {
   );
   const view = () => sections.loaded()?.view;
   const [open, setOpen] = createSignal(false);
+  let customizeButton: HTMLButtonElement | undefined;
+  // Closing reloads, so New badges clear and the page shows what the switches saved.
+  const close = () => {
+    setOpen(false);
+    sections.refetch();
+    customizeButton?.focus();
+  };
+  /** The loaded sections while the drawer is open and the entity has a page. */
+  const drawer = () => {
+    const l = sections.loaded();
+    return open() && l?.view.page ? l : undefined;
+  };
   return (
-    <section class="stack entity-page" data-testid="entity-page" data-ref={props.entityRef}>
+    <section
+      class="stack entity-page"
+      classList={{ "with-drawer": !!drawer() }}
+      data-testid="entity-page"
+      data-ref={props.entityRef}
+    >
       <Switch>
         <Match when={notFound()}>
           <header class="page-head">
@@ -394,7 +419,13 @@ export function EntityPage(props: { entityRef: string; version?: number }) {
         <Match when={entity()}>
           {(e) => (
             <>
-              <Header entity={e()} sections={view()} open={open()} onToggle={() => setOpen(!open())} />
+              <Header
+                entity={e()}
+                sections={view()}
+                open={!!drawer()}
+                onToggle={() => (open() ? close() : setOpen(true))}
+                buttonRef={(el) => (customizeButton = el)}
+              />
               <Show
                 when={e().summary.kind === "group"}
                 fallback={
@@ -404,6 +435,17 @@ export function EntityPage(props: { entityRef: string; version?: number }) {
                 <GroupBody entity={e()} />
               </Show>
               <EntitySections data={sections} version={props.version} />
+              <Show when={drawer()}>
+                {(l) => (
+                  <CustomizePanel
+                    entityRef={l().ref}
+                    name={displayName(e())}
+                    view={l().view}
+                    onChanged={sections.refetch}
+                    onClose={close}
+                  />
+                )}
+              </Show>
             </>
           )}
         </Match>

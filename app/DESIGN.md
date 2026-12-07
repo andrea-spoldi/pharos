@@ -511,6 +511,39 @@ The baseline every catalog entity gets; platform-defined sections come later.
   entities under small Slate Muted kind headings in an auto-fill grid (min 12rem).
 - **Not found:** a page head "Not in the catalog" and a default notice naming the reference
   in mono, with a "Back to Components" link.
+- **Personal sections:** when the entity has a page, the title row ends with a **Customize**
+  button (right-aligned) whose 0.74rem Slate Muted count reads "N on"; its tooltip names the
+  view in use. A plain "your team" chip joins the title chips for the user's team's entities.
+  Section cards show their group after the title as a 0.7rem uppercase Slate Muted tag
+  (0.04em tracking); About and Ownership & relations show a 0.7rem Slate Muted "Always shown"
+  at the end of their heading row.
+
+### Customize panel
+- A right-hand `aside` drawer, 400px wide, full height, Open White with a Fog Line left
+  border and `shadow-pop`. At 1280px and wider the entity page makes room for it (400px right
+  margin, eased over 150ms); below that it overlays the page with no backdrop. Focus moves to
+  its heading on open and back to the Customize button on close; Escape and the ✕ button close.
+- **Head:** "Customize this page" (1.05rem) and the ✕ button, over a Fog Soft rule.
+- **Body, top to bottom:** "Apply to" (a 0.72rem uppercase Slate Muted label with 0.06em
+  tracking) over radio cards: the title, a 0.78rem Slate Muted subtitle, Mist on hover and
+  Accent Wash when chosen. Then "Always shown" (About, Ownership & relations, each with a
+  Slate Muted "Always shown" in place of a switch), then one group per section `group`.
+- **Section row:** title (0.92rem, weight 600) with badges, a 0.82rem Slate Muted description
+  and a 0.74rem mono needs line ("calls gitlab.com · runs kubectl"), then a switch. **New** is
+  a solid Signal Blue pill with Accent FG text; **Needs approval** is an outlined pill (Accent
+  Weak border, Signal Blue text). An unavailable section dims its title and description to
+  55%, disables its switch, and says what is missing in the needs line.
+- **Footer:** 0.82rem Slate Muted over a Fog Soft rule, with counts in Ink tabular figures:
+  "N optional sections on · M make calls or run commands · K awaiting approval", then what off
+  means.
+- A save that fails shows a danger notice at the top of the body.
+
+### Switch
+- A native checkbox laid over a drawn 34×20px track, so keyboard and screen readers get the
+  real control. Off: Mist (`--surface-2`) track with an inset Fog Line outline and a Slate
+  Muted knob. On: Signal Blue track with an Accent FG knob, slid 14px. Focus shows the usual
+  2px Signal Blue ring (2px offset); disabled drops to 45% opacity. Tokens only, so it holds
+  in both themes; the slide eases over 150ms unless motion is reduced.
 
 ### Dialog
 - An in-app modal (the browser's `prompt()` and `alert()` are never used). `min(28rem, 100%)`
