@@ -1272,6 +1272,7 @@ impl Engine {
                 mine: None,
                 has_override: false,
                 sections: Vec::new(),
+                presets: Vec::new(),
             });
         };
         let source = self.source()?.ok_or(EngineError::NoSource)?;
@@ -1331,6 +1332,7 @@ impl Engine {
             mine,
             has_override: !layers.entity.is_empty(),
             sections,
+            presets: page.spec.presets.clone(),
         })
     }
 

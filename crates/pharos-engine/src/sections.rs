@@ -20,6 +20,8 @@ pub struct EntitySections {
     pub has_override: bool,
     /// In the template's order.
     pub sections: Vec<EntitySectionView>,
+    /// The page's presets in the template's order; empty without a page (T-037d).
+    pub presets: Vec<pharos_manifest::Preset>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]

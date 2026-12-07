@@ -37,6 +37,9 @@ spec:
   sections:
     - { id: a, title: A, widget: welcome, default: on }
     - { id: b, title: B, widget: welcome }
+  presets:
+    - { id: dev, title: Developer, description: "Just A", sections: [a] }
+    - { id: none, title: Ownership, sections: [] }
 "#,
     );
     f.write(
@@ -385,4 +388,29 @@ fn set_one_refuses_unknown_ids_and_missing_team() {
         .set_section_choice(ODD, ChoiceTarget::Mine, "b", true)
         .unwrap_err();
     assert!(matches!(err, EngineError::NoTeam), "{err:?}");
+}
+
+#[test]
+fn entity_sections_lists_presets_in_template_order() {
+    let f = fixture();
+    let engine = with_team(&f);
+    let view = engine.entity_sections(ODD).unwrap();
+    let ids: Vec<&str> = view.presets.iter().map(|p| p.id.as_str()).collect();
+    assert_eq!(ids, ["dev", "none"]);
+    assert_eq!(view.presets[0].sections, ["a"]);
+    assert_eq!(view.presets[0].description.as_deref(), Some("Just A"));
+    assert_eq!(view.presets[1].description, None);
+}
+
+#[test]
+fn no_page_means_no_presets() {
+    let f = fixture();
+    let engine = with_team(&f);
+    let group = engine
+        .entity_sections("group:default/payments-team")
+        .unwrap();
+    assert!(group.page.is_none());
+    assert!(group.presets.is_empty());
+    // The untyped page declares none.
+    assert!(engine.entity_sections(SITE).unwrap().presets.is_empty());
 }

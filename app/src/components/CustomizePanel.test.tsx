@@ -35,6 +35,7 @@ const view = (over: Partial<EntitySections> = {}): EntitySections => ({
   mine: true,
   has_override: false,
   sections: [section("a", { enabled: true }), section("b")],
+  presets: [],
   ...over,
 });
 
