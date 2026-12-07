@@ -6,12 +6,12 @@
 > History (closed tasks, all completed records, full decision text): `docs/sessions-archive.md`.
 
 ## Current session
-**S-030 closed** (2026-12-08): T-037b Customize panel done (PR #39, merge 3bc1dd2, D-056). Next: T-037d (presets, baseline-only hint, row-fill layout), then T-038.
+**S-031 in progress** (2026-12-08): T-037d presets, baseline-only hint, row-fill section layout (M). S-030 closed: T-037b done (PR #39, D-056).
 
 ## Open backlog
 | ID | Slice | Title | Size | Status |
 |---|---|---|---|---|
-| T-037d | 16 | Presets, baseline-only hint, row-fill section layout | M | pending |
+| T-037d | 16 | Presets, baseline-only hint, row-fill section layout | M | in-progress |
 | T-038 | 16 | Example entity sections, docs, slice 16 demo | S | pending |
 | T-012 | 12 | Command palette (postponed behind slice 11) | S | pending |
 | T-013 | 13 | Pre-configured build | S | pending |
@@ -26,9 +26,9 @@ Active decisions are summarised in the JSON below (superseded ones only in the a
 {
   "project": "pharos",
   "updated": "2026-12-08",
-  "current_session": {"id":"S-030","goal":"T-037b: Customize panel (scopes, grouped switches, badges, footer)","task_ref":"T-037b","started":"2026-12-04","status":"closed","blocker":null},
+  "current_session": {"id":"S-031","goal":"T-037d: presets, baseline-only hint, row-fill section layout","task_ref":"T-037d","started":"2026-12-08","status":"in-progress","blocker":null},
   "backlog": [
-    {"id":"T-037d","title":"Presets, baseline-only hint, row-fill section layout","description":"Split from T-037b in S-030. Engine exposes the page's presets in entity_sections; panel 'Start from a preset' radios with title and description, Custom selected and disabled when the selection matches no preset; dashed baseline-only hint with a Customize button; row-fill section layout (a section that can't share its row stretches to finish it), one column under 900px. Depends on T-037b. Design: docs/superpowers/specs/2026-12-01-catalog-entity-pages-design.md","size":"M","priority":14,"status":"pending","tags":["slice-16","catalog"]},
+    {"id":"T-037d","title":"Presets, baseline-only hint, row-fill section layout","description":"Split from T-037b in S-030. Engine exposes the page's presets in entity_sections; panel 'Start from a preset' radios with title and description, Custom selected and disabled when the selection matches no preset; dashed baseline-only hint with a Customize button; row-fill section layout (a section that can't share its row stretches to finish it), one column under 900px. Depends on T-037b. Design: docs/superpowers/specs/2026-12-01-catalog-entity-pages-design.md","size":"M","priority":14,"status":"in-progress","tags":["slice-16","catalog"]},
     {"id":"T-038","title":"Example entity sections, docs, slice 16 demo","description":"entity-pages/component.yaml with sections entity-pipelines, entity-pods, entity-docs, entity-apis, entity-logs (off), entity-incidents (off) and presets; docs (catalog format and lint, EntityPage authoring, entity/annotations namespaces and the host/executable rule, presets, preferences and my team, CI recipe to collect catalog-info.yaml); slice 16 demo, light and dark. Design: docs/superpowers/specs/2026-12-01-catalog-entity-pages-design.md","size":"S","priority":14,"status":"pending","tags":["slice-16","catalog"]},
     {"id":"T-012","title":"Command palette","description":"Postponed in S-017 behind slice 11 (data shaping). Scope notes from S-017 recon: ⌘K overlay reusing the portalled Dialog and the Sidebar shortcut guard; results = dashboards, placed widgets (one per placement, e.g. \"service-catalog · on Home\"; navigate + scroll + focus the frame, which needs an id/tabindex), actions (Sync now, Refresh all = re-run current dashboard widgets without a git fetch via the version bump, New dashboard, Settings, Toggle sidebar, theme). Open question: placed widgets only (proposed) vs also unplaced catalog widgets. S-020: after slice 15, palette results can include catalog entities (entity pages)","size":"S","priority":15,"status":"pending","tags":["slice-12","ui"]},
     {"id":"T-013","title":"Pre-configured build","description":"Embedded platform.json, app name/icon override","size":"S","priority":15,"status":"pending","tags":["slice-13","distribution"]},
