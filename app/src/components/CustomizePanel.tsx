@@ -1,4 +1,4 @@
-import { createSignal, For, onCleanup, onMount, Show } from "solid-js";
+import { createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import { commands, type Capabilities, type ChoiceTarget, type EntitySections, type EntitySectionView } from "../bindings";
 import { isAvailable } from "../entitySections";
 import { toIpcError, unwrap } from "../ipc";
@@ -18,14 +18,14 @@ const initialScope = (v: EntitySections): ChoiceTarget =>
 
 const awaiting = (s: EntitySectionView) => s.placement.status.kind === "needsApproval";
 
-/** Sections by their `group`, in template order; ungrouped ones go under "Sections". */
-function grouped(sections: EntitySectionView[]): { name: string; sections: EntitySectionView[] }[] {
-  const out: { name: string; sections: EntitySectionView[] }[] = [];
+/** Section ids by their `group`, in template order; ungrouped ones go under "Sections". */
+function grouped(sections: EntitySectionView[]): { name: string; ids: string[] }[] {
+  const out: { name: string; ids: string[] }[] = [];
   for (const s of sections) {
     const name = s.group ?? "Sections";
     const g = out.find((x) => x.name === name);
-    if (g) g.sections.push(s);
-    else out.push({ name, sections: [s] });
+    if (g) g.ids.push(s.id);
+    else out.push({ name, ids: [s.id] });
   }
   return out;
 }
@@ -49,6 +49,16 @@ export function CustomizePanel(props: {
   // The exception this drawer already deleted; another delete waits for a reload that still has one.
   let cleared: EntitySections | undefined;
   let heading: HTMLHeadingElement | undefined;
+  // New as of opening: opening marks them seen, and a reload after a switch must not clear them.
+  const fresh = new Set(props.view.sections.filter((s) => s.new).map((s) => s.id));
+  // Rows and radios are keyed by id (strings), so a reload updates them in place and keeps focus.
+  const byId = () => new Map(props.view.sections.map((s) => [s.id, s]));
+  const groups = createMemo(() => grouped(props.view.sections), undefined, {
+    equals: (a, b) => JSON.stringify(a) === JSON.stringify(b),
+  });
+  const groupNames = () => groups().map((g) => g.name);
+  const idsIn = (name: string) => groups().find((g) => g.name === name)?.ids ?? [];
+  const saving = () => pending().size > 0;
 
   onMount(() => {
     heading?.focus();
@@ -61,19 +71,21 @@ export function CustomizePanel(props: {
   document.addEventListener("keydown", onKey);
   onCleanup(() => document.removeEventListener("keydown", onKey));
 
-  const scopes = () => {
-    const v = props.view;
-    const team =
-      v.mine === true
-        ? [{ id: "mine" as const, title: "Components my team owns", sub: `Owned by ${v.team ?? "your team"}` }]
-        : v.mine === false
-          ? [{ id: "others" as const, title: "Other teams' components", sub: "Owned by other teams" }]
-          : [];
-    return [
-      ...team,
-      { id: "all" as const, title: "All components", sub: "Every component this page applies to" },
-      { id: "entity" as const, title: `Only ${props.name}`, sub: "An exception for this component" },
-    ];
+  const scopeIds = (): ChoiceTarget[] => {
+    const mine = props.view.mine;
+    return [...(mine === true ? ["mine" as const] : mine === false ? ["others" as const] : []), "all", "entity"];
+  };
+  const scopeText = (id: ChoiceTarget): { title: string; sub: string } => {
+    switch (id) {
+      case "mine":
+        return { title: "Components my team owns", sub: `Owned by ${props.view.team ?? "your team"}` };
+      case "others":
+        return { title: "Other teams' components", sub: "Owned by other teams" };
+      case "all":
+        return { title: "All components", sub: "Every component this page applies to" };
+      case "entity":
+        return { title: `Only ${props.name}`, sub: "An exception for this component" };
+    }
   };
 
   const choose = async (next: ChoiceTarget) => {
@@ -95,6 +107,7 @@ export function CustomizePanel(props: {
   const toggle = async (s: EntitySectionView, el: HTMLInputElement) => {
     const on = el.checked;
     if (pending().has(s.id)) return;
+    const hadFocus = document.activeElement === el;
     setPending(new Set([...pending(), s.id]));
     setError(undefined);
     try {
@@ -106,6 +119,8 @@ export function CustomizePanel(props: {
       const rest = new Set(pending());
       rest.delete(s.id);
       setPending(rest);
+      // A disabled control can lose focus; hand it back once the switch is usable again.
+      if (hadFocus && (document.activeElement === document.body || document.activeElement === null)) el.focus();
       props.onChanged();
     }
   };
@@ -143,13 +158,20 @@ export function CustomizePanel(props: {
         <fieldset class="scope-group">
           <legend class="field-label">Apply to</legend>
           <div class="scope-list">
-            <For each={scopes()}>
-              {(o) => (
-                <label class="scope-opt" classList={{ selected: scope() === o.id }}>
-                  <input type="radio" name="customize-scope" value={o.id} checked={scope() === o.id} onChange={() => void choose(o.id)} />
+            <For each={scopeIds()}>
+              {(id) => (
+                <label class="scope-opt" classList={{ selected: scope() === id }}>
+                  <input
+                    type="radio"
+                    name="customize-scope"
+                    value={id}
+                    checked={scope() === id}
+                    disabled={saving()}
+                    onChange={() => void choose(id)}
+                  />
                   <span>
-                    {o.title}
-                    <small>{o.sub}</small>
+                    {scopeText(id).title}
+                    <small>{scopeText(id).sub}</small>
                   </span>
                 </label>
               )}
@@ -173,52 +195,55 @@ export function CustomizePanel(props: {
             <span class="lock">Always shown</span>
           </div>
         </div>
-        <For each={grouped(props.view.sections)}>
-          {(g) => (
+        <For each={groupNames()}>
+          {(name) => (
             <div class="sec-group">
-              <h3>{g.name}</h3>
-              <For each={g.sections}>
-                {(s) => {
-                  const ok = isAvailable(s);
-                  const needs = needsLine(s.needs);
+              <h3>{name}</h3>
+              <For each={idsIn(name)}>
+                {(id) => {
+                  const s = () => byId().get(id)!;
+                  const ok = () => isAvailable(s());
+                  const needs = () => needsLine(s().needs);
                   return (
-                    <div class="sec" classList={{ unavailable: !ok }}>
-                      <div class="txt">
-                        <p class="t">
-                          {s.title}
-                          <Show when={s.new}>
-                            <span class="badge-new">New</span>
+                    <Show when={byId().get(id)}>
+                      <div class="sec" classList={{ unavailable: !ok() }}>
+                        <div class="txt">
+                          <p class="t">
+                            {s().title}
+                            <Show when={fresh.has(id)}>
+                              <span class="badge-new">New</span>
+                            </Show>
+                            <Show when={ok() && awaiting(s())}>
+                              <span class="badge-wait">Needs approval</span>
+                            </Show>
+                          </p>
+                          <Show when={s().description}>{(d) => <p class="d">{d()}</p>}</Show>
+                          <Show when={ok() && needs()}>
+                            <p class="needs">{needs()}</p>
                           </Show>
-                          <Show when={ok && awaiting(s)}>
-                            <span class="badge-wait">Needs approval</span>
-                          </Show>
-                        </p>
-                        <Show when={s.description}>{(d) => <p class="d">{d()}</p>}</Show>
-                        <Show when={ok && needs}>
-                          <p class="needs">{needs}</p>
-                        </Show>
-                        <For each={ok ? [] : s.missing_annotations}>
-                          {(key) => (
-                            <p class="needs">
-                              Not available: add the <code>{key}</code> annotation to this component
-                            </p>
-                          )}
-                        </For>
-                        <For each={ok ? [] : s.missing_fields}>
-                          {(field) => <p class="needs">Not available: this component has no {field}</p>}
-                        </For>
+                          <For each={ok() ? [] : s().missing_annotations}>
+                            {(key) => (
+                              <p class="needs">
+                                Not available: add the <code>{key}</code> annotation to this component
+                              </p>
+                            )}
+                          </For>
+                          <For each={ok() ? [] : s().missing_fields}>
+                            {(field) => <p class="needs">Not available: this component has no {field}</p>}
+                          </For>
+                        </div>
+                        <label class="switch">
+                          <input
+                            type="checkbox"
+                            aria-label={`Show ${s().title}`}
+                            checked={ok() && s().enabled}
+                            disabled={!ok() || pending().has(id)}
+                            onChange={(e) => void toggle(s(), e.currentTarget)}
+                          />
+                          <span />
+                        </label>
                       </div>
-                      <label class="switch">
-                        <input
-                          type="checkbox"
-                          aria-label={`Show ${s.title}`}
-                          checked={ok && s.enabled}
-                          disabled={!ok || pending().has(s.id)}
-                          onChange={(e) => void toggle(s, e.currentTarget)}
-                        />
-                        <span />
-                      </label>
-                    </div>
+                    </Show>
                   );
                 }}
               </For>

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
+import { createSignal } from "solid-js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { commands, type EntitySectionView, type EntitySections } from "../bindings";
 import { CustomizePanel, needsLine } from "./CustomizePanel";
@@ -208,6 +209,56 @@ describe("CustomizePanel", () => {
     fireEvent.keyDown(document, { key: "Escape" });
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(onClose).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("CustomizePanel across reloads", () => {
+  beforeEach(() => {
+    vi.mocked(commands.setSectionChoice).mockReset().mockResolvedValue(ok(null));
+    vi.mocked(commands.saveSectionChoices).mockReset().mockResolvedValue(ok(null));
+    vi.mocked(commands.markSectionsSeen).mockReset().mockResolvedValue(ok(null));
+  });
+
+  /** A panel whose onChanged hands it a fresh view (as the page's reload does). */
+  const live = (first: EntitySections, next: () => EntitySections) => {
+    const [v, setV] = createSignal(first);
+    const onChanged = vi.fn(() => setV(next()));
+    render(() => <CustomizePanel entityRef={REF} name="payment-service" view={v()} onChanged={onChanged} onClose={() => {}} />);
+    return onChanged;
+  };
+
+  it("keeps focus on a switch after the reload", async () => {
+    const onChanged = live(view(), () => view({ sections: [section("a", { enabled: true }), section("b", { enabled: true })] }));
+    const b = sw("B");
+    b.focus();
+    fireEvent.click(b);
+    await waitFor(() => expect(onChanged).toHaveBeenCalled());
+    await waitFor(() => expect(sw("B").checked).toBe(true));
+    expect(sw("B")).toBe(b);
+    expect(document.activeElement).toBe(b);
+  });
+
+  it("keeps New badges while open", async () => {
+    const onChanged = live(view({ sections: [section("a", { new: true }), section("b")] }), () =>
+      view({ sections: [section("a", { new: false }), section("b", { enabled: true })] }),
+    );
+    expect(screen.getByText("New")).toBeTruthy();
+    fireEvent.click(sw("B"));
+    await waitFor(() => expect(onChanged).toHaveBeenCalled());
+    await waitFor(() => expect(sw("B").checked).toBe(true));
+    expect(screen.getByText("New")).toBeTruthy();
+  });
+
+  it("locks Apply to while a switch saves", async () => {
+    let release: () => void = () => {};
+    vi.mocked(commands.setSectionChoice).mockImplementation(() => new Promise((r) => (release = () => r(ok(null)))));
+    panel(view());
+    fireEvent.click(screen.getByRole("radio", { name: /Only payment-service/ }));
+    fireEvent.click(sw("B"));
+    const all = screen.getByRole("radio", { name: /All components/ }) as HTMLInputElement;
+    await waitFor(() => expect(all.disabled).toBe(true));
+    release();
+    await waitFor(() => expect(all.disabled).toBe(false));
   });
 });
 
