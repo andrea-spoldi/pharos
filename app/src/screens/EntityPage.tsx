@@ -1,4 +1,4 @@
-import { createResource, createSignal, For, type JSX, Match, Show, Switch } from "solid-js";
+import { createEffect, createResource, createSignal, For, type JSX, Match, Show, Switch } from "solid-js";
 import { commands, type EntityDetail, type EntityRelation, type EntitySections as SectionsView } from "../bindings";
 import { CATALOG_KINDS, entityPath, kindLabel, refKind, refName } from "../catalog";
 import { IpcError, unwrap } from "../ipc";
@@ -386,6 +386,10 @@ export function EntityPage(props: { entityRef: string; version?: number }) {
     sections.refetch();
     customizeButton?.focus();
   };
+  // An entity without a page closes the drawer, so it doesn't reopen by itself on a later entity.
+  createEffect(() => {
+    if (sections.loaded()?.view.page === null) setOpen(false);
+  });
   /** The loaded sections while the drawer is open and the entity has a page. */
   const drawer = () => {
     const l = sections.loaded();

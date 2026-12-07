@@ -80,6 +80,12 @@ describe("CustomizePanel", () => {
     expect(checked()).toBe("All components");
     fireEvent.click(sw("B"));
     await waitFor(() => expect(commands.setSectionChoice).toHaveBeenCalledWith(REF, "all", "b", true));
+    fireEvent.click(screen.getByRole("radio", { name: /Only payment-service/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /All components/ }));
+    await new Promise((r) => setTimeout(r, 10));
+    const targets = vi.mocked(commands.setSectionChoice).mock.calls.map((c) => c[1]);
+    const saved = vi.mocked(commands.saveSectionChoices).mock.calls.map((c) => c[1]);
+    expect([...targets, ...saved].some((t) => t === "mine" || t === "others")).toBe(false);
   });
 
   it("preselects Only when there is an exception", () => {
@@ -157,10 +163,35 @@ describe("CustomizePanel", () => {
     panel(view({ has_override: true }), { onChanged });
     fireEvent.click(screen.getByRole("radio", { name: /All components/ }));
     await waitFor(() => expect(commands.saveSectionChoices).toHaveBeenCalledWith(REF, "entity", {}));
+    // Back to Only and out again with the same (not yet reloaded) view: already deleted.
+    fireEvent.click(screen.getByRole("radio", { name: /Only payment-service/ }));
     fireEvent.click(screen.getByRole("radio", { name: /Components my team owns/ }));
     await new Promise((r) => setTimeout(r, 10));
     expect(commands.saveSectionChoices).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(onChanged).toHaveBeenCalled());
+  });
+
+  it("leaving Only deletes an exception this drawer just made, before the reload", async () => {
+    panel(view());
+    fireEvent.click(screen.getByRole("radio", { name: /Only payment-service/ }));
+    fireEvent.click(sw("B"));
+    await waitFor(() => expect(commands.setSectionChoice).toHaveBeenCalledWith(REF, "entity", "b", true));
+    await waitFor(() => expect(sw("B").disabled).toBe(false));
+    // The view still says has_override: false; the reload hasn't landed.
+    fireEvent.click(screen.getByRole("radio", { name: /All components/ }));
+    await waitFor(() => expect(commands.saveSectionChoices).toHaveBeenCalledWith(REF, "entity", {}));
+    expect(commands.saveSectionChoices).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaving Only after a failed exception save calls nothing", async () => {
+    vi.mocked(commands.setSectionChoice).mockResolvedValue({ status: "error", error: { kind: "io", message: "disk" } } as never);
+    panel(view());
+    fireEvent.click(screen.getByRole("radio", { name: /Only payment-service/ }));
+    fireEvent.click(sw("B"));
+    await screen.findByRole("alert");
+    fireEvent.click(screen.getByRole("radio", { name: /All components/ }));
+    await new Promise((r) => setTimeout(r, 10));
+    expect(commands.saveSectionChoices).not.toHaveBeenCalled();
   });
 
   it("leaving Only without an exception calls nothing", async () => {
@@ -193,6 +224,12 @@ describe("CustomizePanel", () => {
     const foot = document.querySelector(".drawer-foot") as HTMLElement;
     expect(foot.textContent).toContain("2 optional sections on · 1 make calls or run commands · 1 awaiting approval");
     expect(foot.textContent).toContain("Sections that are off don't run: no calls, no commands, no approval or setup prompts. 1 available section is off.");
+  });
+
+  it("footer does not count a section that only reads files as making calls", () => {
+    panel(view({ sections: [section("a", { enabled: true, needs: { paths: ["catalog/services"] } })] }));
+    const foot = document.querySelector(".drawer-foot") as HTMLElement;
+    expect(foot.textContent).toContain("1 optional sections on · 0 make calls or run commands");
   });
 
   it("footer leaves out zero approvals and off sections", () => {

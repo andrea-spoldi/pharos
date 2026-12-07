@@ -48,6 +48,8 @@ export function CustomizePanel(props: {
   const [error, setError] = createSignal<string>();
   // The exception this drawer already deleted; another delete waits for a reload that still has one.
   let cleared: EntitySections | undefined;
+  // A switch saved under Only made an exception the current view may not show yet (reload pending).
+  let madeException = false;
   let heading: HTMLHeadingElement | undefined;
   // New as of opening: opening marks them seen, and a reload after a switch must not clear them.
   const fresh = new Set(props.view.sections.filter((s) => s.new).map((s) => s.id));
@@ -91,8 +93,10 @@ export function CustomizePanel(props: {
   const choose = async (next: ChoiceTarget) => {
     const leaving = scope() === "entity" && next !== "entity";
     setScope(next);
-    if (!leaving || !props.view.has_override || cleared === props.view) return;
+    const exists = madeException || (props.view.has_override && cleared !== props.view);
+    if (!leaving || !exists) return;
     cleared = props.view;
+    madeException = false;
     setError(undefined);
     try {
       await unwrap(commands.saveSectionChoices(props.entityRef, "entity", {}));
@@ -110,8 +114,10 @@ export function CustomizePanel(props: {
     const hadFocus = document.activeElement === el;
     setPending(new Set([...pending(), s.id]));
     setError(undefined);
+    const target = scope();
     try {
-      await unwrap(commands.setSectionChoice(props.entityRef, scope(), s.id, on));
+      await unwrap(commands.setSectionChoice(props.entityRef, target, s.id, on));
+      if (target === "entity") madeException = true;
     } catch (e) {
       el.checked = !on;
       setError(toIpcError(e).message);
@@ -130,7 +136,7 @@ export function CustomizePanel(props: {
     const on = available.filter((s) => s.enabled);
     return {
       on: on.length,
-      calls: on.filter((s) => !awaiting(s) && needsLine(s.needs) !== "").length,
+      calls: on.filter((s) => !awaiting(s) && (s.needs.hosts?.length || s.needs.executables?.length)).length,
       waiting: on.filter(awaiting).length,
       off: available.length - on.length,
     };

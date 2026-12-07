@@ -485,6 +485,51 @@ describe("EntityPage Customize drawer", () => {
     await waitFor(() => expect(commands.setSectionChoice).toHaveBeenCalledWith(LEDGER, "all", "z", true));
     expect(vi.mocked(commands.setSectionChoice).mock.calls.every(([r]) => r === LEDGER)).toBe(true);
   });
+
+  it("a save in flight when the entity changes stays with its entity", async () => {
+    const LEDGER = "component:default/ledger";
+    byRef[LEDGER] = detail(LEDGER, { title: "Ledger" });
+    let resolve!: (v: unknown) => void;
+    vi.mocked(commands.setSectionChoice).mockImplementationOnce(() => new Promise((r) => (resolve = r)) as never);
+    const [ref, setRef] = createSignal(P);
+    render(() => <EntityPage entityRef={ref()} />);
+    fireEvent.click(await screen.findByRole("button", { name: /Customize/ }));
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Show A" }));
+    setRef(LEDGER);
+    const z = (await screen.findByRole("checkbox", { name: "Show Z" })) as HTMLInputElement;
+    expect(z.disabled).toBe(false);
+    resolve(ok(null));
+    fireEvent.click(z);
+    await waitFor(() => expect(commands.setSectionChoice).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(commands.setSectionChoice).mock.calls.map(([r, , id]) => [r, id])).toEqual([
+      [P, "a"],
+      [LEDGER, "z"],
+    ]);
+    await new Promise((r) => setTimeout(r, 10));
+    expect(screen.getByRole("checkbox", { name: "Show Z" })).toBeTruthy();
+  });
+
+  it("closes the drawer on an entity without a page, and keeps it closed after", async () => {
+    const LEDGER = "component:default/ledger";
+    const BARE = "component:default/bare";
+    byRef[LEDGER] = detail(LEDGER, { title: "Ledger" });
+    byRef[BARE] = detail(BARE, { title: "Bare" });
+    vi.mocked(commands.entitySections).mockImplementation(async (r) =>
+      ok((r === BARE ? { page: null, team: null, mine: null, has_override: false, sections: [] } : view(r === P ? "a" : "z")) as never),
+    );
+    const [ref, setRef] = createSignal(P);
+    render(() => <EntityPage entityRef={ref()} />);
+    fireEvent.click(await screen.findByRole("button", { name: /Customize/ }));
+    await screen.findByRole("complementary");
+    setRef(BARE);
+    await waitFor(() => expect(commands.entitySections).toHaveBeenCalledWith(BARE));
+    await new Promise((r) => setTimeout(r, 10));
+    expect(screen.queryByRole("button", { name: /Customize/ })).toBeNull();
+    setRef(LEDGER);
+    const button = await screen.findByRole("button", { name: /Customize/ });
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("complementary")).toBeNull();
+  });
 });
 
 void IpcError;
