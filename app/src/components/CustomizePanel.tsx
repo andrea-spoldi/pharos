@@ -148,8 +148,9 @@ export function CustomizePanel(props: {
   };
 
   // A preset writes every section the page declares into the chosen scope, in one save.
-  const applyPreset = async (p: Preset) => {
+  const applyPreset = async (p: Preset, el: HTMLInputElement) => {
     if (saving()) return;
+    const hadFocus = document.activeElement === el;
     const target = scope();
     const wanted = new Set(p.sections ?? []);
     const map = Object.fromEntries(props.view.sections.map((s) => [s.id, wanted.has(s.id)]));
@@ -165,8 +166,21 @@ export function CustomizePanel(props: {
       setError(toIpcError(e).message);
     } finally {
       setPresetSaving(false);
+      // A disabled control can lose focus; hand it back once the presets are usable again.
+      if (hadFocus && (document.activeElement === document.body || document.activeElement === null)) el.focus();
       props.onChanged();
     }
+  };
+
+  // Arrow keys only move between presets: in a native radio group they would check, and so
+  // apply, every preset passed on the way. Space or a click applies the focused one.
+  const presetKey = (e: KeyboardEvent) => {
+    const step = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : 0;
+    if (!step || !presetGroup) return;
+    e.preventDefault();
+    const radios = [...presetGroup.querySelectorAll<HTMLInputElement>("input:not([value=custom])")];
+    const at = radios.indexOf(e.currentTarget as HTMLInputElement);
+    radios[(at + step + radios.length) % radios.length]?.focus();
   };
 
   const counts = () => {
@@ -212,7 +226,8 @@ export function CustomizePanel(props: {
                       value={p.id}
                       checked={presetOf(props.view) === p.id}
                       disabled={saving()}
-                      onChange={() => void applyPreset(p)}
+                      onKeyDown={presetKey}
+                      onChange={(e) => void applyPreset(p, e.currentTarget)}
                     />
                     <span>
                       {p.title}

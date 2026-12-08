@@ -390,6 +390,35 @@ describe("needsLine", () => {
       expect(preset("Developer").checked).toBe(true);
     });
 
+    it("arrow keys move between presets without applying them", () => {
+      panel(withPresets());
+      const dev = preset("Developer");
+      dev.focus();
+      fireEvent.keyDown(dev, { key: "ArrowDown" });
+      expect(document.activeElement).toBe(preset("Ownership"));
+      fireEvent.keyDown(preset("Ownership"), { key: "ArrowUp" });
+      expect(document.activeElement).toBe(dev);
+      expect(commands.saveSectionChoices).not.toHaveBeenCalled();
+      expect(dev.checked).toBe(true);
+    });
+
+    it("keeps focus on the applied preset after it saves", async () => {
+      let resolve!: (v: unknown) => void;
+      vi.mocked(commands.saveSectionChoices).mockImplementationOnce(() => new Promise((r) => (resolve = r)) as never);
+      panel(withPresets());
+      const own = preset("Ownership");
+      own.focus();
+      fireEvent.click(own);
+      // A browser drops focus from a control that becomes disabled; jsdom doesn't, so pretend.
+      await waitFor(() => expect(own.disabled).toBe(true));
+      const active = vi.spyOn(document, "activeElement", "get").mockReturnValue(document.body);
+      const refocus = vi.spyOn(own, "focus");
+      resolve(ok(null));
+      await waitFor(() => expect(own.disabled).toBe(false));
+      expect(refocus).toHaveBeenCalled();
+      active.mockRestore();
+    });
+
     it("presetOf matches regardless of order", () => {
       const v = withPresets({ sections: [section("c", { enabled: true }), section("a", { enabled: true })] });
       expect(presetOf(v)).toBe("dev");
