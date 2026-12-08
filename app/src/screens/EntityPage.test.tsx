@@ -111,7 +111,7 @@ describe("EntityPage", () => {
     vi.mocked(commands.getEntity).mockReset();
     vi.mocked(commands.getEntity).mockImplementation(async (ref) => (byRef[ref] ? ok(byRef[ref]) : err("unknownEntity")));
     vi.mocked(commands.openEntityLink).mockReset();
-    vi.mocked(commands.entitySections).mockReset().mockResolvedValue(ok({ page: null, team: null, mine: null, has_override: false, sections: [] }));
+    vi.mocked(commands.entitySections).mockReset().mockResolvedValue(ok({ page: null, team: null, mine: null, has_override: false, sections: [], presets: [] }));
   });
 
   it("shows the header with chips, owner and links", async () => {
@@ -322,6 +322,7 @@ describe("EntityPage Customize button", () => {
     team: "payments-team",
     mine: null,
     has_override: false,
+    presets: [],
     sections: [sec("a"), sec("b"), sec("c", { missing_annotations: ["x/y"] })],
     ...over,
   });
@@ -334,7 +335,7 @@ describe("EntityPage Customize button", () => {
       </MemoryRouter>
     ));
   };
-  const button = () => screen.findByRole("button", { name: /Customize/ });
+  const button = () => screen.findByRole("button", { name: /Customize.*on/ });
 
   beforeEach(() => {
     vi.mocked(commands.getEntity).mockReset();
@@ -354,7 +355,7 @@ describe("EntityPage Customize button", () => {
     await screen.findByRole("heading", { level: 1, name: "Payment Service" });
     await waitFor(() => expect(commands.entitySections).toHaveBeenCalled());
     await new Promise((r) => setTimeout(r, 20));
-    expect(screen.queryByRole("button", { name: /Customize/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Customize.*on/ })).toBeNull();
     expect(screen.queryByText("Always shown")).toBeNull();
   });
 
@@ -432,6 +433,7 @@ describe("EntityPage Customize drawer", () => {
     team: null,
     mine: null,
     has_override: false,
+    presets: [],
     sections: [
       {
         id,
@@ -457,9 +459,24 @@ describe("EntityPage Customize drawer", () => {
     vi.mocked(commands.setSectionChoice).mockReset().mockResolvedValue(ok(null));
   });
 
+  it("the hint opens the drawer, and closing returns focus to Customize", async () => {
+    render(() => <EntityPage entityRef={P} />);
+    const header = await screen.findByRole("button", { name: /Customize.*on/, expanded: false });
+    const hintButton = await waitFor(() => {
+      const b = document.querySelector(".empty-hint button");
+      if (!b) throw new Error("no hint yet");
+      return b as HTMLButtonElement;
+    });
+    fireEvent.click(hintButton);
+    await screen.findByRole("complementary", { name: "Customize this page" });
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
+    expect(document.activeElement).toBe(header);
+  });
+
   it("opens and closes the drawer", async () => {
     render(() => <EntityPage entityRef={P} />);
-    const button = await screen.findByRole("button", { name: /Customize/ });
+    const button = await screen.findByRole("button", { name: /Customize.*on/ });
     fireEvent.click(button);
     const drawer = await screen.findByRole("complementary", { name: "Customize this page" });
     expect(button.getAttribute("aria-expanded")).toBe("true");
@@ -476,7 +493,7 @@ describe("EntityPage Customize drawer", () => {
     byRef[LEDGER] = detail(LEDGER, { title: "Ledger" });
     const [ref, setRef] = createSignal(P);
     render(() => <EntityPage entityRef={ref()} />);
-    fireEvent.click(await screen.findByRole("button", { name: /Customize/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Customize.*on/ }));
     await screen.findByRole("checkbox", { name: "Show A" });
     setRef(LEDGER);
     const z = await screen.findByRole("checkbox", { name: "Show Z" });
@@ -493,7 +510,7 @@ describe("EntityPage Customize drawer", () => {
     vi.mocked(commands.setSectionChoice).mockImplementationOnce(() => new Promise((r) => (resolve = r)) as never);
     const [ref, setRef] = createSignal(P);
     render(() => <EntityPage entityRef={ref()} />);
-    fireEvent.click(await screen.findByRole("button", { name: /Customize/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Customize.*on/ }));
     fireEvent.click(await screen.findByRole("checkbox", { name: "Show A" }));
     setRef(LEDGER);
     const z = (await screen.findByRole("checkbox", { name: "Show Z" })) as HTMLInputElement;
@@ -519,14 +536,14 @@ describe("EntityPage Customize drawer", () => {
     );
     const [ref, setRef] = createSignal(P);
     render(() => <EntityPage entityRef={ref()} />);
-    fireEvent.click(await screen.findByRole("button", { name: /Customize/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Customize.*on/ }));
     await screen.findByRole("complementary");
     setRef(BARE);
     await waitFor(() => expect(commands.entitySections).toHaveBeenCalledWith(BARE));
     await new Promise((r) => setTimeout(r, 10));
-    expect(screen.queryByRole("button", { name: /Customize/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Customize.*on/ })).toBeNull();
     setRef(LEDGER);
-    const button = await screen.findByRole("button", { name: /Customize/ });
+    const button = await screen.findByRole("button", { name: /Customize.*on/ });
     expect(button.getAttribute("aria-expanded")).toBe("false");
     expect(screen.queryByRole("complementary")).toBeNull();
   });

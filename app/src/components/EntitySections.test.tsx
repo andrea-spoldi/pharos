@@ -7,12 +7,12 @@ import { EntitySections } from "./EntitySections";
 import { createEntitySections } from "../entitySections";
 
 /** The page-level wiring: one shared load, handed to the cards. */
-function Loaded(props: { entityRef: string; version?: number }) {
+function Loaded(props: { entityRef: string; version?: number; onCustomize?: () => void }) {
   const data = createEntitySections(
     () => props.entityRef,
     () => props.version,
   );
-  return <EntitySections data={data} version={props.version} />;
+  return <EntitySections data={data} version={props.version} onCustomize={props.onCustomize} />;
 }
 
 vi.mock("../bindings", () => ({
@@ -83,7 +83,7 @@ function section(id: string, over: Partial<EntitySectionView> = {}): EntitySecti
   } as EntitySectionView;
 }
 
-const page = (sections: EntitySectionView[]): Sections => ({ page: "component", team: null, mine: null, has_override: false, sections });
+const page = (sections: EntitySectionView[]): Sections => ({ page: "component", team: null, mine: null, has_override: false, sections, presets: [] });
 const headings = () => Array.from(document.querySelectorAll(".entity-sections .widget-head strong")).map((e) => e.textContent);
 
 describe("EntitySections", () => {
@@ -112,16 +112,66 @@ describe("EntitySections", () => {
     expect(commands.runPlacement).not.toHaveBeenCalled();
   });
 
+  const spans = () => Array.from(document.querySelectorAll<HTMLElement>(".entity-sections article")).map((a) => a.style.gridColumn);
+  const sized = (id: string, w: number, over: Partial<EntitySectionView> = {}) => section(id, { width: w, placement: placement({ w }), ...over });
+
   it("uses each section's width", async () => {
-    vi.mocked(commands.entitySections).mockResolvedValue(ok(page([section("a", { width: 7, placement: placement({ w: 7 }) })])));
+    vi.mocked(commands.entitySections).mockResolvedValue(ok(page([sized("a", 7), sized("b", 5)])));
     render(() => <Loaded entityRef={REF} version={1} />);
-    await waitFor(() => expect(headings()).toEqual(["A"]));
-    const article = document.querySelector(".entity-sections article") as HTMLElement;
-    expect(article.style.gridColumn).toBe("span 7");
+    await waitFor(() => expect(headings()).toEqual(["A", "B"]));
+    expect(spans()).toEqual(["span 7", "span 5"]);
+  });
+
+  it("fills rows from the sections shown", async () => {
+    vi.mocked(commands.entitySections).mockResolvedValue(
+      ok(page([sized("a", 7), sized("off", 5, { enabled: false }), sized("b", 12), sized("c", 5)])),
+    );
+    render(() => <Loaded entityRef={REF} version={1} />);
+    await waitFor(() => expect(headings()).toEqual(["A", "B", "C"]));
+    expect(spans()).toEqual(["span 12", "span 12", "span 12"]);
+  });
+
+  const hint = () => document.querySelector(".empty-hint");
+
+  it("shows the baseline-only hint when nothing is shown", async () => {
+    const onCustomize = vi.fn();
+    vi.mocked(commands.entitySections).mockResolvedValue(
+      ok(page([section("a", { enabled: false }), section("b", { missing_annotations: ["x/y"] })])),
+    );
+    render(() => <Loaded entityRef={REF} version={1} onCustomize={onCustomize} />);
+    await waitFor(() => expect(hint()?.textContent).toContain("Only the baseline is shown. Nothing else runs for this component."));
+    screen.getByRole("button", { name: "Customize" }).click();
+    expect(onCustomize).toHaveBeenCalledTimes(1);
+  });
+
+  it("no hint while loading, on error, or without a page", async () => {
+    let release: () => void = () => {};
+    vi.mocked(commands.entitySections).mockImplementationOnce(async () => {
+      await new Promise<void>((r) => (release = r));
+      return ok(page([section("a", { enabled: false })]));
+    });
+    const { unmount } = render(() => <Loaded entityRef={REF} version={1} />);
+    await waitFor(() => expect(commands.entitySections).toHaveBeenCalled());
+    expect(hint()).toBeNull();
+    release();
+    await waitFor(() => expect(hint()).not.toBeNull());
+    unmount();
+
+    vi.mocked(commands.entitySections).mockResolvedValue({ status: "error", error: { kind: "internal", message: "x" } } as never);
+    const second = render(() => <Loaded entityRef={REF} version={1} />);
+    await screen.findByRole("alert");
+    expect(hint()).toBeNull();
+    second.unmount();
+
+    vi.mocked(commands.entitySections).mockResolvedValue(ok({ page: null, team: null, mine: null, has_override: false, sections: [], presets: [] }));
+    render(() => <Loaded entityRef={REF} version={2} />);
+    await waitFor(() => expect(commands.entitySections).toHaveBeenCalledTimes(3));
+    await new Promise((r) => setTimeout(r, 10));
+    expect(hint()).toBeNull();
   });
 
   it("renders nothing without a page", async () => {
-    vi.mocked(commands.entitySections).mockResolvedValue(ok({ page: null, team: null, mine: null, has_override: false, sections: [] }));
+    vi.mocked(commands.entitySections).mockResolvedValue(ok({ page: null, team: null, mine: null, has_override: false, sections: [], presets: [] }));
     render(() => <Loaded entityRef={REF} version={1} />);
     await waitFor(() => expect(commands.entitySections).toHaveBeenCalled());
     expect(document.querySelector(".entity-sections")).toBeNull();

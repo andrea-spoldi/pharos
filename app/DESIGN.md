@@ -524,9 +524,11 @@ The baseline every catalog entity gets; platform-defined sections come later.
   margin, eased over 150ms); below that it overlays the page with no backdrop. Focus moves to
   its heading on open and back to the Customize button on close; Escape and the ✕ button close.
 - **Head:** "Customize this page" (1.05rem) and the ✕ button, over a Fog Soft rule.
-- **Body, top to bottom:** "Apply to" (a 0.72rem uppercase Slate Muted label with 0.06em
-  tracking) over radio cards: the title, a 0.78rem Slate Muted subtitle, Mist on hover and
-  Accent Wash when chosen. Then "Always shown" (About, Ownership & relations, each with a
+- **Body, top to bottom:** "Start from a preset" (only when the page declares presets), then
+  "Apply to", each a 0.72rem uppercase Slate Muted label with 0.06em tracking over radio cards:
+  the title, a 0.78rem Slate Muted subtitle, Mist on hover and Accent Wash when chosen. A preset
+  is chosen when the choices match it; otherwise a disabled, chosen **Custom** card ("Your own
+  selection below") closes the list. Then "Always shown" (About, Ownership & relations, each with a
   Slate Muted "Always shown" in place of a switch), then one group per section `group`.
 - **Section row:** title (0.92rem, weight 600) with badges, a 0.82rem Slate Muted description
   and a 0.74rem mono needs line ("calls gitlab.com · runs kubectl"), then a switch. **New** is
@@ -538,6 +540,13 @@ The baseline every catalog entity gets; platform-defined sections come later.
   means.
 - A save that fails shows a danger notice at the top of the body.
 
+
+### Baseline-only hint
+- When an entity has a page but no optional section shows, a dashed Fog Line note sits under
+  the baseline cards: centered 0.88rem Slate Muted text, "Only the baseline is shown. Nothing
+  else runs for this component.", followed by a **Customize** button that opens the drawer.
+- Section cards fill their rows: a card that can't share its row with the next one stretches to
+  the row's end, and so does the last card.
 ### Switch
 - A native checkbox laid over a drawn 34×20px track, so keyboard and screen readers get the
   real control. Off: Mist (`--surface-2`) track with an inset Fog Line outline and a Slate

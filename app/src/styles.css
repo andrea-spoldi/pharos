@@ -1367,6 +1367,21 @@ pre.raw {
   }
 }
 
+/* Only the baseline shows (T-037d): a quiet dashed note with a way into Customize. */
+.empty-hint {
+  margin: 0;
+  padding: var(--space-3);
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.88rem;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+}
+
+.empty-hint button {
+  margin-left: var(--space-2);
+}
+
 .entity-card {
   display: flex;
   flex-direction: column;

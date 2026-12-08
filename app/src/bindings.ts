@@ -272,6 +272,8 @@ export type EntitySections = {
 	has_override: boolean,
 	/**  In the template's order. */
 	sections: EntitySectionView[],
+	/**  The page's presets in the template's order; empty without a page (T-037d). */
+	presets: Preset[],
 };
 
 export type EntitySummary = {
@@ -481,6 +483,13 @@ export type PlatformSpec = {
 	catalog?: CatalogSettings,
 	/**  EntityPage discovery root, relative to the repo root. */
 	entityPages?: string,
+};
+
+export type Preset = {
+	id: string,
+	title: string,
+	description?: string | null,
+	sections?: string[],
 };
 
 /**  The configured platform repo. */

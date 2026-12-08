@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-lib
 import { createSignal } from "solid-js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { commands, type EntitySectionView, type EntitySections } from "../bindings";
-import { CustomizePanel, needsLine } from "./CustomizePanel";
+import { CustomizePanel, needsLine, presetOf } from "./CustomizePanel";
 
 vi.mock("../bindings", () => ({
   commands: { setSectionChoice: vi.fn(), saveSectionChoices: vi.fn(), markSectionsSeen: vi.fn() },
@@ -35,6 +35,7 @@ const view = (over: Partial<EntitySections> = {}): EntitySections => ({
   mine: true,
   has_override: false,
   sections: [section("a", { enabled: true }), section("b")],
+  presets: [],
   ...over,
 });
 
@@ -300,6 +301,131 @@ describe("CustomizePanel across reloads", () => {
 });
 
 describe("needsLine", () => {
+  describe("presets", () => {
+    const withPresets = (over: Partial<EntitySections> = {}) =>
+      view({
+        sections: [section("a", { enabled: true }), section("b"), section("c", { enabled: true, missing_annotations: ["x/y"] })],
+        presets: [
+          { id: "dev", title: "Developer", description: "A and C", sections: ["a", "c"] },
+          { id: "none", title: "Ownership", description: null, sections: [] },
+        ],
+        ...over,
+      });
+    const presetRadios = () =>
+      within(screen.getByRole("group", { name: "Start from a preset" })).getAllByRole("radio") as HTMLInputElement[];
+    const preset = (name: string) => screen.getByRole("radio", { name: new RegExp(`^${name}`) }) as HTMLInputElement;
+
+    it("lists presets above Apply to", () => {
+      panel(withPresets());
+      const group = screen.getByRole("group", { name: "Start from a preset" });
+      const applyTo = screen.getByRole("group", { name: "Apply to" });
+      expect(group.compareDocumentPosition(applyTo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(presetRadios().map((r) => r.value)).toEqual(["dev", "none"]);
+      expect(within(group).getByText("A and C")).toBeTruthy();
+    });
+
+    it("selects the preset that matches, unavailable sections included", () => {
+      panel(withPresets());
+      expect(preset("Developer").checked).toBe(true);
+      expect(screen.queryByRole("radio", { name: /Custom/ })).toBeNull();
+    });
+
+    it("shows Custom when nothing matches", () => {
+      panel(withPresets({ sections: [section("a", { enabled: true }), section("b"), section("c")] }));
+      const custom = screen.getByRole("radio", { name: /Custom/ }) as HTMLInputElement;
+      expect(custom.checked).toBe(true);
+      expect(custom.disabled).toBe(true);
+      expect(screen.getByText("Your own selection below")).toBeTruthy();
+    });
+
+    it("no preset group without presets", () => {
+      panel(view());
+      expect(screen.queryByRole("group", { name: "Start from a preset" })).toBeNull();
+      expect(screen.queryByRole("radio", { name: /Custom/ })).toBeNull();
+    });
+
+    it("applying a preset saves every section into the chosen scope", async () => {
+      const onChanged = vi.fn();
+      panel(withPresets(), { onChanged });
+      fireEvent.click(preset("Ownership"));
+      await waitFor(() => expect(commands.saveSectionChoices).toHaveBeenCalledWith(REF, "mine", { a: false, b: false, c: false }));
+      await waitFor(() => expect(onChanged).toHaveBeenCalled());
+      fireEvent.click(screen.getByRole("radio", { name: /All components/ }));
+      fireEvent.click(preset("Developer"));
+      await waitFor(() => expect(commands.saveSectionChoices).toHaveBeenCalledWith(REF, "all", { a: true, b: false, c: true }));
+      expect(commands.saveSectionChoices).toHaveBeenCalledTimes(2);
+    });
+
+    it("locks presets, scopes and switches while a preset saves", async () => {
+      let resolve!: (v: unknown) => void;
+      vi.mocked(commands.saveSectionChoices).mockImplementationOnce(() => new Promise((r) => (resolve = r)) as never);
+      panel(withPresets());
+      fireEvent.click(preset("Ownership"));
+      await waitFor(() => expect(preset("Developer").disabled).toBe(true));
+      expect((screen.getByRole("radio", { name: /All components/ }) as HTMLInputElement).disabled).toBe(true);
+      expect(sw("A").disabled).toBe(true);
+      fireEvent.click(preset("Developer"));
+      expect(commands.saveSectionChoices).toHaveBeenCalledTimes(1);
+      resolve(ok(null));
+      await waitFor(() => expect(preset("Developer").disabled).toBe(false));
+      expect(sw("A").disabled).toBe(false);
+    });
+
+    it("a preset under Only creates the exception, and leaving Only deletes it", async () => {
+      panel(withPresets());
+      fireEvent.click(screen.getByRole("radio", { name: /Only payment-service/ }));
+      fireEvent.click(preset("Ownership"));
+      await waitFor(() => expect(commands.saveSectionChoices).toHaveBeenCalledWith(REF, "entity", { a: false, b: false, c: false }));
+      await waitFor(() => expect(preset("Developer").disabled).toBe(false));
+      fireEvent.click(screen.getByRole("radio", { name: /All components/ }));
+      await waitFor(() => expect(commands.saveSectionChoices).toHaveBeenCalledWith(REF, "entity", {}));
+      expect(commands.saveSectionChoices).toHaveBeenCalledTimes(2);
+    });
+
+    it("a failed preset save shows the alert", async () => {
+      vi.mocked(commands.saveSectionChoices).mockResolvedValue({ status: "error", error: { kind: "io", message: "disk" } } as never);
+      panel(withPresets());
+      fireEvent.click(preset("Ownership"));
+      expect((await screen.findByRole("alert")).textContent).toContain("disk");
+      expect(preset("Developer").checked).toBe(true);
+    });
+
+    it("arrow keys move between presets without applying them", () => {
+      panel(withPresets());
+      const dev = preset("Developer");
+      dev.focus();
+      fireEvent.keyDown(dev, { key: "ArrowDown" });
+      expect(document.activeElement).toBe(preset("Ownership"));
+      fireEvent.keyDown(preset("Ownership"), { key: "ArrowUp" });
+      expect(document.activeElement).toBe(dev);
+      expect(commands.saveSectionChoices).not.toHaveBeenCalled();
+      expect(dev.checked).toBe(true);
+    });
+
+    it("keeps focus on the applied preset after it saves", async () => {
+      let resolve!: (v: unknown) => void;
+      vi.mocked(commands.saveSectionChoices).mockImplementationOnce(() => new Promise((r) => (resolve = r)) as never);
+      panel(withPresets());
+      const own = preset("Ownership");
+      own.focus();
+      fireEvent.click(own);
+      // A browser drops focus from a control that becomes disabled; jsdom doesn't, so pretend.
+      await waitFor(() => expect(own.disabled).toBe(true));
+      const active = vi.spyOn(document, "activeElement", "get").mockReturnValue(document.body);
+      const refocus = vi.spyOn(own, "focus");
+      resolve(ok(null));
+      await waitFor(() => expect(own.disabled).toBe(false));
+      expect(refocus).toHaveBeenCalled();
+      active.mockRestore();
+    });
+
+    it("presetOf matches regardless of order", () => {
+      const v = withPresets({ sections: [section("c", { enabled: true }), section("a", { enabled: true })] });
+      expect(presetOf(v)).toBe("dev");
+      expect(presetOf(view({ presets: [] }))).toBeNull();
+    });
+  });
+
   it("formats capabilities", () => {
     expect(needsLine({ hosts: ["https://gitlab.com", "http://x.test:8080"], executables: ["kubectl"], paths: ["docs/a.md"] })).toBe(
       "calls gitlab.com · calls x.test:8080 · runs kubectl · reads docs/a.md",

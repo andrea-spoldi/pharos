@@ -73,6 +73,8 @@ export function WidgetFrame(props: {
   run?: SlotRun;
   /** Lay out as `grid-column: span w` with automatic height (entity sections); no grips. */
   flow?: boolean;
+  /** With `flow`: the columns to span instead of the placement's width (entity row-fill). */
+  span?: number;
   /** Shown instead of the widget's own title. */
   heading?: string;
   /** An entity section: a widget input it can't set is the platform team's to fix. */
@@ -90,7 +92,7 @@ export function WidgetFrame(props: {
   };
   const style = () =>
     props.flow
-      ? { "grid-column": `span ${box().w}` }
+      ? { "grid-column": `span ${props.span ?? box().w}` }
       : {
           "grid-column": `${box().x + 1} / span ${box().w}`,
           "grid-row": `${box().y + 1} / span ${box().h}`,
