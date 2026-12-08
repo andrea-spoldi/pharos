@@ -29,4 +29,25 @@ export function createEntitySections(ref: () => string, version: () => number | 
   };
 }
 
+/**
+ * Spans on 12 columns for sections shown in order with these widths (T-037d row-fill): when the
+ * next one can't fit beside the current one, the current one stretches to finish its row, and so
+ * does the last one, so switching sections on and off never leaves holes.
+ */
+export function rowFill(widths: number[]): number[] {
+  const spans: number[] = [];
+  let used = 0;
+  for (const raw of widths) {
+    const w = Math.min(12, Math.max(1, Math.round(raw)));
+    if (used > 0 && used + w > 12) {
+      spans[spans.length - 1] += 12 - used;
+      used = 0;
+    }
+    spans.push(w);
+    used = (used + w) % 12;
+  }
+  if (used > 0) spans[spans.length - 1] += 12 - used;
+  return spans;
+}
+
 export type SectionsData = ReturnType<typeof createEntitySections>;

@@ -438,7 +438,7 @@ export function EntityPage(props: { entityRef: string; version?: number }) {
               >
                 <GroupBody entity={e()} />
               </Show>
-              <EntitySections data={sections} version={props.version} />
+              <EntitySections data={sections} version={props.version} onCustomize={() => setOpen(true)} />
               <Show when={drawer()}>
                 {(l) => (
                   <CustomizePanel
