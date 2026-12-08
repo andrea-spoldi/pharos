@@ -322,6 +322,7 @@ describe("EntityPage Customize button", () => {
     team: "payments-team",
     mine: null,
     has_override: false,
+    presets: [],
     sections: [sec("a"), sec("b"), sec("c", { missing_annotations: ["x/y"] })],
     ...over,
   });
@@ -432,6 +433,7 @@ describe("EntityPage Customize drawer", () => {
     team: null,
     mine: null,
     has_override: false,
+    presets: [],
     sections: [
       {
         id,

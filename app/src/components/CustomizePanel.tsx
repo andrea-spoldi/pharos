@@ -1,5 +1,5 @@
 import { createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js";
-import { commands, type Capabilities, type ChoiceTarget, type EntitySections, type EntitySectionView } from "../bindings";
+import { commands, type Capabilities, type ChoiceTarget, type EntitySections, type EntitySectionView, type Preset } from "../bindings";
 import { isAvailable } from "../entitySections";
 import { toIpcError, unwrap } from "../ipc";
 
@@ -15,6 +15,19 @@ export function needsLine(c: Capabilities): string {
 /** The scope the page shows now: the exception, else the user's team scope, else all. */
 const initialScope = (v: EntitySections): ChoiceTarget =>
   v.has_override ? "entity" : v.mine === true ? "mine" : v.mine === false ? "others" : "all";
+
+/**
+ * The preset the engine's resolved choices match (T-037d), or null for Custom. Unavailable
+ * sections count: a preset is about what the user chose, not what this entity can show.
+ */
+export function presetOf(view: EntitySections): string | null {
+  const on = new Set(view.sections.filter((s) => s.enabled).map((s) => s.id));
+  const match = view.presets.find((p) => {
+    const ids = new Set(p.sections ?? []);
+    return ids.size === on.size && [...ids].every((id) => on.has(id));
+  });
+  return match?.id ?? null;
+}
 
 const awaiting = (s: EntitySectionView) => s.placement.status.kind === "needsApproval";
 
@@ -51,6 +64,9 @@ export function CustomizePanel(props: {
   // A switch saved under Only made an exception the current view may not show yet (reload pending).
   let madeException = false;
   let heading: HTMLHeadingElement | undefined;
+  let presetGroup: HTMLFieldSetElement | undefined;
+  // A preset save locks every control, like a switch save does.
+  const [presetSaving, setPresetSaving] = createSignal(false);
   // New as of opening: opening marks them seen, and a reload after a switch must not clear them.
   const fresh = new Set(props.view.sections.filter((s) => s.new).map((s) => s.id));
   // Rows and radios are keyed by id (strings), so a reload updates them in place and keeps focus.
@@ -60,7 +76,7 @@ export function CustomizePanel(props: {
   });
   const groupNames = () => groups().map((g) => g.name);
   const idsIn = (name: string) => groups().find((g) => g.name === name)?.ids ?? [];
-  const saving = () => pending().size > 0;
+  const saving = () => pending().size > 0 || presetSaving();
 
   onMount(() => {
     heading?.focus();
@@ -110,7 +126,7 @@ export function CustomizePanel(props: {
 
   const toggle = async (s: EntitySectionView, el: HTMLInputElement) => {
     const on = el.checked;
-    if (pending().has(s.id)) return;
+    if (pending().has(s.id) || presetSaving()) return;
     const hadFocus = document.activeElement === el;
     setPending(new Set([...pending(), s.id]));
     setError(undefined);
@@ -127,6 +143,28 @@ export function CustomizePanel(props: {
       setPending(rest);
       // A disabled control can lose focus; hand it back once the switch is usable again.
       if (hadFocus && (document.activeElement === document.body || document.activeElement === null)) el.focus();
+      props.onChanged();
+    }
+  };
+
+  // A preset writes every section the page declares into the chosen scope, in one save.
+  const applyPreset = async (p: Preset) => {
+    if (saving()) return;
+    const target = scope();
+    const wanted = new Set(p.sections ?? []);
+    const map = Object.fromEntries(props.view.sections.map((s) => [s.id, wanted.has(s.id)]));
+    setPresetSaving(true);
+    setError(undefined);
+    try {
+      await unwrap(commands.saveSectionChoices(props.entityRef, target, map));
+      if (target === "entity") madeException = true;
+    } catch (e) {
+      // Nothing changed, so no reload moves the radios back: put them back by hand.
+      const current = presetOf(props.view) ?? "custom";
+      presetGroup?.querySelectorAll("input").forEach((r) => (r.checked = r.value === current));
+      setError(toIpcError(e).message);
+    } finally {
+      setPresetSaving(false);
       props.onChanged();
     }
   };
@@ -160,6 +198,40 @@ export function CustomizePanel(props: {
               <p>{msg()}</p>
             </div>
           )}
+        </Show>
+        <Show when={props.view.presets.length > 0}>
+          <fieldset class="scope-group" ref={presetGroup}>
+            <legend class="field-label">Start from a preset</legend>
+            <div class="scope-list">
+              <For each={props.view.presets}>
+                {(p) => (
+                  <label class="scope-opt" classList={{ selected: presetOf(props.view) === p.id }}>
+                    <input
+                      type="radio"
+                      name="customize-preset"
+                      value={p.id}
+                      checked={presetOf(props.view) === p.id}
+                      disabled={saving()}
+                      onChange={() => void applyPreset(p)}
+                    />
+                    <span>
+                      {p.title}
+                      <Show when={p.description}>{(d) => <small>{d()}</small>}</Show>
+                    </span>
+                  </label>
+                )}
+              </For>
+              <Show when={presetOf(props.view) === null}>
+                <label class="scope-opt selected">
+                  <input type="radio" name="customize-preset" value="custom" checked disabled />
+                  <span>
+                    Custom
+                    <small>Your own selection below</small>
+                  </span>
+                </label>
+              </Show>
+            </div>
+          </fieldset>
         </Show>
         <fieldset class="scope-group">
           <legend class="field-label">Apply to</legend>
@@ -243,7 +315,7 @@ export function CustomizePanel(props: {
                             type="checkbox"
                             aria-label={`Show ${s().title}`}
                             checked={ok() && s().enabled}
-                            disabled={!ok() || pending().has(id)}
+                            disabled={!ok() || pending().has(id) || presetSaving()}
                             onChange={(e) => void toggle(s(), e.currentTarget)}
                           />
                           <span />
