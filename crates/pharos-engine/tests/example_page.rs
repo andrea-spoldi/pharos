@@ -84,3 +84,12 @@ fn another_teams_service_is_not_mine() {
     let ids: Vec<&str> = view.sections.iter().map(|s| s.id.as_str()).collect();
     assert_eq!(ids, SECTIONS);
 }
+
+#[test]
+fn payment_service_docs_section_renders_its_page() {
+    let f = Fixture::full();
+    let engine = engine(&f);
+    let data = engine.run_entity_section(PAYMENT, "docs").unwrap();
+    let text = serde_json::to_string(&data.rows).unwrap();
+    assert!(text.contains("# Payment Service"), "{text}");
+}

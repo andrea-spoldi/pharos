@@ -8,7 +8,7 @@ metadata:
 spec:
   source:
     type: http
-    url: https://api.pagerduty.com/incidents?service_ids[]={{ annotations.pagerduty.com/service-id }}&limit=20
+    url: https://api.pagerduty.com/incidents?service_ids[]={{ annotations.pagerduty.com/service-id }}&sort_by=created_at:desc&limit=20
     headers:
       Authorization: "Token token={{ secrets.PAGERDUTY_TOKEN }}"
       Accept: application/json

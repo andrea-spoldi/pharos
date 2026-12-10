@@ -46,17 +46,18 @@ spec:
 Only inside a widget that runs as a section:
 
 - `{{ entity.<field> }}`: `name`, `namespace`, `kind`, `ref`, `title`, `owner`, `system`,
-  `lifecycle`, `type`. `owner` and `system` are full refs.
+  `lifecycle`, `type`. `owner` and `system` are full refs. An unknown field is `unknown-entity-field`.
 - `{{ annotations.<full key> }}`: the whole annotation key, dots and slashes included. Only the first
   dot separates the namespace: `{{ annotations.gitlab.com/project-id }}`.
 
-On a dashboard these templates fail as *not runnable*, and lint warns
-(`entity-template-on-dashboard`, also through containers).
+On a dashboard such a widget can't run ("`{{ entity.name }}` is only available on entity pages"),
+and lint warns (`entity-template-on-dashboard`, also through containers).
 
 **Catalog values never widen a permission.** Catalog files come from many service repos and are
-reviewed less than widget manifests. So a catalog value can fill a URL's path or query, a
-command argument, or a file `glob`. It can never fill a URL's scheme or host, a command's
-executable, or a file source's `path`. Lint rejects those (`template-not-allowed`). That keeps
+reviewed less than widget manifests. So a catalog value can fill a URL's path or query, a header
+value, a command argument, or a file `glob`. It can never fill a URL's scheme or host, a
+command's executable, or a file source's `path`. Lint rejects those: `invalid-url` ("scheme and
+host must be literal"), `invalid-executable`, and `template-not-allowed` for a path. That keeps
 every approval about something a platform reviewer wrote. At run time:
 
 - **URLs:** values are percent-encoded, and `.`/`..` segments are refused.
@@ -102,9 +103,11 @@ the repo, in layers. For each section, the first layer that says something wins:
 3. **All components**;
 4. the template's `default`.
 
-Only switched sections are stored, so a section the platform team adds later follows its default
-and shows **New** until the user next opens Customize. Without a team, only *All components* and
-*Only {name}* are offered.
+Only switched sections are stored, so a section the platform team adds later follows its default.
+Once a user has opened Customize on a page, a section added to that page later shows **New** in the
+drawer until they open Customize again (on any entity with that page). Saving under *All
+components* also clears that section from the team scopes. Without a team, only *All components*
+and *Only {name}* are offered.
 
 ## Approval
 
@@ -117,6 +120,7 @@ on shows the usual **Needs approval** card inside it, with what the widget may d
 
 | Code | Meaning |
 |---|---|
+| `invalid-name` | A page's `metadata.name` isn't a valid name |
 | `duplicate-name`, `duplicate-entity-page` | Two pages with one name, or for the same kind and type |
 | `unknown-entity-kind` | `for.kind` isn't a catalog kind |
 | `duplicate-section`, `duplicate-preset` | Ids repeat |
@@ -125,6 +129,7 @@ on shows the usual **Needs approval** card inside it, with what the widget may d
 | `invalid-width` | Width outside 1..12 |
 | `empty-annotation`, `invalid-annotation-key` | A bad `when.annotation` |
 | `unknown-section` | A preset names a section the page doesn't declare |
-| `template-not-allowed`, `unknown-entity-field` | `entity`/`annotations` in a host, executable or path, or an unknown field |
+| `invalid-url`, `invalid-executable`, `template-not-allowed` | A template in a URL scheme or host, an executable, or a file path |
+| `unknown-entity-field` | `{{ entity.<field> }}` names a field that doesn't exist |
 | `entity-template-on-dashboard` | A dashboard places a widget that needs an entity (warning) |
 | `invalid-catalog-team` | `spec.catalog.team` isn't exactly one `{{ user.<key> }}` naming a declared input |

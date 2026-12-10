@@ -9,7 +9,7 @@ spec:
   source:
     type: command
     executable: kubectl
-    args: [get, pods, -l, "app={{ annotations.backstage.io/kubernetes-id }}", -o, json]
+    args: [get, pods, -l, "backstage.io/kubernetes-id={{ annotations.backstage.io/kubernetes-id }}", -o, json]
     timeout: 10s
     rows: items
   refresh: 30s

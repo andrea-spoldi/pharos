@@ -14,7 +14,7 @@ Expected: `19 widgets, 3 dashboards, 11 catalog files, 1 entity page: 0 errors, 
 
 ```sh
 rm -rf /tmp/pharos-demo && cp -R examples/platform-repo /tmp/pharos-demo
-cd /tmp/pharos-demo && git init -q && git add -A && git commit -qm demo && cd -
+cd /tmp/pharos-demo && git init -q -b main && git add -A && git commit -qm demo && cd -
 ```
 
 1. Connect the app to `/tmp/pharos-demo` (Settings → Disconnect… first if you're connected).
@@ -26,10 +26,11 @@ cd /tmp/pharos-demo && git init -q && git add -A && git commit -qm demo && cd -
 ## Developer view
 
 1. Catalog → Components → **Payment Service**. Expected:
-   - the header shows a *your team* chip and **Customize · 4 on**;
+   - the header shows a *your team* chip and a **Customize** button with **4 on**;
    - below About and Ownership & relations there are CI/CD (7 wide) and Kubernetes (5 wide) on
      one row, then Docs (7) and Provided APIs (5) on the next;
-   - CI/CD and Kubernetes fail to load without a GitLab token or a cluster; that's expected;
+   - CI/CD shows **Needs setup** until you set `GITLAB_TOKEN` in Settings, and Kubernetes fails
+     without a cluster; both are expected;
    - Docs renders `docs/components/payment-service.md`.
 2. Hover **Customize**. The tooltip reads "Your team owns this: showing your my team's components
    view".
@@ -47,8 +48,9 @@ cd /tmp/pharos-demo && git init -q && git add -A && git commit -qm demo && cd -
 
 1. Choose **On-call**. The cards become Kubernetes, Logs and Incidents. Logs and Incidents show
    **Needs approval** because they weren't asked about at sync.
-2. Click **Approve** on Incidents. It shows what the widget may do (`calls api.pagerduty.com`).
-   Approve, and the section tries to run (it fails without a PagerDuty token; that's expected).
+2. On Incidents, the card says "This widget now wants to:" and "Call `https://api.pagerduty.com`".
+   Click **Approve**. The section then shows **Needs setup** for `PAGERDUTY_TOKEN`; set it in
+   Settings to make it run.
 
 ## Another team's component
 

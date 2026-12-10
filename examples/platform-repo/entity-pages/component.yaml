@@ -8,7 +8,7 @@ spec:
     - id: pipelines
       title: CI/CD
       group: Delivery
-      description: Recent pipelines on the default branch.
+      description: Recent pipelines of the component's GitLab project.
       widget: entity-pipelines
       width: 7
       when: { annotation: gitlab.com/project-id }
@@ -31,7 +31,7 @@ spec:
     - id: api
       title: Provided APIs
       group: Docs & API
-      description: APIs in the catalog, with their owners.
+      description: Every API in the catalog with its owner (not yet only this component's).
       widget: entity-apis
       width: 5
       default: on
