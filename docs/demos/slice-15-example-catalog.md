@@ -10,7 +10,7 @@ The example platform repo now holds a Backstage catalog, and column paths can re
    cargo run -q -p pharos-cli -- lint examples/platform-repo
    ```
 
-   Expected: `12 widgets, 3 dashboards, 11 catalog files: 0 errors, 0 warnings`.
+   Expected: `12 widgets, 3 dashboards, 11 catalog files: 0 errors, 0 warnings` (since T-038: `19 widgets, 3 dashboards, 11 catalog files, 1 entity page: 0 errors, 0 warnings`).
 2. List the catalog:
 
    ```sh

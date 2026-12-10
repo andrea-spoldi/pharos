@@ -47,6 +47,7 @@ No server: git is both the control plane and the data plane.
 ```
 
 Built with Tauri 2 (Rust) and SolidJS. Design and rationale: [`docs/restart-plan.md`](docs/restart-plan.md).
+Platform teams: [the catalog](docs/catalog.md) and [entity pages](docs/entity-pages.md).
 
 ## Status
 
