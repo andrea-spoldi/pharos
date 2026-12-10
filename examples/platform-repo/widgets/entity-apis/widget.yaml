@@ -1,0 +1,19 @@
+apiVersion: pharos.io/v1alpha1
+kind: Widget
+metadata:
+  name: entity-apis
+  title: Provided APIs
+  version: 0.1.0
+  description: Every API in the catalog with its owner (not yet filtered to this component).
+spec:
+  source:
+    type: file
+    path: ../../catalog/apis/
+    glob: "*.yaml"
+  view:
+    type: table
+    columns:
+      - { field: metadata.name, label: API }
+      - { field: spec.type, label: Type }
+      - { field: spec.owner, label: Owner }
+      - { field: metadata.description, label: Description }

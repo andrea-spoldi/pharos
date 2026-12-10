@@ -21,3 +21,7 @@ spec:
   secrets:
     - name: GITLAB_TOKEN
       description: Personal access token (read_api)
+    - name: LOKI_TOKEN
+      description: Loki API token (read logs)
+    - name: PAGERDUTY_TOKEN
+      description: PagerDuty REST API key (read-only)

@@ -1,0 +1,17 @@
+apiVersion: pharos.io/v1alpha1
+kind: Widget
+metadata:
+  name: entity-logs
+  title: Logs
+  version: 0.1.0
+  description: The component's errors in the last hour, from Loki (entity sections only).
+spec:
+  source:
+    type: http
+    url: https://loki.acme.dev/loki/api/v1/query_range?query=%7Bapp%3D%22{{ entity.name }}%22%7D%20%7C%3D%20%22error%22&since=1h&limit=50
+    headers:
+      Authorization: "Bearer {{ secrets.LOKI_TOKEN }}"
+    rows: data.result
+  refresh: 1m
+  view:
+    type: raw

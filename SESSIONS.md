@@ -6,12 +6,12 @@
 > History (closed tasks, all completed records, full decision text): `docs/sessions-archive.md`.
 
 ## Current session
-**S-031 closed** (2026-12-10): T-037d presets, baseline-only hint, row-fill done (PR #40, merge 0cd9d20, D-057). Next: T-038 (example entity sections, docs, slice 16 demo).
+**S-032 in progress** (2026-12-10): T-038 example entity sections, docs, slice 16 demo (S). S-031 closed: T-037d done (PR #40, D-057).
 
 ## Open backlog
 | ID | Slice | Title | Size | Status |
 |---|---|---|---|---|
-| T-038 | 16 | Example entity sections, docs, slice 16 demo | S | pending |
+| T-038 | 16 | Example entity sections, docs, slice 16 demo | S | in-progress |
 | T-012 | 12 | Command palette (postponed behind slice 11) | S | pending |
 | T-013 | 13 | Pre-configured build | S | pending |
 | T-014 | 14 | Environments + row filter (team picker moves to T-037a) | M | pending |
@@ -25,9 +25,9 @@ Active decisions are summarised in the JSON below (superseded ones only in the a
 {
   "project": "pharos",
   "updated": "2026-12-10",
-  "current_session": {"id":"S-031","goal":"T-037d: presets, baseline-only hint, row-fill section layout","task_ref":"T-037d","started":"2026-12-08","status":"closed","blocker":null},
+  "current_session": {"id":"S-032","goal":"T-038: example entity sections, docs, slice 16 demo","task_ref":"T-038","started":"2026-12-10","status":"in-progress","blocker":null},
   "backlog": [
-    {"id":"T-038","title":"Example entity sections, docs, slice 16 demo","description":"entity-pages/component.yaml with sections entity-pipelines, entity-pods, entity-docs, entity-apis, entity-logs (off), entity-incidents (off) and presets; docs (catalog format and lint, EntityPage authoring, entity/annotations namespaces and the host/executable rule, presets, preferences and my team, CI recipe to collect catalog-info.yaml); slice 16 demo, light and dark. Design: docs/superpowers/specs/2026-12-01-catalog-entity-pages-design.md","size":"S","priority":14,"status":"pending","tags":["slice-16","catalog"]},
+    {"id":"T-038","title":"Example entity sections, docs, slice 16 demo","description":"entity-pages/component.yaml with sections entity-pipelines, entity-pods, entity-docs, entity-apis, entity-logs (off), entity-incidents (off) and presets; docs (catalog format and lint, EntityPage authoring, entity/annotations namespaces and the host/executable rule, presets, preferences and my team, CI recipe to collect catalog-info.yaml); slice 16 demo, light and dark. Design: docs/superpowers/specs/2026-12-01-catalog-entity-pages-design.md","size":"S","priority":14,"status":"in-progress","tags":["slice-16","catalog"]},
     {"id":"T-012","title":"Command palette","description":"Postponed in S-017 behind slice 11 (data shaping). Scope notes from S-017 recon: ⌘K overlay reusing the portalled Dialog and the Sidebar shortcut guard; results = dashboards, placed widgets (one per placement, e.g. \"service-catalog · on Home\"; navigate + scroll + focus the frame, which needs an id/tabindex), actions (Sync now, Refresh all = re-run current dashboard widgets without a git fetch via the version bump, New dashboard, Settings, Toggle sidebar, theme). Open question: placed widgets only (proposed) vs also unplaced catalog widgets. S-020: after slice 15, palette results can include catalog entities (entity pages)","size":"S","priority":15,"status":"pending","tags":["slice-12","ui"]},
     {"id":"T-013","title":"Pre-configured build","description":"Embedded platform.json, app name/icon override","size":"S","priority":15,"status":"pending","tags":["slice-13","distribution"]},
     {"id":"T-014","title":"Environments + row filter","description":"Env switcher, {{ env.X }}, team picker from catalog, row filter (restart-plan §6.1). S-020: the catalog team picker / \"my team\" moves to T-037a (spec.catalog.team); this task keeps the env switcher, {{ env.X }} and row filter","size":"M","priority":16,"status":"pending","tags":["slice-14"]},

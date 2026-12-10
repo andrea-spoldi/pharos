@@ -13,6 +13,41 @@ expression: report.capabilities
       "aws"
     ]
   },
+  "entity-apis": {
+    "paths": [
+      "catalog/apis"
+    ]
+  },
+  "entity-cost": {
+    "hosts": [
+      "https://finops.acme.dev"
+    ]
+  },
+  "entity-docs": {
+    "paths": [
+      "docs/components"
+    ]
+  },
+  "entity-incidents": {
+    "hosts": [
+      "https://api.pagerduty.com"
+    ]
+  },
+  "entity-logs": {
+    "hosts": [
+      "https://loki.acme.dev"
+    ]
+  },
+  "entity-pipelines": {
+    "hosts": [
+      "https://gitlab.com"
+    ]
+  },
+  "entity-pods": {
+    "executables": [
+      "kubectl"
+    ]
+  },
   "k8s-context": {
     "executables": [
       "kubectl"

@@ -72,13 +72,25 @@ pub struct Fixture {
 }
 
 impl Fixture {
+    /// The example repo without its entity page and section widgets: tests write their own
+    /// pages, and the example's would clash with them and join every sync's approvals.
     pub fn new() -> Self {
+        Self::seeded(&|rel| {
+            rel == Path::new("entity-pages") || rel.to_string_lossy().starts_with("widgets/entity-")
+        })
+    }
+
+    /// The example repo exactly as shipped.
+    #[allow(dead_code)]
+    pub fn full() -> Self {
+        Self::seeded(&|_| false)
+    }
+
+    fn seeded(skip: &dyn Fn(&Path) -> bool) -> Self {
         let tmp = tempfile::tempdir().unwrap();
         let origin = tmp.path().join("origin");
-        copy_dir(
-            &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/platform-repo"),
-            &origin,
-        );
+        let example = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/platform-repo");
+        copy_dir(&example, &origin, Path::new(""), skip);
         git(&origin, &["init", "--quiet", "--initial-branch=main"]);
         let fixture = Self {
             data: tmp.path().join("data"),
@@ -165,13 +177,17 @@ pub fn git(dir: &Path, args: &[&str]) -> String {
     String::from_utf8_lossy(&out.stdout).trim().to_owned()
 }
 
-fn copy_dir(from: &Path, to: &Path) {
+fn copy_dir(from: &Path, to: &Path, rel: &Path, skip: &dyn Fn(&Path) -> bool) {
     fs::create_dir_all(to).unwrap();
     for entry in fs::read_dir(from).unwrap() {
         let entry = entry.unwrap();
+        let entry_rel = rel.join(entry.file_name());
+        if skip(&entry_rel) {
+            continue;
+        }
         let target = to.join(entry.file_name());
         if entry.file_type().unwrap().is_dir() {
-            copy_dir(&entry.path(), &target);
+            copy_dir(&entry.path(), &target, &entry_rel, skip);
         } else {
             fs::copy(entry.path(), target).unwrap();
         }

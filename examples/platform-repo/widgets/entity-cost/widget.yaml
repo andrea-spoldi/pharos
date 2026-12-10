@@ -1,0 +1,14 @@
+apiVersion: pharos.io/v1alpha1
+kind: Widget
+metadata:
+  name: entity-cost
+  title: Cost
+  version: 0.1.0
+  description: Month-to-date spend for the component's cost center (entity sections only).
+spec:
+  source:
+    type: http
+    url: https://finops.acme.dev/api/v1/cost?center={{ annotations.acme.dev/cost-center }}&period=mtd
+  refresh: 1h
+  view:
+    type: kv

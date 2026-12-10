@@ -1,0 +1,24 @@
+apiVersion: pharos.io/v1alpha1
+kind: Widget
+metadata:
+  name: entity-incidents
+  title: Incidents
+  version: 0.1.0
+  description: Open and recent PagerDuty incidents for the component's service (entity sections only).
+spec:
+  source:
+    type: http
+    url: https://api.pagerduty.com/incidents?service_ids[]={{ annotations.pagerduty.com/service-id }}&sort_by=created_at:desc&limit=20
+    headers:
+      Authorization: "Token token={{ secrets.PAGERDUTY_TOKEN }}"
+      Accept: application/json
+    rows: incidents
+  refresh: 1m
+  view:
+    type: table
+    columns:
+      - { field: incident_number, label: "#" }
+      - { field: title, label: Title }
+      - { field: status, label: Status }
+      - { field: urgency, label: Urgency }
+      - { field: html_url, label: Link }

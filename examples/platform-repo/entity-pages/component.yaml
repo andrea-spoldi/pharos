@@ -1,0 +1,61 @@
+apiVersion: pharos.io/v1alpha1
+kind: EntityPage
+metadata:
+  name: component
+spec:
+  for: { kind: component, type: service }
+  sections:
+    - id: pipelines
+      title: CI/CD
+      group: Delivery
+      description: Recent pipelines of the component's GitLab project.
+      widget: entity-pipelines
+      width: 7
+      when: { annotation: gitlab.com/project-id }
+      default: on
+    - id: pods
+      title: Kubernetes
+      group: Delivery
+      description: Pods for this component in your current context.
+      widget: entity-pods
+      width: 5
+      when: { annotation: backstage.io/kubernetes-id }
+      default: on
+    - id: docs
+      title: Docs
+      group: Docs & API
+      description: The component's README, rendered.
+      widget: entity-docs
+      width: 7
+      default: on
+    - id: api
+      title: Provided APIs
+      group: Docs & API
+      description: Every API in the catalog with its owner (not yet only this component's).
+      widget: entity-apis
+      width: 5
+      default: on
+    - id: logs
+      title: Logs
+      group: Operations
+      description: Errors in the last hour.
+      widget: entity-logs
+      width: 12
+    - id: incidents
+      title: Incidents
+      group: Operations
+      description: Open and recent incidents.
+      widget: entity-incidents
+      width: 12
+      when: { annotation: pagerduty.com/service-id }
+    - id: cost
+      title: Cost
+      group: Cost
+      description: Month-to-date spend for this component.
+      widget: entity-cost
+      width: 12
+      when: { annotation: acme.dev/cost-center }
+  presets:
+    - { id: ownership, title: Ownership, description: "Baseline only: who owns it and how it connects", sections: [] }
+    - { id: developer, title: Developer, description: "CI/CD, Kubernetes, docs and APIs", sections: [pipelines, pods, docs, api] }
+    - { id: oncall, title: On-call, description: "Incidents, logs and Kubernetes", sections: [incidents, logs, pods] }
