@@ -1,0 +1,14 @@
+apiVersion: pharos.io/v1alpha1
+kind: Widget
+metadata:
+  name: entity-docs
+  title: Docs
+  version: 0.1.0
+  description: The component's page from docs/components/ (entity sections only).
+spec:
+  source:
+    type: file
+    path: ../../docs/components/
+    glob: "{{ entity.name }}.md"
+  view:
+    type: markdown

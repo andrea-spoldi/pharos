@@ -198,8 +198,8 @@ fn settings_lists_inputs_secrets_and_choices() {
     assert_eq!(team.choices, ["payments-team", "platform-team"]);
     assert_eq!(team.value, None);
     assert!(!team.stale);
-    assert_eq!(view.secrets.len(), 1);
-    assert_eq!(view.secrets[0].name, "GITLAB_TOKEN");
+    let names: Vec<&str> = view.secrets.iter().map(|s| s.name.as_str()).collect();
+    assert_eq!(names, ["GITLAB_TOKEN", "LOKI_TOKEN", "PAGERDUTY_TOKEN"]);
     assert_eq!(
         view.secrets[0].description.as_deref(),
         Some("Personal access token (read_api)")

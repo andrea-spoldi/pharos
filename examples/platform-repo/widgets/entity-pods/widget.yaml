@@ -1,0 +1,21 @@
+apiVersion: pharos.io/v1alpha1
+kind: Widget
+metadata:
+  name: entity-pods
+  title: Kubernetes
+  version: 0.1.0
+  description: The component's pods in your current kubectl context (entity sections only).
+spec:
+  source:
+    type: command
+    executable: kubectl
+    args: [get, pods, -l, "app={{ annotations.backstage.io/kubernetes-id }}", -o, json]
+    timeout: 10s
+    rows: items
+  refresh: 30s
+  view:
+    type: table
+    columns:
+      - { field: metadata.name, label: Pod }
+      - { field: status.phase, label: Phase }
+      - { field: spec.nodeName, label: Node }

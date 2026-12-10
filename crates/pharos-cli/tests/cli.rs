@@ -97,10 +97,12 @@ fn lint_counts_entity_pages_only_when_present() {
     );
     let (_, stdout) = pharos(&["lint", "--format", "json", "../../examples/platform-repo"]);
     let report: serde_json::Value = serde_json::from_str(&stdout).expect("valid json");
-    assert_eq!(report["summary"]["entity_pages"], 0);
+    assert_eq!(report["summary"]["entity_pages"], 1);
     let (_, stdout) = pharos(&["lint", "../../examples/platform-repo"]);
     assert!(
-        stdout.contains("12 widgets, 3 dashboards, 11 catalog files: 0 errors, 0 warnings"),
+        stdout.contains(
+            "19 widgets, 3 dashboards, 11 catalog files, 1 entity page: 0 errors, 0 warnings"
+        ),
         "{stdout}"
     );
 }

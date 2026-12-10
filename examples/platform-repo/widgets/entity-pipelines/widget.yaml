@@ -1,0 +1,21 @@
+apiVersion: pharos.io/v1alpha1
+kind: Widget
+metadata:
+  name: entity-pipelines
+  title: CI/CD
+  version: 0.1.0
+  description: Recent pipelines of the component's GitLab project (entity sections only).
+spec:
+  source:
+    type: http
+    url: https://gitlab.com/api/v4/projects/{{ annotations.gitlab.com/project-id }}/pipelines?per_page=10
+    headers:
+      PRIVATE-TOKEN: "{{ secrets.GITLAB_TOKEN }}"
+  refresh: 1m
+  view:
+    type: table
+    columns:
+      - { field: id, label: Pipeline }
+      - { field: status, label: Status }
+      - { field: ref, label: Branch }
+      - { field: web_url, label: Link }
