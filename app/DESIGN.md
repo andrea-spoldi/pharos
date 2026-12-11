@@ -561,6 +561,16 @@ The baseline every catalog entity gets; platform-defined sections come later.
   on close; Escape closes. Actions sit right-aligned, Cancel first and the destructive action
   last. Every destructive removal asks here first.
 
+### Command palette
+- Cmd/Ctrl+K anywhere in Home (not from a text field, not over another dialog). A Dialog
+  without visible title or actions, `min(36rem, 100%)` wide and anchored 12vh from the top so
+  the list grows downward without the box jumping. Focus lands in the search field.
+- Rows: label left (entity title, else name), meta right: small `recent` / `yours` tags in
+  Signal Blue on the accent wash, then the singular kind (Component, API, Team, Dashboard,
+  Action) in Slate Muted. The active row wears the accent wash (the Halo Rule); the pointer
+  moves it too. Empty search lists recent entity pages, then actions. "No matches" in muted
+  text. A muted key hint (↑↓ move · ↵ open · esc close) closes the box.
+
 ## Do's and Don'ts
 
 ### Do:
