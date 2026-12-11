@@ -672,11 +672,38 @@ h3 {
   gap: var(--space-2);
 }
 
-.brand-mark {
+/* The in-app logo follows the theme with the same selectors as the dark tokens (D-061). */
+.brand-icon {
   flex: none;
-  width: 1.5em;
-  height: 1.5em;
-  color: var(--accent);
+  display: inline-flex;
+  width: 1.75em;
+  height: 1.75em;
+}
+
+.brand-icon img {
+  width: 100%;
+  height: 100%;
+}
+
+.brand-icon .brand-night {
+  display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .brand-icon .brand-day {
+    display: none;
+  }
+  :root:not([data-theme="light"]) .brand-icon .brand-night {
+    display: block;
+  }
+}
+
+:root[data-theme="dark"] .brand-icon .brand-day {
+  display: none;
+}
+
+:root[data-theme="dark"] .brand-icon .brand-night {
+  display: block;
 }
 
 .toolbar {

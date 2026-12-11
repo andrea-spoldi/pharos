@@ -402,7 +402,7 @@ Quiet by default; only the next step is lit.
 ### Sidebar (navigation)
 The way around the app, kept quiet so the dashboards lead. An Open White column beside the
 tinted page with a Fog Line border on its inner edge and no shadow. From the top: the brand
-(the mark and the platform title) with the source as `owner/repo · branch` in small muted
+(the theme-aware brand icon and the platform title; see Brand) with the source as `owner/repo · branch` in small muted
 text; the collapse toggle; a **Catalog** group (one item per catalog kind present, in the order
 Components, APIs, Systems, Domains, Resources, Teams, with the kind's letter as monogram); a
 **Platform** group and a **Mine** group of dashboards, each its
@@ -416,12 +416,12 @@ pinned to the bottom with the sync status (an always-present live region), the s
 - **Current** (`aria-current="page"`): Ink, weight 600, Accent Wash fill and the 3px Signal
   Blue bar on the inner edge (the Halo Rule).
 - **Focus:** the standard 2px Signal Blue outline.
-- **Rail (56px):** only the mark, monograms, a ↻ sync button and the settings icon show.
+- **Rail (56px):** only the brand icon (centred), monograms, a ↻ sync button and the settings icon show.
   Labels stay in the accessibility tree (visually hidden, never removed), and the item's
   title appears in a small Open White tooltip on hover and on keyboard focus. ⌘\ or Ctrl+\
   toggles open and rail, except while typing or in a dialog; the choice is saved per device.
 - **Narrow top bar (900px and below):** the sidebar is replaced by an Open White bar with a
-  Fog Line bottom edge: the mark and the current dashboard as a menu button that opens the
+  Fog Line bottom edge: the brand icon and the current dashboard as a menu button that opens the
   shared overflow menu (Catalog, then both dashboard group headings and their dashboards),
   then Sync now and Settings. On a catalog page the bar names the kind.
 
@@ -573,6 +573,29 @@ The baseline every catalog entity gets; platform-defined sections come later.
   moves it too. Empty search lists recent entity pages, then actions. "No matches" in muted
   text. A muted key hint (↑↓ move · ↵ open · esc close) closes the box.
 
+## Brand
+
+The Beam (a lamp with two light-shafts fanning upward; the gap reads as the tower) comes in three
+materials. The geometry never changes; only the material does (D-061).
+
+- **App icon: Night Beam, always.** Glossy navy tile on the macOS 1024 grid, the Beam lit from the
+  lamp. It is the same in light and dark mode: the Dock, Finder and the bundle never switch. At
+  32px and below a separate small render is used (no stars or bloom, lighter sheen, larger mark);
+  `src-tauri/icons/icon.icns` is built from `pharos-brand/Pharos.iconset` with `iconutil`, never
+  with `tauri icon`, which would shrink the 1024 render instead.
+- **In-app logo: follows the theme.** `BrandIcon` (1.75em square) leads the platform title in the
+  sidebar and the narrow top bar: **Daylight** in the light theme, **Night Beam** in the dark
+  theme. It is two `<img>` (`app/src/assets/brand-day.svg`, `brand-night.svg`), one hidden by the
+  same selectors as the dark tokens, so the logo always matches the theme (light, dark, or system
+  following the OS). Both are decorative (`alt=""`); the title names the app.
+- **Flat Beam: one-colour uses.** `PharosMark` (`currentColor`, Signal Blue via `--accent`), the
+  favicon (`app/public/favicon.svg`) and wordmark lockups.
+
+### Named Rules
+**The Three Materials Rule.** Night Beam for the app icon, the theme's material (Daylight or
+Night Beam) for the in-app logo, the flat Beam wherever one colour is all there is. Never redraw
+the Beam, recolour the glossy icons, or put a glossy icon where a single colour is expected.
+
 ## Do's and Don'ts
 
 ### Do:
@@ -585,6 +608,7 @@ The baseline every catalog entity gets; platform-defined sections come later.
 - **Do** set paths, hosts, commands, SHAs and inputs in mono (`--mono`).
 - **Do** reuse the shared widget states (empty, loading, error, needs setup) rather than
   designing new ones for each widget.
+- **Do** show the in-app logo through `BrandIcon` and keep `PharosMark` for one-colour uses.
 
 ### Don't:
 - **Don't** add a shadow outside the two allowed places (overlays, widget hover). Resting
@@ -596,5 +620,8 @@ The baseline every catalog entity gets; platform-defined sections come later.
 - **Don't** load remote fonts, icon fonts or CDN assets. The strict CSP allows only the
   app's own scripts and styles.
 - **Don't** use browser `prompt()` or `alert()`. Use the in-app Dialog.
+- **Don't** inline the two brand SVGs. Their gradients share ids, and with one copy hidden WebKit
+  can draw the visible one empty; keep them as images.
+- **Don't** regenerate the app icons with `tauri icon`; it throws away the small-size render.
 - **Don't** let the platform's branding replace the Pharos frame. Platform titles appear as
   content.

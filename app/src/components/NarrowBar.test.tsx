@@ -38,6 +38,11 @@ describe("NarrowBar", () => {
     expect(onCatalog).toHaveBeenCalledWith("component");
   });
 
+  it("leads the trigger with the theme-aware logo", () => {
+    render(() => <NarrowBar {...base} current="p:home" />);
+    expect(trigger().querySelectorAll(".brand-icon img")).toHaveLength(2);
+  });
+
   it("narrow_bar_menu_lists_both_groups", () => {
     render(() => <NarrowBar {...base} current="p:home" onSync={() => {}} />);
     const button = trigger();
