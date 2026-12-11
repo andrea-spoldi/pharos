@@ -44,3 +44,4 @@ jobs:
 
       - run: npm run typecheck -w app
       - run: npm test -w app
+      - run: npm run test:scripts

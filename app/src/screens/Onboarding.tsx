@@ -1,5 +1,5 @@
 import { createResource, createSignal, Match, Show, Switch } from "solid-js";
-import { commands, type ErrorKind, type RepoSource } from "../bindings";
+import { type BundledPlatformInfo, commands, type ErrorKind, type RepoSource } from "../bindings";
 import { type IpcError, toIpcError, unwrap } from "../ipc";
 
 const ERROR_TITLES: Partial<Record<ErrorKind, string>> = {
@@ -26,30 +26,68 @@ export function Onboarding(props: {
   const [branch, setBranch] = createSignal(props.initialBranch ?? "main");
   const [busy, setBusy] = createSignal(false);
   const [error, setError] = createSignal<IpcError>();
+  // A branded build's repo (T-013). Any failure means "no built-in repo": today's form.
+  const [bundled] = createResource(async (): Promise<BundledPlatformInfo | null> => {
+    try {
+      return await unwrap(commands.bundledPlatform());
+    } catch {
+      return null;
+    }
+  });
+  // The user's explicit pick; until then, leaving another repo opens the form pre-filled with it.
+  const [choice, setChoice] = createSignal<"bundled" | "other">();
+  const oneClick = () => {
+    const b = bundled();
+    if (!b || choice() === "other") return undefined;
+    return choice() === "bundled" || !props.initialUrl || props.initialUrl === b.url ? b : undefined;
+  };
 
-  const submit = async (e: SubmitEvent) => {
-    e.preventDefault();
+  const connect = async (clone: () => Promise<RepoSource>) => {
     if (busy()) return;
     setBusy(true);
     setError(undefined);
     try {
-      props.onConnected(await unwrap(commands.addSource(url(), branch())));
+      props.onConnected(await clone());
     } catch (err) {
       setError(toIpcError(err));
     } finally {
       setBusy(false);
     }
   };
+  const submit = (e: SubmitEvent) => {
+    e.preventDefault();
+    void connect(() => unwrap(commands.addSource(url(), branch())));
+  };
+  const useBundled = () => {
+    setChoice("bundled");
+    setError(undefined);
+  };
+  const useDifferent = () => {
+    setChoice("other");
+    setError(undefined);
+    if (props.initialUrl === bundled()?.url) setUrl("");
+  };
 
   return (
     <main class="screen onboarding">
-      <header>
-        <h1>Connect your platform repo</h1>
-        <p class="muted">
-          Pharos shows the widgets and dashboards your platform team keeps in a git repo. It
-          clones the repo into its own data folder and never writes back to it.
-        </p>
-      </header>
+      <Show when={!bundled.loading}>
+        <header>
+          <Show
+            when={oneClick()}
+            fallback={
+              <>
+                <h1>Connect your platform repo</h1>
+                <p class="muted">
+                  Pharos shows the widgets and dashboards your platform team keeps in a git repo. It
+                  clones the repo into its own data folder and never writes back to it.
+                </p>
+              </>
+            }
+          >
+            {(b) => <h1>{b().name}</h1>}
+          </Show>
+        </header>
+      </Show>
 
       <section class="git-check" aria-live="polite">
         <Switch>
@@ -76,7 +114,31 @@ export function Onboarding(props: {
         </Switch>
       </section>
 
-      <Show when={gitFound()}>
+      <Show when={gitFound() && !bundled.loading && oneClick()}>
+        {(b) => (
+          <section class="stack bundled-repo">
+            <p>Your platform team set this app up to use:</p>
+            <p class="bundled-repo-ref">
+              <code>{b().url}</code> ({b().branch})
+            </p>
+            <div class="row">
+              <button type="button" class="primary" disabled={busy()} onClick={() => void connect(() => unwrap(commands.connectBundled()))}>
+                {busy() ? "Cloning…" : "Connect"}
+              </button>
+              <Show when={busy()}>
+                <span class="muted" role="status">
+                  Cloning the repo. This can take a minute.
+                </span>
+              </Show>
+            </div>
+            <button type="button" class="link" disabled={busy()} onClick={useDifferent}>
+              Use a different repo…
+            </button>
+          </section>
+        )}
+      </Show>
+
+      <Show when={gitFound() && !bundled.loading && !oneClick()}>
         <form class="stack" onSubmit={submit}>
           <label>
             <span>Repository URL or local path</span>
@@ -114,6 +176,11 @@ export function Onboarding(props: {
               </span>
             </Show>
           </div>
+          <Show when={bundled()}>
+            <button type="button" class="link" disabled={busy()} onClick={useBundled}>
+              Use the built-in repo
+            </button>
+          </Show>
         </form>
       </Show>
 

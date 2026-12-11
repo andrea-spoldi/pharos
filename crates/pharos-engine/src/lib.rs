@@ -4,6 +4,7 @@
 //! against the stored snapshot; the plan stays inside the engine until `apply_sync`
 //! (with consent if capabilities changed) or `discard_sync`.
 
+mod bundled;
 mod catalog;
 mod command;
 mod dashboard;
@@ -29,6 +30,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
+pub use bundled::{BundledPlatform, valid_branch};
 use catalog::EntityContext;
 pub use catalog::{EntityDetail, EntityFilter, EntityLinkView, EntityRelation, EntitySummary};
 pub use command::{CommandError, DEFAULT_SEARCH_PATH};
@@ -61,6 +63,8 @@ pub enum EngineError {
     SourceExists,
     #[error("no platform repo is configured")]
     NoSource,
+    #[error("this build has no built-in platform repo")]
+    NoBundledPlatform,
     #[error("invalid branch name `{0}`")]
     InvalidBranch(String),
     #[error("no sync is waiting for review")]
@@ -165,7 +169,7 @@ impl Engine {
     /// Opens (and migrates) the state in `data_dir`, creating it if needed. Secrets go to
     /// the OS keyring.
     pub fn open(data_dir: &Path) -> Result<Self> {
-        Self::open_with(data_dir, Box::new(KeyringStore))
+        Self::open_with(data_dir, Box::new(KeyringStore::new(KEYRING_SERVICE)))
     }
 
     /// Like [`Engine::open`], keeping secret values in `store`.
@@ -194,7 +198,7 @@ impl Engine {
         if self.source()?.is_some() {
             return Err(EngineError::SourceExists);
         }
-        if branch.is_empty() || branch.starts_with('-') || branch.contains(char::is_whitespace) {
+        if !valid_branch(branch) {
             return Err(EngineError::InvalidBranch(branch.into()));
         }
         let id = db::insert_source(&self.conn, url, branch)?;
