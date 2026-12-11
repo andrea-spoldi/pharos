@@ -31,7 +31,8 @@ export function Dialog(props: {
     if (!props.open) return;
     const trigger = document.activeElement as HTMLElement | null;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") return props.onClose();
+      // A modal owns Escape: nothing behind it (e.g. the Customize drawer) closes too.
+      if (e.key === "Escape") return (e.stopImmediatePropagation(), props.onClose());
       if (e.key !== "Tab" || !box) return;
       const items = [...box.querySelectorAll<HTMLElement>(FOCUSABLE)];
       // Nothing to tab to (or focus escaped the box): keep it on the dialog.
@@ -42,10 +43,10 @@ export function Dialog(props: {
       if (e.shiftKey && (active === first || active === box)) (e.preventDefault(), last.focus());
       else if (!e.shiftKey && active === last) (e.preventDefault(), first.focus());
     };
-    document.addEventListener("keydown", onKey);
+    document.addEventListener("keydown", onKey, true);
     (props.initialFocus?.() ?? box)?.focus();
     onCleanup(() => {
-      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("keydown", onKey, true);
       // Best-effort: the trigger may have unmounted (e.g. a deleted dashboard's own button).
       trigger?.focus?.();
     });

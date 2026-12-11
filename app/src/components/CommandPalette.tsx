@@ -44,8 +44,9 @@ export function CommandPalette(props: {
   const optionId = (n: number) => `${id}-opt-${n}`;
 
   const pick = (item: PaletteItem) => {
-    props.onPick(item);
+    // Close first so focus is back on the opener before a picked action opens its own dialog.
     props.onClose();
+    props.onPick(item);
   };
 
   const onKey = (e: KeyboardEvent) => {

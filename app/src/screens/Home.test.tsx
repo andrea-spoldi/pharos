@@ -537,6 +537,21 @@ describe("Home", () => {
         expect(await screen.findByRole("dialog", { name: "New dashboard" })).toBeTruthy();
       });
 
+      it("hands focus to the New dashboard dialog and back to the opener", async () => {
+        renderHome();
+        await screen.findByTestId("up-to-date");
+        const opener = sidebar().getByRole("button", { name: "Settings" });
+        opener.focus();
+        fireEvent.keyDown(opener, { key: "k", metaKey: true });
+        const input = await screen.findByRole("combobox");
+        search(input, "new dashboard");
+        fireEvent.keyDown(input, { key: "Enter" });
+        const dialog = await screen.findByRole("dialog", { name: "New dashboard" });
+        expect(dialog.contains(document.activeElement)).toBe(true);
+        fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+        await waitFor(() => expect(document.activeElement).toBe(opener));
+      });
+
       it("offers Sync now only when Home does", async () => {
         renderHome();
         let input = await open();
