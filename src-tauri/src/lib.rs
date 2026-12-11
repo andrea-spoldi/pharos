@@ -31,6 +31,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             commands::save_section_choices,
             commands::set_section_choice,
             commands::mark_sections_seen,
+            commands::my_team,
             commands::pending_sync,
             commands::apply_sync,
             commands::approve_widget,

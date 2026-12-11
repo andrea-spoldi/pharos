@@ -46,6 +46,8 @@ export const commands = {
 	setSectionChoice: (entityRef: string, target: ChoiceTarget, sectionId: string, on: boolean) => typedError<null, CommandError>(__TAURI_INVOKE("set_section_choice", { entityRef, target, sectionId, on })),
 	/**  Marks the sections `entity_ref`'s page has now as seen (Customize opened). */
 	markSectionsSeen: (entityRef: string) => typedError<null, CommandError>(__TAURI_INVOKE("mark_sections_seen", { entityRef })),
+	/**  The user's team as a group ref, or null when unset or invalid. Takes nothing from the frontend. */
+	myTeam: () => typedError<string | null, CommandError>(__TAURI_INVOKE("my_team")),
 	pendingSync: () => typedError<SyncPlan | null, CommandError>(__TAURI_INVOKE("pending_sync")),
 	/**
 	 *  `approve` approves exactly the additions the held plan lists, never a set supplied by

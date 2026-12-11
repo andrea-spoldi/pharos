@@ -381,6 +381,13 @@ pub async fn mark_sections_seen(state: State<'_, AppState>, entity_ref: String) 
     with_engine(state, move |e| e.mark_sections_seen(&entity_ref)).await
 }
 
+/// The user's team as a group ref, or null when unset or invalid. Takes nothing from the frontend.
+#[tauri::command]
+#[specta::specta]
+pub async fn my_team(state: State<'_, AppState>) -> CmdResult<Option<String>> {
+    with_engine(state, move |e| e.my_team()).await
+}
+
 /// Opens the `index`th link of a catalog entity in the browser, from Rust. The frontend
 /// never sees or supplies a URL to open; the engine allows only http(s). `false` when the OS
 /// refused to open it.

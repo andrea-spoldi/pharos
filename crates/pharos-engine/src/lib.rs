@@ -1451,6 +1451,21 @@ impl Engine {
         Ok((team, mine, layers))
     }
 
+    /// The user's team as a group ref (`group:default/payments-team`), for the palette's
+    /// "yours" marker: equal to an owned entity's `owner`. `None` when unset or not a valid
+    /// reference, as `views::is_mine`.
+    pub fn my_team(&self) -> Result<Option<String>> {
+        Ok(self.team()?.and_then(|t| {
+            pharos_manifest::catalog::parse_ref(
+                &t,
+                Some(pharos_manifest::catalog::EntityKind::Group),
+                "default",
+            )
+            .ok()
+            .map(|r| r.to_string())
+        }))
+    }
+
     /// The value of the input `spec.catalog.team` names: stored, else its default. `None`
     /// when not configured, unset, empty or no longer one of an enum's choices.
     fn team(&self) -> Result<Option<String>> {
