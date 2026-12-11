@@ -3,7 +3,7 @@ import { Portal } from "solid-js/web";
 import type { DashboardView, RepoSource } from "../bindings";
 import { NewDashboardButton } from "./DashboardEditor";
 import { sidebarMode, toggleSidebar } from "../sidebar";
-import { PharosMark } from "./PharosMark";
+import { BrandIcon } from "./BrandIcon";
 import { shortCommit } from "./SyncReview";
 import type { CatalogKind } from "../catalog";
 import { shortcutBlocked } from "../shortcuts";
@@ -122,7 +122,7 @@ export function Sidebar(props: {
     >
       <div class="sidebar-top">
         <p class="brand" data-testid="brand">
-          <PharosMark class="brand-mark" />
+          <BrandIcon />
           <span classList={{ "sr-only": rail() }}>{props.title}</span>
         </p>
         <p class="muted nav-source" classList={{ "sr-only": rail() }} data-testid="source" title={props.source.url}>

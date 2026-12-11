@@ -8,7 +8,7 @@ import {
 } from "solid-js";
 import type { DashboardView } from "../bindings";
 import { NewDashboardButton } from "./DashboardEditor";
-import { PharosMark } from "./PharosMark";
+import { BrandIcon } from "./BrandIcon";
 import { type CatalogKind, kindLabel } from "../catalog";
 
 const label = (d: DashboardView) => d.metadata.title ?? d.metadata.name;
@@ -125,7 +125,7 @@ export function NarrowBar(props: {
           aria-expanded={open()}
           onClick={() => setOpen(!open())}
         >
-          <PharosMark class="brand-mark" />
+          <BrandIcon />
           <span>{heading()}</span>
           <span aria-hidden="true"> ▾</span>
         </button>

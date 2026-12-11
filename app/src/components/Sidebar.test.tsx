@@ -189,6 +189,7 @@ describe("Sidebar", () => {
       expect(screen.getByRole("button", { name: "+ New dashboard" })).toBeTruthy();
       expect(screen.getByRole("heading", { name: "Platform" })).toBeTruthy();
       expect(screen.getByTestId("brand").textContent).toContain("ACME");
+      expect(screen.getByTestId("brand").querySelectorAll(".brand-icon img")).toHaveLength(2);
       expect(screen.getByTestId("brand").querySelector(".sr-only")).toBeTruthy();
       expect(screen.getByTestId("source").classList.contains("sr-only")).toBe(true);
     });
