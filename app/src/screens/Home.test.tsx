@@ -1,9 +1,10 @@
 import { createMemoryHistory, MemoryRouter, Route } from "@solidjs/router";
-import { fireEvent, render as renderUi, screen, waitFor, within } from "@solidjs/testing-library";
+import { cleanup, fireEvent, render as renderUi, screen, waitFor, within } from "@solidjs/testing-library";
 import { createSignal, type JSX } from "solid-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { commands, type DashboardView, type RepoSource, type SyncPlan } from "../bindings";
 import { setSidebarMode } from "../sidebar";
+import { setTheme } from "../theme";
 import { setViewport } from "../test-utils";
 import { Home } from "./Home";
 
@@ -39,6 +40,7 @@ vi.mock("../bindings", () => ({
     duplicateDashboard: vi.fn(),
     setLanding: vi.fn(),
     listEntities: vi.fn(),
+    myTeam: vi.fn(),
   },
 }));
 
@@ -401,6 +403,171 @@ describe("Home", () => {
       it("renders the entity page at /e/:kind/:namespace/:name", async () => {
         render(() => <Home source={synced} onSynced={() => {}} onDisconnected={() => {}} />, "/e/component/default/ledger");
         expect((await screen.findByTestId("entity-page")).dataset.ref).toBe("component:default/ledger");
+      });
+    });
+
+    describe("command palette", () => {
+      const entity = (ref: string, owner: string | null = null) => ({
+        ref,
+        kind: ref.slice(0, ref.indexOf(":")),
+        namespace: ref.slice(ref.indexOf(":") + 1, ref.indexOf("/")),
+        name: ref.slice(ref.indexOf("/") + 1),
+        title: null,
+        description: null,
+        owner,
+        system: null,
+        lifecycle: null,
+        type: null,
+        tags: [],
+      });
+      const entities = [
+        entity("component:default/payment-service", "group:default/payments-team"),
+        entity("component:default/payment-gateway"),
+        entity("component:billing/payments"),
+        entity("system:default/payments"),
+      ];
+      const open = async (mods: { metaKey?: boolean; ctrlKey?: boolean } = { metaKey: true }) => {
+        await screen.findByTestId("up-to-date");
+        fireEvent.keyDown(document, { key: "k", ...mods });
+        return screen.findByRole("combobox");
+      };
+      const search = (input: HTMLElement, value: string) => fireEvent.input(input, { target: { value } });
+      const row = (text: string) => screen.queryAllByRole("option").find((o) => o.textContent?.includes(text));
+      const renderHome = (path?: string) =>
+        render(() => <Home source={synced} onSynced={() => {}} onDisconnected={() => {}} />, path);
+
+      beforeEach(() => {
+        localStorage.clear();
+        vi.mocked(commands.planSync).mockResolvedValue(ok(upToDate));
+        vi.mocked(commands.listEntities).mockResolvedValue(ok(entities));
+        vi.mocked(commands.myTeam).mockResolvedValue(ok("group:default/payments-team"));
+      });
+      afterEach(() => setTheme("system"));
+
+      it("opens with Cmd+K and Enter opens the entity page", async () => {
+        renderHome();
+        const input = await open();
+        search(input, "payment-s");
+        fireEvent.keyDown(input, { key: "Enter" });
+        await waitFor(() => expect(history.get()).toBe("/e/component/default/payment-service"));
+        expect(screen.queryByRole("combobox")).toBeNull();
+      });
+
+      it("opens with Ctrl+K too", async () => {
+        renderHome();
+        expect(await open({ ctrlKey: true })).toBeTruthy();
+      });
+
+      it("lists the entity pages you visited first, as recent", async () => {
+        renderHome("/e/component/default/payment-gateway");
+        await screen.findByTestId("entity-page");
+        await open();
+        const first = screen.getAllByRole("option")[0];
+        expect(first.textContent).toContain("payment-gateway");
+        expect(first.textContent).toContain("recent");
+        expect(localStorage.getItem("pharos.recentEntities:/tmp/platform")).toBe(
+          '["component:default/payment-gateway"]',
+        );
+      });
+
+      it("marks your team's entities, and works without a team", async () => {
+        renderHome();
+        let input = await open();
+        search(input, "payment");
+        await waitFor(() => expect(row("payment-service")?.textContent).toContain("yours"));
+        expect(row("payment-gateway")?.textContent).not.toContain("yours");
+        cleanup();
+
+        vi.mocked(commands.myTeam).mockResolvedValue({ status: "error", error: { kind: "internal", message: "x" } });
+        renderHome();
+        input = await open();
+        search(input, "payment");
+        expect(row("payment-service")?.textContent).not.toContain("yours");
+      });
+
+      it("opens an entity outside the default namespace", async () => {
+        renderHome();
+        const input = await open();
+        search(input, "payments");
+        const component = screen.getAllByRole("option").find((o) => o.textContent?.includes("Component"));
+        fireEvent.click(component!);
+        await waitFor(() => expect(history.get()).toBe("/e/component/billing/payments"));
+      });
+
+      it("does not open from a text field or over another dialog", async () => {
+        renderHome();
+        await screen.findByTestId("up-to-date");
+        const field = document.createElement("input");
+        document.body.append(field);
+        fireEvent.keyDown(field, { key: "k", metaKey: true });
+        expect(screen.queryByRole("combobox")).toBeNull();
+        field.remove();
+
+        fireEvent.click(sidebar().getByRole("button", { name: "+ New dashboard" }));
+        await screen.findByRole("dialog");
+        fireEvent.keyDown(document, { key: "k", metaKey: true });
+        expect(screen.queryByRole("combobox")).toBeNull();
+      });
+
+      it("runs actions", async () => {
+        vi.mocked(commands.getSettings).mockResolvedValue(
+          ok({ source: synced, platform: null, inputs: [], secrets: [], unused: [] }),
+        );
+        vi.mocked(commands.getSearchPath).mockResolvedValue(ok([]));
+        renderHome();
+        await waitFor(() => expect(commands.listDashboards).toHaveBeenCalledTimes(2));
+        let input = await open();
+        search(input, "refresh all");
+        fireEvent.keyDown(input, { key: "Enter" });
+        await waitFor(() => expect(commands.listDashboards).toHaveBeenCalledTimes(3));
+
+        input = await open();
+        search(input, "theme: dark");
+        fireEvent.keyDown(input, { key: "Enter" });
+        expect(document.documentElement.dataset.theme).toBe("dark");
+
+        input = await open();
+        search(input, "settings");
+        fireEvent.keyDown(input, { key: "Enter" });
+        await waitFor(() => expect(history.get()).toBe("/settings"));
+
+        input = await open();
+        search(input, "new dashboard");
+        fireEvent.keyDown(input, { key: "Enter" });
+        expect(await screen.findByRole("dialog", { name: "New dashboard" })).toBeTruthy();
+      });
+
+      it("hands focus to the New dashboard dialog and back to the opener", async () => {
+        renderHome();
+        await screen.findByTestId("up-to-date");
+        const opener = sidebar().getByRole("button", { name: "Settings" });
+        opener.focus();
+        fireEvent.keyDown(opener, { key: "k", metaKey: true });
+        const input = await screen.findByRole("combobox");
+        search(input, "new dashboard");
+        fireEvent.keyDown(input, { key: "Enter" });
+        const dialog = await screen.findByRole("dialog", { name: "New dashboard" });
+        expect(dialog.contains(document.activeElement)).toBe(true);
+        fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+        await waitFor(() => expect(document.activeElement).toBe(opener));
+      });
+
+      it("offers Sync now only when Home does", async () => {
+        renderHome();
+        let input = await open();
+        search(input, "sync now");
+        expect(row("Sync now")).toBeTruthy();
+        cleanup();
+
+        vi.mocked(commands.pendingSync).mockResolvedValue(
+          ok({ ...update, needs_consent: true, capability_changes: firstPlan.capability_changes }),
+        );
+        renderHome();
+        await screen.findByText("Approve and apply");
+        fireEvent.keyDown(document, { key: "k", metaKey: true });
+        input = await screen.findByRole("combobox");
+        search(input, "sync now");
+        expect(row("Sync now")).toBeUndefined();
       });
     });
 

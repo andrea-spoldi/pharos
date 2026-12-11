@@ -6,6 +6,7 @@ import { sidebarMode, toggleSidebar } from "../sidebar";
 import { PharosMark } from "./PharosMark";
 import { shortCommit } from "./SyncReview";
 import type { CatalogKind } from "../catalog";
+import { shortcutBlocked } from "../shortcuts";
 
 const label = (d: DashboardView) => d.metadata.title ?? d.metadata.name;
 
@@ -17,13 +18,6 @@ export function repoName(url: string): string {
     .split(/[/:]/)
     .filter(Boolean);
   return parts.length >= 2 ? parts.slice(-2).join("/") : url;
-}
-
-/** The shortcut must not steal `\` from a text field or fire behind an open dialog. */
-function shortcutBlocked(e: KeyboardEvent): boolean {
-  const t = e.target;
-  if (t instanceof Element && t.closest("input, textarea, select, [contenteditable]")) return true;
-  return document.querySelector('dialog[open], [role="dialog"]') !== null;
 }
 
 /**

@@ -414,3 +414,27 @@ fn no_page_means_no_presets() {
     // The untyped page declares none.
     assert!(engine.entity_sections(SITE).unwrap().presets.is_empty());
 }
+
+#[test]
+fn my_team_is_the_normalised_group_ref() {
+    let f = fixture();
+    let engine = with_team(&f);
+    assert_eq!(
+        engine.my_team().unwrap().as_deref(),
+        Some("group:default/payments-team")
+    );
+    // The palette marks "yours" by plain string equality with the owner.
+    let odd = engine
+        .list_entities(&Default::default())
+        .unwrap()
+        .into_iter()
+        .find(|e| e.entity_ref == ODD)
+        .unwrap();
+    assert_eq!(odd.owner.as_deref(), Some("group:default/payments-team"));
+}
+
+#[test]
+fn my_team_is_none_without_a_team() {
+    let f = fixture();
+    assert_eq!(f.synced_engine().my_team().unwrap(), None);
+}

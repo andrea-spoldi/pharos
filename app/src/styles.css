@@ -1099,6 +1099,75 @@ pre.raw {
   gap: var(--space-2);
 }
 
+/* Command palette (T-012): anchored near the top so a changing list never moves the field. */
+.dialog-backdrop:has(> .palette) {
+  align-items: flex-start;
+  padding-top: 12vh;
+}
+
+.dialog.palette {
+  width: min(36rem, 100%);
+  gap: var(--space-2);
+  padding: var(--space-2);
+}
+
+.palette-input {
+  width: 100%;
+  font-size: 1rem;
+}
+
+.palette-list {
+  max-height: min(24rem, 55vh);
+  overflow-y: auto;
+  margin: 0;
+}
+
+.palette-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.palette-row[aria-selected="true"] {
+  background: var(--accent-wash);
+}
+
+.palette-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.palette-meta {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: 0.8rem;
+}
+
+.palette-kind {
+  color: var(--muted);
+}
+
+.palette-tag {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius);
+  background: var(--accent-wash);
+  color: var(--accent);
+}
+
+.palette-empty,
+.palette-hint {
+  margin: 0;
+  padding: 0 var(--space-2);
+  font-size: 0.85rem;
+}
+
 /* Segmented control (theme switcher): native radios styled as joined segments; the selected
    one wears the accent wash (the Halo Rule). The radios stay keyboard-reachable but unseen. */
 .segmented {

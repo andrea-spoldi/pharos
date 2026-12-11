@@ -87,4 +87,32 @@ describe("Dialog", () => {
     setOpen(false);
     expect(document.activeElement).toBe(opener);
   });
+
+  it("focuses initialFocus instead of the box, and can hide its title visually", () => {
+    let input: HTMLInputElement | undefined;
+    render(() => (
+      <Dialog title="Find" open={true} onClose={() => {}} hideTitle initialFocus={() => input}>
+        <input ref={input} />
+      </Dialog>
+    ));
+    expect(document.activeElement).toBe(input);
+    const dialog = screen.getByRole("dialog", { name: "Find" });
+    expect(dialog.querySelector("h2")?.classList.contains("sr-only")).toBe(true);
+    expect(dialog.querySelector(".dialog-actions")).toBeNull();
+  });
+
+  it("owns Escape: listeners behind the modal (a drawer) don't see it", () => {
+    const onClose = vi.fn();
+    const behind = vi.fn();
+    document.addEventListener("keydown", behind);
+    render(() => (
+      <Dialog title="Pick" open={true} onClose={onClose}>
+        <p>Body</p>
+      </Dialog>
+    ));
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    document.removeEventListener("keydown", behind);
+    expect(onClose).toHaveBeenCalled();
+    expect(behind).not.toHaveBeenCalled();
+  });
 });

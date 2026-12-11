@@ -186,6 +186,27 @@ export function AddWidgetDialog(props: {
 
 const title = (d: DashboardView) => d.metadata.title ?? d.metadata.name;
 
+/** The create dialog behind "+ New dashboard" (and the palette's action). */
+export function NewDashboardDialog(props: {
+  open: boolean;
+  onClose: () => void;
+  onCreated: (created: DashboardView) => void;
+}) {
+  return (
+    <TitleDialog
+      heading="New dashboard"
+      confirm="Create"
+      initial=""
+      open={props.open}
+      onClose={props.onClose}
+      onSubmit={async (t) => {
+        const created = await unwrap(commands.createDashboard(t));
+        props.onCreated(created);
+      }}
+    />
+  );
+}
+
 /** "+ New dashboard" and its create dialog; `onCreated` gets the new dashboard to refresh and open. */
 export function NewDashboardButton(props: { class?: string; onCreated: (created: DashboardView) => void }) {
   const [open, setOpen] = createSignal(false);
@@ -194,17 +215,7 @@ export function NewDashboardButton(props: { class?: string; onCreated: (created:
       <button type="button" class={props.class} onClick={() => setOpen(true)}>
         <span class="nav-mono">+</span> <span class="nav-label">New dashboard</span>
       </button>
-      <TitleDialog
-        heading="New dashboard"
-        confirm="Create"
-        initial=""
-        open={open()}
-        onClose={() => setOpen(false)}
-        onSubmit={async (t) => {
-          const created = await unwrap(commands.createDashboard(t));
-          props.onCreated(created);
-        }}
-      />
+      <NewDashboardDialog open={open()} onClose={() => setOpen(false)} onCreated={props.onCreated} />
     </>
   );
 }
