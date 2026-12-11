@@ -28,10 +28,28 @@ export function checkBrandingDir(dir) {
   for (const [key, value] of Object.entries(required)) {
     if (typeof value !== "string" || !value.trim()) throw new Error(`${overlayPath} must set ${key}`);
   }
-  if (overlay.identifier === PLAIN_IDENTIFIER) {
+  const unexpected = disallowedKeys(overlay);
+  if (unexpected.length) {
+    throw new Error(`${overlayPath} may only set productName, identifier, version and app.windows[].title; found ${unexpected.join(", ")}`);
+  }
+  // Case-insensitive: macOS paths are, so IO.Pharos.Desktop would share plain Pharos's data folder.
+  if (overlay.identifier.toLowerCase() === PLAIN_IDENTIFIER) {
     throw new Error(`${overlayPath}: identifier must differ from ${PLAIN_IDENTIFIER}, or the build shares plain Pharos's data and secrets`);
   }
   return { platformPath, overlay, iconPath };
+}
+
+/** Keys outside the allow-list: a brand must not loosen the CSP or run its own build commands. */
+function disallowedKeys(overlay) {
+  const out = Object.keys(overlay)
+    .filter((k) => !["productName", "identifier", "version", "app"].includes(k));
+  if (overlay.app && typeof overlay.app === "object") {
+    out.push(...Object.keys(overlay.app).filter((k) => k !== "windows").map((k) => `app.${k}`));
+    (Array.isArray(overlay.app.windows) ? overlay.app.windows : []).forEach((w, i) =>
+      out.push(...Object.keys(w ?? {}).filter((k) => k !== "title").map((k) => `app.windows[${i}].${k}`)),
+    );
+  }
+  return out;
 }
 
 /**

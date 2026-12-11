@@ -16,7 +16,8 @@ branding/acme/
 
 - `platform.json`: `url` is required; `branch` defaults to `main`. Unknown keys are rejected.
 - `tauri.conf.json` is merged over `src-tauri/tauri.conf.json`. `productName`, `identifier` and the
-  window `title` are required. The identifier must not be `io.pharos.desktop`: it decides the
+  window `title` are required; `version` is the only other key allowed, so a brand can't loosen the
+  CSP or run its own build commands. The identifier must not be `io.pharos.desktop`: it decides the
   app's data folder and keychain entries, so each brand keeps its own.
 
 ## Build

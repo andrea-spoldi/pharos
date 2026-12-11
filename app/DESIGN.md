@@ -320,7 +320,7 @@ gap, and labels sit 0.25rem above their fields.
   padding. Settings fields cap at 32rem. Sections are separated by a Fog Soft rule and 1rem
   of padding. A branded build's Onboarding (T-013) replaces the form with the product name as
   the `h1`, the built-in repo in `code`, one primary **Connect** and a link button
-  "Use a different repo…" that brings back the form.
+  "Use a different repo…" that brings back the form; the form then offers "Use the built-in repo".
 - **App shell:** a two-column grid — the sidebar (240px open, 56px as a rail) beside the
   main area (padding 1rem by 2rem, 1rem gaps). The sidebar is sticky at full window height
   and scrolls inside itself; its width change eases over 150ms under the motion guard. Above

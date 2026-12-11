@@ -34,11 +34,12 @@ export function Onboarding(props: {
       return null;
     }
   });
-  const [different, setDifferent] = createSignal(false);
-  // After leaving another repo, its URL is what the user wants back, so the form opens pre-filled.
+  // The user's explicit pick; until then, leaving another repo opens the form pre-filled with it.
+  const [choice, setChoice] = createSignal<"bundled" | "other">();
   const oneClick = () => {
     const b = bundled();
-    return b && !different() && (!props.initialUrl || props.initialUrl === b.url) ? b : undefined;
+    if (!b || choice() === "other") return undefined;
+    return choice() === "bundled" || !props.initialUrl || props.initialUrl === b.url ? b : undefined;
   };
 
   const connect = async (clone: () => Promise<RepoSource>) => {
@@ -57,8 +58,12 @@ export function Onboarding(props: {
     e.preventDefault();
     void connect(() => unwrap(commands.addSource(url(), branch())));
   };
+  const useBundled = () => {
+    setChoice("bundled");
+    setError(undefined);
+  };
   const useDifferent = () => {
-    setDifferent(true);
+    setChoice("other");
     setError(undefined);
     if (props.initialUrl === bundled()?.url) setUrl("");
   };
@@ -171,6 +176,11 @@ export function Onboarding(props: {
               </span>
             </Show>
           </div>
+          <Show when={bundled()}>
+            <button type="button" class="link" disabled={busy()} onClick={useBundled}>
+              Use the built-in repo
+            </button>
+          </Show>
         </form>
       </Show>
 

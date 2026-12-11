@@ -32,6 +32,7 @@ plain Pharos is already connected.
    `/tmp/pharos-other` and connect. Expected: it connects to that repo.
 3. **Settings → Disconnect…** again. Expected: the form opens pre-filled with `/tmp/pharos-other`
    (you came from another repo), and the heading is "Connect your platform repo".
+4. Click **Use the built-in repo**. Expected: the **Example Platform** one-click screen again.
 
 ## Errors
 

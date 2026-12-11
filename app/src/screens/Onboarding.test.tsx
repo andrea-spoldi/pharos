@@ -164,12 +164,31 @@ describe("Onboarding", () => {
       expect(document.querySelector("input[name=url]")).toBeNull();
     });
 
+    it("goes back to the built-in repo from the form", async () => {
+      vi.mocked(commands.connectBundled).mockResolvedValue(ok(source));
+      render(() => <Onboarding onConnected={() => {}} />);
+      await screen.findByRole("heading", { name: "Acme Pharos" });
+      fireEvent.click(screen.getByRole("button", { name: "Use a different repo…" }));
+      fireEvent.click(screen.getByRole("button", { name: "Use the built-in repo" }));
+      expect(screen.getByRole("heading", { name: "Acme Pharos" })).toBeTruthy();
+      fireEvent.click(connect());
+      await waitFor(() => expect(commands.connectBundled).toHaveBeenCalledTimes(1));
+    });
+
+    it("offers the built-in repo after leaving another repo", async () => {
+      render(() => <Onboarding onConnected={() => {}} initialUrl="/repos/team" />);
+      fireEvent.click(await screen.findByRole("button", { name: "Use the built-in repo" }));
+      expect(screen.getByRole("heading", { name: "Acme Pharos" })).toBeTruthy();
+      expect(document.querySelector("input[name=url]")).toBeNull();
+    });
+
     it("falls back to the form when the build has no repo", async () => {
       vi.mocked(commands.bundledPlatform).mockResolvedValue(ok(null));
       render(() => <Onboarding onConnected={() => {}} />);
       expect(await screen.findByRole("heading", { name: "Connect your platform repo" })).toBeTruthy();
       await screen.findByTestId("git-version");
       expect(document.querySelector("input[name=url]")).not.toBeNull();
+      expect(screen.queryByRole("button", { name: "Use the built-in repo" })).toBeNull();
     });
 
     it("falls back to the form when the call fails", async () => {
