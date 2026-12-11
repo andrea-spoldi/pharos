@@ -112,6 +112,9 @@ npm run dev                 # starts Vite + the Tauri window (first build takes 
 | `npm run check` | Typecheck + frontend tests |
 | `cargo run -p pharos-cli -- lint <repo> [--format json]` | Validate a platform repo, as platform CI would |
 | `INSTA_UPDATE=always cargo test -p pharos-manifest` | Accept lint snapshot changes, then review `git diff` |
+| `npm run dev:branded -- branding/<brand>` | Run the app as a branded build (name, icon, built-in repo) |
+| `npm run build:branded -- branding/<brand>` | Package a branded build; see `branding/README.md` |
+| `npm run test:scripts` | Tests for the build scripts in `scripts/` |
 
 CI (`.github/workflows/ci.yml`) runs all of the above on macOS and Ubuntu and fails if
 `app/src/bindings.ts` differs from what `cargo test` generates. Never edit that file by hand.
@@ -129,6 +132,7 @@ crates/pharos-manifest/    kinds, parsing, validation, capability derivation (no
 crates/pharos-engine/      git sync, SQLite state, plan → consent → apply (no Tauri)
 crates/pharos-cli/         `pharos lint`
 examples/platform-repo/     a complete platform repo used by tests and the demo
+branding/                   branded-build folders (name, icon, app id, built-in repo); scripts/ builds them
 docs/demos/                 per-slice acceptance scripts
 SESSIONS.md                 backlog, decisions (D-001…), session log
 ```

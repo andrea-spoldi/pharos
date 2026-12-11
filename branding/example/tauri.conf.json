@@ -1,0 +1,11 @@
+{
+  "productName": "Example Platform",
+  "identifier": "io.pharos.example",
+  "app": {
+    "windows": [
+      {
+        "title": "Example Platform"
+      }
+    ]
+  }
+}

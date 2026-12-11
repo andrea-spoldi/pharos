@@ -1,11 +1,16 @@
 {
   "name": "pharos-root",
   "private": true,
-  "workspaces": ["app"],
+  "workspaces": [
+    "app"
+  ],
   "scripts": {
     "tauri": "tauri",
     "dev": "tauri dev",
-    "check": "npm run typecheck -w app && npm test -w app"
+    "check": "npm run typecheck -w app && npm test -w app",
+    "test:scripts": "node --test scripts/*.test.mjs",
+    "build:branded": "node scripts/build-branded.mjs",
+    "dev:branded": "node scripts/build-branded.mjs --dev"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.12.4"
