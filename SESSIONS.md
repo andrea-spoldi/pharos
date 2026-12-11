@@ -6,11 +6,12 @@
 > History (closed tasks, all completed records, full decision text): `docs/sessions-archive.md`.
 
 ## Current session
-**S-033** (2026-12-10 → 2026-12-11) — goal: T-012 command palette, then T-013 pre-configured build. Status: closed. T-012 done (PR #42, D-059); T-013 done (PR #43, D-060). Next session: T-039 UI review pass, then T-040 entity ingestion.
+**S-034** (2026-12-11) — goal: T-041 Night Beam app icon + theme-aware in-app logo, then T-039 UI review pass. Status: in-progress.
 
 ## Open backlog
 | ID | Slice | Title | Size | Status |
 |---|---|---|---|---|
+| T-041 | — | Night Beam app icon + theme-aware in-app logo | S | in-progress |
 | T-039 | — | UI review pass across the app | S | pending |
 | T-040 | — | Define ways of working (entity ingestion into the platform repo) | S | pending |
 | T-014 | 14 | Environments + row filter (team picker moves to T-037a) | M | pending |
@@ -24,8 +25,9 @@ Active decisions are summarised in the JSON below (superseded ones only in the a
 {
   "project": "pharos",
   "updated": "2026-12-11",
-  "current_session": {"id":"S-033","goal":"T-012 command palette, then T-013 pre-configured build","task_ref":"T-013","started":"2026-12-10","closed":"2026-12-11","status":"closed","blocker":null},
+  "current_session": {"id":"S-034","goal":"T-041 Night Beam app icon + theme-aware in-app logo, then T-039 UI review pass","task_ref":"T-041","started":"2026-12-11","status":"in-progress","blocker":null},
   "backlog": [
+    {"id":"T-041","title":"Night Beam app icon + theme-aware in-app logo","description":"From TASK.md + pharos-icon-night.zip (S-034): app icon = glossy Night Beam (src-tauri/icons, icns via iconutil, separate small-size render, no tauri icon); BrandIcon with two <img> (Daylight/Night Beam) toggled by the dark-token selectors in Sidebar and NarrowBar; PharosMark kept for one-colour uses; README heroes + social preview source; DESIGN.md Brand section; sources kept in pharos-brand/","size":"S","priority":14,"status":"in-progress","tags":["ui","brand"]},
     {"id":"T-039","title":"UI review pass","description":"Pause after T-012/T-013 (S-033) to review the UI across the app (Harbour Light, sidebar, catalog, entity pages, customize panel) and collect fixes into tasks","size":"S","priority":15,"status":"pending","tags":["ui","review"]},
     {"id":"T-040","title":"Define ways of working: entity ingestion","description":"Raised in S-033: decide how platform teams get catalog entities into the platform repo (hand-written YAML vs CI collect recipes from GitLab/GitHub, see docs/catalog.md), ownership and review flow; output is a decision + docs, may spawn tasks","size":"S","priority":15,"status":"pending","tags":["product","catalog"]},
     {"id":"T-014","title":"Environments + row filter","description":"Env switcher, {{ env.X }}, team picker from catalog, row filter (restart-plan §6.1). S-020: the catalog team picker / \"my team\" moves to T-037a (spec.catalog.team); this task keeps the env switcher, {{ env.X }} and row filter","size":"M","priority":16,"status":"pending","tags":["slice-14"]},
