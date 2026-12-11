@@ -1,7 +1,7 @@
 mod commands;
 
 use commands::AppState;
-use pharos_engine::Engine;
+use pharos_engine::{Engine, KeyringStore};
 use tauri::Manager;
 use tauri_specta::{Builder, collect_commands};
 
@@ -22,6 +22,8 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             commands::git_version,
             commands::get_source,
             commands::add_source,
+            commands::bundled_platform,
+            commands::connect_bundled,
             commands::plan_sync,
             commands::list_entities,
             commands::get_entity,
@@ -87,7 +89,9 @@ pub fn run() {
         .invoke_handler(builder.invoke_handler())
         .setup(move |app| {
             builder.mount_events(app);
-            let engine = Engine::open(&app.path().app_data_dir()?)?;
+            // Secrets follow the app identifier, so a branded build never shares them (T-013).
+            let keyring = KeyringStore::new(app.config().identifier.clone());
+            let engine = Engine::open_with(&app.path().app_data_dir()?, Box::new(keyring))?;
             app.manage(AppState::new(engine));
             Ok(())
         })
@@ -115,6 +119,15 @@ mod tests {
             checked += 1;
         }
         assert!(checked > 0, "no capability files found");
+    }
+
+    /// Plain Pharos keeps reading the secrets it stored before keyrings followed the identifier.
+    #[test]
+    fn default_identifier_is_the_legacy_keyring_service() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tauri.conf.json");
+        let conf: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(path).expect("read conf")).expect("json");
+        assert_eq!(conf["identifier"], pharos_engine::KEYRING_SERVICE);
     }
 
     /// Regenerates bindings; CI fails if the committed file drifts (`git diff --exit-code`).

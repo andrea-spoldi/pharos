@@ -53,6 +53,11 @@ impl SecretStore for KeyringStore {
     }
 }
 
+/// `<platform>/<SECRET_NAME>`.
+pub(crate) fn account(platform: &str, name: &str) -> String {
+    format!("{platform}/{name}")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -64,9 +69,4 @@ mod tests {
             "com.acme.pharos"
         );
     }
-}
-
-/// `<platform>/<SECRET_NAME>`.
-pub(crate) fn account(platform: &str, name: &str) -> String {
-    format!("{platform}/{name}")
 }

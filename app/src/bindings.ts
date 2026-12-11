@@ -12,6 +12,9 @@ export const commands = {
 	 *  and git is limited to `file`/`git`/`http(s)`/`ssh` transports (see engine `git.rs`).
 	 */
 	addSource: (url: string, branch: string) => typedError<RepoSource, CommandError>(__TAURI_INVOKE("add_source", { url, branch })),
+	bundledPlatform: () => typedError<BundledPlatformInfo | null, CommandError>(__TAURI_INVOKE("bundled_platform")),
+	/**  Clones the built-in repo. Takes no arguments: the URL comes from the binary, never the UI. */
+	connectBundled: () => typedError<RepoSource, CommandError>(__TAURI_INVOKE("connect_bundled")),
 	planSync: () => typedError<SyncPlan, CommandError>(__TAURI_INVOKE("plan_sync")),
 	/**
 	 *  Catalog entities of the last applied sync matching `filter` (plain strings only),
@@ -110,6 +113,13 @@ export const commands = {
 };
 
 /* Types */
+/**  What onboarding shows for a branded build; the URL is display-only and never sent back. */
+export type BundledPlatformInfo = {
+	name: string,
+	url: string,
+	branch: string,
+};
+
 /**  What a widget may touch, derived from its `source` (plus `permissions` widening). */
 export type Capabilities = {
 	/**  Origins, e.g. `https://gitlab.com`. */
@@ -296,7 +306,9 @@ export type EntitySummary = {
 };
 
 /**  What the UI branches on; `message` is for display only. */
-export type ErrorKind = "gitMissing" | "git" | "gitTimedOut" | "sourceExists" | "noSource" | "invalidBranch" | "noPendingSync" | "lintErrors" | 
+export type ErrorKind = "gitMissing" | "git" | "gitTimedOut" | "sourceExists" | "noSource" | 
+/**  `connect_bundled` on a build without a built-in repo. */
+"noBundledPlatform" | "invalidBranch" | "noPendingSync" | "lintErrors" | 
 /**  The widget has capabilities its approved set does not cover yet. */
 "needsApproval" | "stalePlan" | "unknownWidget" | 
 /**  A dashboard id that does not exist. */

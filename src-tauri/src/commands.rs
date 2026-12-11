@@ -3,9 +3,9 @@
 //! be taken on the main thread.
 
 use pharos_engine::{
-    ChoiceTarget, CommandError as RunCommandError, DashboardView, Engine, EngineError,
-    EntityDetail, EntityFilter, EntitySections, EntitySummary, FileError, GitError, HttpError,
-    PlacementGeometry, Report, SettingsView, Source, StoredKind, SyncPlan, WidgetData,
+    BundledPlatform, ChoiceTarget, CommandError as RunCommandError, DashboardView, Engine,
+    EngineError, EntityDetail, EntityFilter, EntitySections, EntitySummary, FileError, GitError,
+    HttpError, PlacementGeometry, Report, SettingsView, Source, StoredKind, SyncPlan, WidgetData,
     WidgetSummary,
 };
 use pharos_manifest::{Platform, Widget};
@@ -36,6 +36,8 @@ pub enum ErrorKind {
     GitTimedOut,
     SourceExists,
     NoSource,
+    /// `connect_bundled` on a build without a built-in repo.
+    NoBundledPlatform,
     InvalidBranch,
     NoPendingSync,
     LintErrors,
@@ -95,6 +97,7 @@ impl From<EngineError> for CommandError {
             EngineError::Git(GitError::TimedOut { .. }) => ErrorKind::GitTimedOut,
             EngineError::SourceExists => ErrorKind::SourceExists,
             EngineError::NoSource => ErrorKind::NoSource,
+            EngineError::NoBundledPlatform => ErrorKind::NoBundledPlatform,
             EngineError::InvalidBranch(_) => ErrorKind::InvalidBranch,
             EngineError::NoPendingSync => ErrorKind::NoPendingSync,
             EngineError::LintErrors(_) => ErrorKind::LintErrors,
@@ -212,6 +215,52 @@ pub async fn add_source(
 ) -> CmdResult<Source> {
     let url = expand_home(url.trim(), std::env::var("HOME").ok().as_deref());
     with_engine(state, move |e| e.add_source(&url, branch.trim())).await
+}
+
+/// The branded build's platform repo, written by `build.rs` (`null` when unbranded).
+const EMBEDDED_PLATFORM: &str = include_str!(concat!(env!("OUT_DIR"), "/bundled_platform.json"));
+
+/// `build.rs` already validated it, so a parse failure here is a build bug.
+fn embedded_platform(raw: &str) -> Option<BundledPlatform> {
+    match raw.trim() {
+        "null" => None,
+        raw => {
+            Some(BundledPlatform::parse(raw).expect("build.rs embeds a validated platform.json"))
+        }
+    }
+}
+
+/// What onboarding shows for a branded build; the URL is display-only and never sent back.
+#[derive(Debug, Clone, Serialize, specta::Type)]
+pub struct BundledPlatformInfo {
+    pub name: String,
+    pub url: String,
+    pub branch: String,
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn bundled_platform(app: tauri::AppHandle) -> CmdResult<Option<BundledPlatformInfo>> {
+    Ok(
+        embedded_platform(EMBEDDED_PLATFORM).map(|p| BundledPlatformInfo {
+            name: app
+                .config()
+                .product_name
+                .clone()
+                .unwrap_or_else(|| "Pharos".into()),
+            url: p.url,
+            branch: p.branch,
+        }),
+    )
+}
+
+/// Clones the built-in repo. Takes no arguments: the URL comes from the binary, never the UI.
+#[tauri::command]
+#[specta::specta]
+pub async fn connect_bundled(state: State<'_, AppState>) -> CmdResult<Source> {
+    let platform = embedded_platform(EMBEDDED_PLATFORM).ok_or(EngineError::NoBundledPlatform)?;
+    let url = expand_home(&platform.url, std::env::var("HOME").ok().as_deref());
+    with_engine(state, move |e| e.add_source(&url, &platform.branch)).await
 }
 
 /// git does not expand `~`, but it is how people type local paths.
@@ -643,6 +692,24 @@ mod tests {
         );
         assert_eq!(expand_home("~other/repo", home), "~other/repo");
         assert_eq!(expand_home("~/src/repo", None), "~/src/repo");
+    }
+
+    #[test]
+    fn embedded_null_is_none() {
+        assert_eq!(embedded_platform("null"), None);
+    }
+
+    #[test]
+    fn embedded_json_is_parsed() {
+        let p = embedded_platform(r#"{"url":"/tmp/x","branch":"dev"}"#).expect("some");
+        assert_eq!((p.url.as_str(), p.branch.as_str()), ("/tmp/x", "dev"));
+    }
+
+    #[test]
+    fn plain_build_has_no_bundled_platform() {
+        if option_env!("PHAROS_PLATFORM_CONFIG").is_none() {
+            assert_eq!(embedded_platform(EMBEDDED_PLATFORM), None);
+        }
     }
 
     fn report(link: Option<&str>) -> Report {

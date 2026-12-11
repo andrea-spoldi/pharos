@@ -63,6 +63,8 @@ pub enum EngineError {
     SourceExists,
     #[error("no platform repo is configured")]
     NoSource,
+    #[error("this build has no built-in platform repo")]
+    NoBundledPlatform,
     #[error("invalid branch name `{0}`")]
     InvalidBranch(String),
     #[error("no sync is waiting for review")]
