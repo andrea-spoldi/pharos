@@ -108,3 +108,27 @@ export function rankPalette(query: string, items: PaletteItem[], recent: string[
   });
   return scored.slice(0, limit).map((s) => s.i);
 }
+
+const recentKey = (sourceUrl: string) => `pharos.recentEntities:${sourceUrl}`;
+
+/** Entity pages opened from this source, newest first (per device, never sent to the engine). */
+export function loadRecent(sourceUrl: string): string[] {
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(recentKey(sourceUrl)) ?? "[]");
+    if (!Array.isArray(raw)) return [];
+    return raw.filter((r): r is string => typeof r === "string").slice(0, RECENT_MAX);
+  } catch {
+    return [];
+  }
+}
+
+/** Records `ref` as the newest recent page and returns the new list. */
+export function pushRecent(sourceUrl: string, ref: string): string[] {
+  const next = [ref, ...loadRecent(sourceUrl).filter((r) => r !== ref)].slice(0, RECENT_MAX);
+  try {
+    localStorage.setItem(recentKey(sourceUrl), JSON.stringify(next));
+  } catch {
+    // A non-persisted visit still counts for this session's list.
+  }
+  return next;
+}

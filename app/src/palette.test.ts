@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { ACTION_LABELS, type ActionId, matchTier, type PaletteItem, rankPalette } from "./palette";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ACTION_LABELS, type ActionId, loadRecent, matchTier, type PaletteItem, pushRecent, rankPalette } from "./palette";
 
 const ent = (ref: string, opts: { title?: string; mine?: boolean } = {}): PaletteItem => {
   const kind = ref.slice(0, ref.indexOf(":"));
@@ -96,5 +96,50 @@ describe("rankPalette", () => {
     expect(rankPalette("them", items, []).map(key)).toEqual(["action:theme-dark", "action:theme-light", "action:theme-system"]);
     const noSync = items.filter((i) => !(i.type === "action" && i.id === "sync"));
     expect(rankPalette("sync", noSync, [])).toEqual([]);
+  });
+});
+
+describe("recent entity pages", () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => vi.restoreAllMocks());
+
+  it("moves a revisited ref to the front without duplicating it", () => {
+    pushRecent("/repo", "a");
+    pushRecent("/repo", "b");
+    expect(pushRecent("/repo", "a")).toEqual(["a", "b"]);
+    expect(loadRecent("/repo")).toEqual(["a", "b"]);
+    expect(localStorage.getItem("pharos.recentEntities:/repo")).toBe('["a","b"]');
+  });
+
+  it("keeps the 8 newest", () => {
+    for (let n = 0; n < 10; n++) pushRecent("/repo", `r${n}`);
+    expect(loadRecent("/repo")).toEqual(["r9", "r8", "r7", "r6", "r5", "r4", "r3", "r2"]);
+  });
+
+  it("keeps one list per source URL", () => {
+    pushRecent("/one", "a");
+    pushRecent("/two", "b");
+    expect(loadRecent("/one")).toEqual(["a"]);
+    expect(loadRecent("/two")).toEqual(["b"]);
+  });
+
+  it("reads malformed storage as empty, dropping non-strings", () => {
+    localStorage.setItem("pharos.recentEntities:/repo", "{nope");
+    expect(loadRecent("/repo")).toEqual([]);
+    localStorage.setItem("pharos.recentEntities:/repo", '{"a":1}');
+    expect(loadRecent("/repo")).toEqual([]);
+    localStorage.setItem("pharos.recentEntities:/repo", '["a",3,null,"b"]');
+    expect(loadRecent("/repo")).toEqual(["a", "b"]);
+  });
+
+  it("survives unavailable storage", () => {
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    expect(loadRecent("/repo")).toEqual([]);
+    expect(pushRecent("/repo", "a")).toEqual(["a"]);
   });
 });
