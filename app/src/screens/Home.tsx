@@ -1,5 +1,5 @@
 import { useLocation, useNavigate, useParams } from "@solidjs/router";
-import { createResource, createSignal, Match, onMount, Show, Switch } from "solid-js";
+import { createEffect, createResource, createSignal, Match, on, onCleanup, onMount, Show, Switch } from "solid-js";
 import { commands, type DashboardView, type RepoSource, type SyncPlan } from "../bindings";
 import { type IpcError, toIpcError, unwrap } from "../ipc";
 import { NarrowBar } from "../components/NarrowBar";
@@ -10,7 +10,13 @@ import { narrow } from "../viewport";
 import { Dashboards, safeDecode } from "./Dashboards";
 import { Settings } from "./Settings";
 import { AboutYou } from "../components/AboutYou";
-import { kindsPresent, refFromParams, refKind } from "../catalog";
+import { entityPath, kindsPresent, refFromParams, refKind } from "../catalog";
+import { CommandPalette } from "../components/CommandPalette";
+import { NewDashboardDialog } from "../components/DashboardEditor";
+import { ACTION_LABELS, type ActionId, loadRecent, type PaletteItem, pushRecent } from "../palette";
+import { shortcutBlocked } from "../shortcuts";
+import { toggleSidebar } from "../sidebar";
+import { setTheme } from "../theme";
 import { CatalogExplorer } from "./CatalogExplorer";
 import { EntityPage } from "./EntityPage";
 
@@ -90,6 +96,84 @@ export function Home(props: {
   // The engine puts the landing dashboard first; computed once, for the sidebar and the page header.
   const landingId = () => dashboardList()[0]?.id;
   const openDashboard = (id: string) => navigate(`/d/${encodeURIComponent(id)}`);
+
+  // Command palette (T-012): Cmd/Ctrl+K; searches what Home already loaded, plus the user's team.
+  const [paletteOpen, setPaletteOpen] = createSignal(false);
+  const [newDashboard, setNewDashboard] = createSignal(false);
+  const [team] = createResource(
+    () => widgetsVersion(),
+    // No team (or a failed read) only drops the "yours" marker.
+    async () => {
+      try {
+        return await unwrap(commands.myTeam());
+      } catch {
+        return null;
+      }
+    },
+  );
+  const [recent, setRecent] = createSignal(loadRecent(props.source.url));
+  createEffect(
+    on(
+      () => (onEntity() && !neverSynced() ? entityRef() : undefined),
+      (ref) => {
+        if (ref) setRecent(pushRecent(props.source.url, ref));
+      },
+    ),
+  );
+  const paletteItems = (): PaletteItem[] => {
+    const myTeam = team.latest ?? null;
+    const actions = (Object.keys(ACTION_LABELS) as ActionId[])
+      .filter((id) => id !== "sync" || (!neverSynced() && !plan() && !busy()))
+      .map((id): PaletteItem => ({ type: "action", id, label: ACTION_LABELS[id] }));
+    return [
+      ...(entities.latest ?? []).map(
+        (e): PaletteItem => ({
+          type: "entity",
+          ref: e.ref,
+          kind: e.kind,
+          name: e.name,
+          title: e.title,
+          mine: !!myTeam && e.owner === myTeam,
+        }),
+      ),
+      ...dashboardList().map(
+        (d): PaletteItem => ({ type: "dashboard", id: d.id, label: d.metadata.title ?? d.metadata.name }),
+      ),
+      ...actions,
+    ];
+  };
+  const pick = (item: PaletteItem) => {
+    if (item.type === "entity") return navigate(entityPath(item.ref));
+    if (item.type === "dashboard") return openDashboard(item.id);
+    switch (item.id) {
+      case "sync":
+        return void sync();
+      case "refresh":
+        return setWidgetsVersion((v) => v + 1);
+      case "new-dashboard":
+        return setNewDashboard(true);
+      case "settings":
+        return navigate("/settings");
+      case "toggle-sidebar":
+        return toggleSidebar();
+      case "theme-light":
+        return setTheme("light");
+      case "theme-dark":
+        return setTheme("dark");
+      case "theme-system":
+        return setTheme("system");
+    }
+  };
+  onMount(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k" && !shortcutBlocked(e)) {
+        e.preventDefault();
+        setPaletteOpen(true);
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    onCleanup(() => document.removeEventListener("keydown", onKey));
+  });
   // A new dashboard is opened once it is listed, else the unknown-id fallback would bounce to the first.
   const onCreated = async (view: DashboardView) => {
     await refetchDashboards();
@@ -175,6 +259,14 @@ export function Home(props: {
 
   return (
     <div class="app-shell" classList={{ rail: sidebarMode() === "rail" }}>
+      <CommandPalette
+        open={paletteOpen()}
+        onClose={() => setPaletteOpen(false)}
+        items={paletteItems()}
+        recent={recent()}
+        onPick={pick}
+      />
+      <NewDashboardDialog open={newDashboard()} onClose={() => setNewDashboard(false)} onCreated={onCreated} />
       <Show
         when={!narrow()}
         fallback={
