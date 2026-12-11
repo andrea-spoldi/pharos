@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-02T14:31:52.672Z",
+  "generatedAt": "2026-12-11T16:32:37.655Z",
   "title": "Design System: Pharos",
   "extensions": {
     "colorMeta": {
@@ -391,7 +391,16 @@
   "narrative": {
     "northStar": "The Harbour Light",
     "overview": "Pharos is named after a lighthouse, and its interface works like one. The page is a cool tinted neutral, like water at dusk; the widgets are crisp white and lift off it toward a single soft beam at the top of the frame. One blue is the lamp, kept for the places where the developer's attention belongs: the current dashboard in the sidebar, the one primary action, and the prompt that says a widget needs setup. Everything else is quiet — system type, pale tonal surfaces, thin fog-colored borders. The platform team's own content and data fill the frame; Pharos itself stays in the background.\n This is an Operate-mode tool, used daily and at a glance, so density stays moderate and the layout is predictable. The aim for components is **soft and approachable** — developers should feel the app is helping them, not auditing them, even on screens that ask for trust (capability consent, lint errors). That shows up as 6px corners, white widgets separated from the page by a single soft shadow, a low-alpha accent wash that marks the current place, and gentle 150ms transitions.\n Depth here is earned by **inversion plus one shadow**, not by boxes stacked on boxes. The page recedes, the widgets advance, and a single ambient beam gives the frame its one moment of atmosphere. The reduced-motion policy that earlier versions left open is now settled (see Elevation & Depth and Layout). Appearance follows the OS by default and can be pinned to light or dark from Settings.",
-    "keyCharacteristics": ["One accent (Signal Blue), now with a low-alpha wash (`accent-wash`) for the current place.", "Inverted surfaces: a tinted page, white widgets that lift.", "Light and dark follow `prefers-color-scheme`, overridable with `data-theme` on `<html>`.", "System UI type. Mono for anything a machine reads: inputs, paths, hosts, code.", "One shadow family, for overlays and widget hover only. One ambient beam, app-level.", "A single radius (6px) on every enclosed shape; 4px on segments nested inside one.", "Navigation lives in a quiet white sidebar beside the page; the page itself is all data."],
+    "keyCharacteristics": [
+      "One accent (Signal Blue), now with a low-alpha wash (`accent-wash`) for the current place.",
+      "Inverted surfaces: a tinted page, white widgets that lift.",
+      "Light and dark follow `prefers-color-scheme`, overridable with `data-theme` on `<html>`.",
+      "System UI type. Mono for anything a machine reads: inputs, paths, hosts, code.",
+      "One shadow family, for overlays and widget hover only. One ambient beam, app-level.",
+      "A single radius (6px) on every enclosed shape; 4px on segments nested inside one.",
+      "Navigation lives in a quiet white sidebar beside the page; the page itself is all data.",
+      "One Beam, three materials: Night Beam app icon, theme-aware in-app logo (Daylight / Night Beam), flat Beam for one-colour uses."
+    ],
     "rules": [
       {
         "name": "The One Lamp Rule",
@@ -422,9 +431,30 @@
         "name": "The Beam Rule",
         "body": "Exactly one ambient expression of the lighthouse, at the top of the app frame. Never repeated on a widget, a card or a section.",
         "section": "elevation"
+      },
+      {
+        "name": "The Three Materials Rule",
+        "body": "Night Beam for the app icon, the theme's material (Daylight or Night Beam) for the in-app logo, the flat Beam wherever one colour is all there is. Never redraw the Beam, recolour the glossy icons, or put a glossy icon where a single colour is expected.",
+        "section": "colors"
       }
     ],
-    "dos": ["Do use the tokens (`--accent`, `--accent-wash`, `--surface`, `--border`, `--border-soft`, `--shadow-card`, `--space-*`, `--radius`) rather than literal values, and define every new color for both themes.", "Do keep a single primary (Signal Blue) button per view. Make everything else a default or link button.", "Do keep the page tinted and the widgets Open White, so widgets lift off the page.", "Do set paths, hosts, commands, SHAs and inputs in mono (`--mono`).", "Do reuse the shared widget states (empty, loading, error, needs setup) rather than designing new ones for each widget."],
-    "donts": ["Don't add a shadow outside the two allowed places (overlays, widget hover). Resting surfaces separate by tone and a Fog border.", "Don't repeat the beam, or add a second ambient glow. It belongs once, at the top of the frame.", "Don't introduce a second accent hue, or use Signal Blue — solid or washed — for decoration rather than to mark place, action or setup.", "Don't load remote fonts, icon fonts or CDN assets. The strict CSP allows only the app's own scripts and styles.", "Don't use browser `prompt()` or `alert()`. Use the in-app Dialog.", "Don't let the platform's branding replace the Pharos frame. Platform titles appear as content."]
+    "dos": [
+      "Do use the tokens (`--accent`, `--accent-wash`, `--surface`, `--border`, `--border-soft`, `--shadow-card`, `--space-*`, `--radius`) rather than literal values, and define every new color for both themes.",
+      "Do keep a single primary (Signal Blue) button per view. Make everything else a default or link button.",
+      "Do keep the page tinted and the widgets Open White, so widgets lift off the page.",
+      "Do set paths, hosts, commands, SHAs and inputs in mono (`--mono`).",
+      "Do reuse the shared widget states (empty, loading, error, needs setup) rather than designing new ones for each widget.",
+      "Do show the in-app logo through BrandIcon and keep PharosMark for one-colour uses."
+    ],
+    "donts": [
+      "Don't add a shadow outside the two allowed places (overlays, widget hover). Resting surfaces separate by tone and a Fog border.",
+      "Don't repeat the beam, or add a second ambient glow. It belongs once, at the top of the frame.",
+      "Don't introduce a second accent hue, or use Signal Blue — solid or washed — for decoration rather than to mark place, action or setup.",
+      "Don't load remote fonts, icon fonts or CDN assets. The strict CSP allows only the app's own scripts and styles.",
+      "Don't use browser `prompt()` or `alert()`. Use the in-app Dialog.",
+      "Don't let the platform's branding replace the Pharos frame. Platform titles appear as content.",
+      "Don't inline the two brand SVGs; their gradients share ids and WebKit can draw the visible one empty. Keep them as images.",
+      "Don't regenerate the app icons with tauri icon; it throws away the small-size render."
+    ]
   }
 }
