@@ -1845,3 +1845,11 @@ pre.raw {
     transition: margin-right 150ms ease;
   }
 }
+
+/* Onboarding for a branded build (T-013): the built-in repo, then Connect. */
+.bundled-repo-ref code {
+  overflow-wrap: anywhere;
+}
+.bundled-repo > button.link {
+  align-self: flex-start;
+}
