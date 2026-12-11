@@ -6,13 +6,15 @@
 > History (closed tasks, all completed records, full decision text): `docs/sessions-archive.md`.
 
 ## Current session
-**No session in progress.** S-032 closed (2026-12-10): T-038 done (PR #41, D-058); slice 16 complete.
+**S-033** (2026-12-10) — goal: T-012 command palette, then T-013 pre-configured build. Status: in-progress.
 
 ## Open backlog
 | ID | Slice | Title | Size | Status |
 |---|---|---|---|---|
-| T-012 | 12 | Command palette (postponed behind slice 11) | S | pending |
-| T-013 | 13 | Pre-configured build | S | pending |
+| T-012 | 12 | Command palette (postponed behind slice 11) | S | in-progress |
+| T-013 | 13 | Pre-configured build | S | in-progress |
+| T-039 | — | UI review pass across the app | S | pending |
+| T-040 | — | Define ways of working (entity ingestion into the platform repo) | S | pending |
 | T-014 | 14 | Environments + row filter (team picker moves to T-037a) | M | pending |
 | T-016 | — | Decide: block widget runs while a sync is pending review | S | pending |
 | T-017 | — | Feed widget: multi-source news aggregator (after T-007) | M | pending |
@@ -24,10 +26,12 @@ Active decisions are summarised in the JSON below (superseded ones only in the a
 {
   "project": "pharos",
   "updated": "2026-12-10",
-  "current_session": {"id":"S-032","goal":"T-038: example entity sections, docs, slice 16 demo","task_ref":"T-038","started":"2026-12-10","status":"closed","blocker":null},
+  "current_session": {"id":"S-033","goal":"T-012 command palette, then T-013 pre-configured build","task_ref":"T-012","started":"2026-12-10","status":"in-progress","blocker":null},
   "backlog": [
-    {"id":"T-012","title":"Command palette","description":"Postponed in S-017 behind slice 11 (data shaping). Scope notes from S-017 recon: ⌘K overlay reusing the portalled Dialog and the Sidebar shortcut guard; results = dashboards, placed widgets (one per placement, e.g. \"service-catalog · on Home\"; navigate + scroll + focus the frame, which needs an id/tabindex), actions (Sync now, Refresh all = re-run current dashboard widgets without a git fetch via the version bump, New dashboard, Settings, Toggle sidebar, theme). Open question: placed widgets only (proposed) vs also unplaced catalog widgets. S-020: after slice 15, palette results can include catalog entities (entity pages)","size":"S","priority":15,"status":"pending","tags":["slice-12","ui"]},
-    {"id":"T-013","title":"Pre-configured build","description":"Embedded platform.json, app name/icon override","size":"S","priority":15,"status":"pending","tags":["slice-13","distribution"]},
+    {"id":"T-012","title":"Command palette","description":"Postponed in S-017 behind slice 11 (data shaping). Scope notes from S-017 recon: ⌘K overlay reusing the portalled Dialog and the Sidebar shortcut guard; results = dashboards, placed widgets (one per placement, e.g. \"service-catalog · on Home\"; navigate + scroll + focus the frame, which needs an id/tabindex), actions (Sync now, Refresh all = re-run current dashboard widgets without a git fetch via the version bump, New dashboard, Settings, Toggle sidebar, theme). Open question: placed widgets only (proposed) vs also unplaced catalog widgets. S-020: after slice 15, palette results can include catalog entities (entity pages)","size":"S","priority":15,"status":"in-progress","tags":["slice-12","ui"]},
+    {"id":"T-013","title":"Pre-configured build","description":"Embedded platform.json, app name/icon override","size":"S","priority":15,"status":"in-progress","tags":["slice-13","distribution"]},
+    {"id":"T-039","title":"UI review pass","description":"Pause after T-012/T-013 (S-033) to review the UI across the app (Harbour Light, sidebar, catalog, entity pages, customize panel) and collect fixes into tasks","size":"S","priority":15,"status":"pending","tags":["ui","review"]},
+    {"id":"T-040","title":"Define ways of working: entity ingestion","description":"Raised in S-033: decide how platform teams get catalog entities into the platform repo (hand-written YAML vs CI collect recipes from GitLab/GitHub, see docs/catalog.md), ownership and review flow; output is a decision + docs, may spawn tasks","size":"S","priority":15,"status":"pending","tags":["product","catalog"]},
     {"id":"T-014","title":"Environments + row filter","description":"Env switcher, {{ env.X }}, team picker from catalog, row filter (restart-plan §6.1). S-020: the catalog team picker / \"my team\" moves to T-037a (spec.catalog.team); this task keeps the env switcher, {{ env.X }} and row filter","size":"M","priority":16,"status":"pending","tags":["slice-14"]},
     {"id":"T-016","title":"Decide: block widget runs while a sync is pending review","description":"While a plan awaits review the clone is at the planned commit, so run_widget reads newer data files with the old manifest and approved paths (path approval still enforced). Deferred by user in S-005","size":"S","priority":16,"status":"pending","tags":["engine","consent"]},
     {"id":"T-017","title":"Feed widget: multi-source news aggregator","description":"After T-007. One widget pulling from external sources (JIRA, GitHub/GitLab releases, pipelines, alerts, the external service catalog), merged into one timeline sorted by time, each item tagged with its origin. Events are never stored as YAML in the repo; git only configures the sources. Needs a design for multi-source widgets (S-006)","size":"M","priority":17,"status":"pending","tags":["widgets","feed"]},
