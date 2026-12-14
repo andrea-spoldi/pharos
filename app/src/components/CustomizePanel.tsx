@@ -213,6 +213,29 @@ export function CustomizePanel(props: {
             </div>
           )}
         </Show>
+        <fieldset class="scope-group">
+          <legend class="field-label">Apply to</legend>
+          <div class="scope-list">
+            <For each={scopeIds()}>
+              {(id) => (
+                <label class="scope-opt" classList={{ selected: scope() === id }}>
+                  <input
+                    type="radio"
+                    name="customize-scope"
+                    value={id}
+                    checked={scope() === id}
+                    disabled={saving()}
+                    onChange={() => void choose(id)}
+                  />
+                  <span>
+                    {scopeText(id).title}
+                    <small>{scopeText(id).sub}</small>
+                  </span>
+                </label>
+              )}
+            </For>
+          </div>
+        </fieldset>
         <Show when={props.view.presets.length > 0}>
           <fieldset class="scope-group" ref={presetGroup}>
             <legend class="field-label">Start from a preset</legend>
@@ -248,29 +271,6 @@ export function CustomizePanel(props: {
             </div>
           </fieldset>
         </Show>
-        <fieldset class="scope-group">
-          <legend class="field-label">Apply to</legend>
-          <div class="scope-list">
-            <For each={scopeIds()}>
-              {(id) => (
-                <label class="scope-opt" classList={{ selected: scope() === id }}>
-                  <input
-                    type="radio"
-                    name="customize-scope"
-                    value={id}
-                    checked={scope() === id}
-                    disabled={saving()}
-                    onChange={() => void choose(id)}
-                  />
-                  <span>
-                    {scopeText(id).title}
-                    <small>{scopeText(id).sub}</small>
-                  </span>
-                </label>
-              )}
-            </For>
-          </div>
-        </fieldset>
         <div class="sec-group">
           <h3>Always shown</h3>
           <div class="sec">

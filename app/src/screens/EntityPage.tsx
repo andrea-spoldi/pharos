@@ -174,9 +174,9 @@ function RelationLists(props: { entity: EntityDetail }) {
 /** Which saved view the page shows, for the Customize button's tooltip. */
 export function scopeTooltip(view: SectionsView, name: string): string {
   if (view.has_override) return `Showing your view for ${name} only`;
-  if (view.mine === true) return "Your team owns this: showing your my team's components view";
-  if (view.mine === false) return "Owned by another team: showing your other teams' components view";
-  return "Showing your all components view";
+  if (view.mine === true) return "Your team owns this: showing your view for your team's components";
+  if (view.mine === false) return "Owned by another team: showing your view for other teams' components";
+  return "Showing your view for all components";
 }
 
 function Header(props: {
@@ -226,7 +226,7 @@ function Header(props: {
                 title={scopeTooltip(v(), displayName(props.entity))}
                 onClick={() => props.onToggle()}
               >
-                Customize<span class="count">{onCount(v())} on</span>
+                Customize <span class="count">{onCount(v())} on</span>
               </button>
             </span>
           )}

@@ -349,6 +349,12 @@ describe("EntityPage Customize button", () => {
     expect((await button()).textContent).toContain("2 on");
   });
 
+  it("names the button with a space before the count", async () => {
+    vi.mocked(commands.entitySections).mockResolvedValue(ok(view() as never));
+    renderPage();
+    expect(await screen.findByRole("button", { name: "Customize 2 on" })).toBeTruthy();
+  });
+
   it("has no Customize button without a page", async () => {
     vi.mocked(commands.entitySections).mockResolvedValue(ok(view({ page: null, sections: [] }) as never));
     renderPage();
@@ -370,7 +376,7 @@ describe("EntityPage Customize button", () => {
   it("names the scope in the tooltip", async () => {
     vi.mocked(commands.entitySections).mockResolvedValue(ok(view({ mine: true }) as never));
     renderPage();
-    expect((await button()).getAttribute("title")).toBe("Your team owns this: showing your my team's components view");
+    expect((await button()).getAttribute("title")).toBe("Your team owns this: showing your view for your team's components");
   });
 
   it("names the exception in the tooltip", async () => {
@@ -382,13 +388,13 @@ describe("EntityPage Customize button", () => {
   it("names other teams and all components in the tooltip", async () => {
     vi.mocked(commands.entitySections).mockResolvedValueOnce(ok(view({ mine: false }) as never));
     renderPage();
-    expect((await button()).getAttribute("title")).toBe("Owned by another team: showing your other teams' components view");
+    expect((await button()).getAttribute("title")).toBe("Owned by another team: showing your view for other teams' components");
   });
 
   it("names all components in the tooltip without a team", async () => {
     vi.mocked(commands.entitySections).mockResolvedValueOnce(ok(view({ mine: null, team: null }) as never));
     renderPage();
-    expect((await button()).getAttribute("title")).toBe("Showing your all components view");
+    expect((await button()).getAttribute("title")).toBe("Showing your view for all components");
   });
 
   it("shows a your team chip for my team's entities", async () => {

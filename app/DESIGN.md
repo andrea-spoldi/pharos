@@ -526,8 +526,8 @@ The baseline every catalog entity gets; platform-defined sections come later.
   margin, eased over 150ms); below that it overlays the page with no backdrop. Focus moves to
   its heading on open and back to the Customize button on close; Escape and the ✕ button close.
 - **Head:** "Customize this page" (1.05rem) and the ✕ button, over a Fog Soft rule.
-- **Body, top to bottom:** "Start from a preset" (only when the page declares presets), then
-  "Apply to", each a 0.72rem uppercase Slate Muted label with 0.06em tracking over radio cards:
+- **Body, top to bottom:** "Apply to", then "Start from a preset" (only when the page declares
+  presets): the scope comes first because a preset saves into it at once (T-039). Each is a 0.72rem uppercase Slate Muted label with 0.06em tracking over radio cards:
   the title, a 0.78rem Slate Muted subtitle, Mist on hover and Accent Wash when chosen. A preset
   is chosen when the choices match it; otherwise a disabled, chosen **Custom** card ("Your own
   selection below") closes the list. Then "Always shown" (About, Ownership & relations, each with a
