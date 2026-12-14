@@ -100,7 +100,7 @@ fn home_comes_first_then_by_name() {
         .into_iter()
         .map(|d| d.metadata.name)
         .collect();
-    assert_eq!(names, ["home", "alpha", "cluster", "teams", "zulu"]);
+    assert_eq!(names, ["home", "alpha", "cluster", "zulu"]);
 }
 
 #[test]
@@ -270,7 +270,7 @@ fn stale_landing_falls_back() {
         .map(|d| d.id)
         .collect();
 
-    assert_eq!(ids, ["p:home", "p:cluster", "p:teams", "u:1"]);
+    assert_eq!(ids, ["p:home", "p:cluster", "u:1"]);
 }
 
 #[test]
@@ -281,27 +281,15 @@ fn landing_moves_a_valid_dashboard_first_and_clears() {
     engine.create_dashboard("B").unwrap();
     let ids =
         |e: &Engine| -> Vec<String> { e.dashboards().unwrap().into_iter().map(|d| d.id).collect() };
-    assert_eq!(
-        ids(&engine),
-        ["p:home", "p:cluster", "p:teams", "u:1", "u:2"]
-    );
+    assert_eq!(ids(&engine), ["p:home", "p:cluster", "u:1", "u:2"]);
 
     engine.set_landing(Some("u:2")).unwrap();
-    assert_eq!(
-        ids(&engine),
-        ["u:2", "p:home", "p:cluster", "p:teams", "u:1"]
-    );
+    assert_eq!(ids(&engine), ["u:2", "p:home", "p:cluster", "u:1"]);
     engine.set_landing(Some("p:home")).unwrap();
-    assert_eq!(
-        ids(&engine),
-        ["p:home", "p:cluster", "p:teams", "u:1", "u:2"]
-    );
+    assert_eq!(ids(&engine), ["p:home", "p:cluster", "u:1", "u:2"]);
     engine.set_landing(Some("u:2")).unwrap();
     engine.set_landing(None).unwrap();
-    assert_eq!(
-        ids(&engine),
-        ["p:home", "p:cluster", "p:teams", "u:1", "u:2"]
-    );
+    assert_eq!(ids(&engine), ["p:home", "p:cluster", "u:1", "u:2"]);
     assert!(engine.set_landing(Some("garbage")).is_err());
 }
 
