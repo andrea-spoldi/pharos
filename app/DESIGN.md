@@ -71,7 +71,7 @@ typography:
     lineHeight: 1.45
   nav-heading:
     fontFamily: "system-ui, -apple-system, sans-serif"
-    fontSize: "0.72rem"
+    fontSize: "0.75rem"
     fontWeight: 600
     letterSpacing: "0.06em"
   mono:
@@ -223,7 +223,8 @@ light or dark from Settings.
 - Inverted surfaces: a tinted page, white widgets that lift.
 - Light and dark follow `prefers-color-scheme`, overridable with `data-theme` on `<html>`.
 - System UI type. Mono for anything a machine reads: inputs, paths, hosts, code.
-- One shadow family, for overlays and widget hover only. One ambient beam, app-level.
+- One shadow family: a faint resting `shadow-card` on widgets and entity cards, `shadow-pop` for
+  overlays and widget hover. One ambient beam, app-level.
 - A single radius (6px) on every enclosed shape; 4px on segments nested inside one.
 - Navigation lives in a quiet white sidebar beside the page; the page itself is all data.
 
@@ -291,17 +292,20 @@ pairing makes the app feel native on macOS and Linux, and makes paths, hosts and
 obviously exact.
 
 ### Hierarchy
+Seven sizes, as tokens on `:root` (T-046): `--fs-caption` 0.75rem, `--fs-small` 0.85rem,
+`--fs-body-sm` 0.9rem, `--fs-body` 1rem, `--fs-title` 1.15rem, `--fs-page` 1.35rem,
+`--fs-headline` 1.5rem. Nothing is set smaller than caption; tags, badges and counts use it.
 - **Headline** (700, 1.5rem, 1.45): the screen title, `h1`, on Onboarding.
 - **Page Title** (650, 1.35rem, -0.015em): the `h1` of the slim page header — the dashboard's
   title, "Settings", "Dashboards" on an empty list, and the platform title before the first
   sync — set below Headline on purpose so the data leads.
-- **Title** (700, 1.15rem): section titles (`h2`) and dialog titles (1.1rem).
+- **Title** (700, 1.15rem): section titles (`h2`), dialog and drawer titles.
 - **Title Small** (700, 1rem): `h3`, card and markdown headings.
 - **Body** (400, 1rem, 1.45): default text. Screens cap their width at 44rem.
 - **Body Small** (400, 0.9rem): tables and `dl` field lists inside widgets.
 - **Label** (500, 1rem): form labels, table headers, capability terms, segmented options.
   The current sidebar item uses 600.
-- **Nav Heading** (600, 0.72rem, 0.06em tracking, uppercase, Slate Muted): the *Platform* and
+- **Nav Heading** (600, 0.75rem, 0.06em tracking, uppercase, Slate Muted): the *Platform* and
   *Mine* group headings in the sidebar.
 - **Mono** (400, 0.85rem; inputs 0.9rem): code, `pre`, every text input, and capability
   values such as hosts, executables and paths.
@@ -348,8 +352,9 @@ Depth is built from two moves: a **surface inversion** (the page recedes as a co
 white widgets advance) and **one shadow family**, used sparingly. Overlays — dialogs and the
 overflow/catalog menus — take `shadow-pop` over a 40% scrim. A widget rests on the faint
 `shadow-card` and, on hover, rises to `shadow-pop` with an `accent-weak` border and a 2px
-lift. Nothing else casts a shadow: notices, cards, inputs and nested composite parts stay
-flat, separated by tone and a Fog border.
+lift; entity page cards rest on the same `shadow-card` (D-062). Nothing else casts a shadow:
+notices, list cards, inputs and nested composite parts stay flat, separated by tone and a Fog
+border.
 
 Above all this sits **the beam**: one ambient radial glow of Signal Blue at the top of the
 app frame (a fixed `body::before`, ~220px tall), with a faint `accent-weak` hairline along
@@ -358,14 +363,15 @@ once — never repeated per widget or per section.
 
 ### Shadow Vocabulary
 - **shadow-card** (`0 1px 2px rgba(20,30,55,.05), 0 2px 6px rgba(20,30,55,.06)`; dark
-  `0 1px 2px rgba(0,0,0,.35), 0 2px 8px rgba(0,0,0,.30)`): a widget at rest.
+  `0 1px 2px rgba(0,0,0,.35), 0 2px 8px rgba(0,0,0,.30)`): a widget or an entity card at rest.
 - **shadow-pop** (`0 12px 34px rgba(20,30,55,.16)`; dark `0 14px 38px rgba(0,0,0,.55)`):
   overlays (dialog, menu) and a widget on hover.
 
 ### Named Rules
 **The Tone First, One Shadow Rule.** Depth comes first from the surface inversion and a
-tonal step; a shadow is allowed only for overlays and widget hover, never elsewhere. If a
-resting surface needs separating, use tone and a Fog border, not a shadow.
+tonal step; a shadow is allowed only for overlays, widget hover, and the faint resting
+`shadow-card` on widgets and entity cards, never elsewhere. If any other resting surface needs
+separating, use tone and a Fog border, not a shadow.
 
 **The Beam Rule.** Exactly one ambient expression of the lighthouse, at the top of the app
 frame. Never repeated on a widget, a card or a section.
@@ -500,20 +506,20 @@ it shows.
 
 ### Entity page
 The baseline every catalog entity gets; platform-defined sections come later.
-- **Breadcrumb:** 0.8rem Slate Muted links, `Catalog › Components`, that underline to Ink on
+- **Breadcrumb:** 0.85rem Slate Muted links, `Catalog › Components`, that underline to Ink on
   hover.
 - **Title row:** the h1 (1.5rem, weight 650, -0.02em) followed by chips.
-- **Chips:** pills (999px radius, 1px Fog Line border, Open White, 0.74rem weight 500, Slate
+- **Chips:** pills (999px radius, 1px Fog Line border, Open White, 0.75rem weight 500, Slate
   Muted text, 1px by 8px). The kind chip ("Component · service") takes the Halo Rule:
   Accent Wash fill, Accent Weak border, Signal Blue text. A `production` lifecycle chip turns
-  Harbour Green with a small leading dot. Tags reuse plain chips.
-- **Meta line:** 0.88rem Slate Muted, wrapping: "Owner" and "System" followed by Signal Blue
+  Harbour Green with a small 6px leading dot. Tags reuse plain chips.
+- **Meta line:** 0.9rem Slate Muted, wrapping: "Owner" and "System" followed by Signal Blue
   links (the target's catalog title), then the entity's links as link buttons. Rust opens
   them; the button's tooltip shows the URL. A failure shows a Flare Red line, "Could not open
   the link.".
 - **Cards:** on a 12-column grid with 1rem gaps: About spans 7, Ownership & relations 5,
   full-width cards 12. Below 900px every card spans the row. Each card is a `card` with
-  `shadow-card`, a 0.95rem heading and its content in the two-column `fields` list (Slate
+  `shadow-card`, a 1rem heading and its content in the two-column `fields` list (Slate
   Muted labels). Rows without a value are left out.
 - **Owner card:** a Mist pane with a Fog Soft border inside Ownership & relations: the owning
   team's display name as a weight-600 link, then Slack and On-call in mono.
@@ -529,10 +535,10 @@ The baseline every catalog entity gets; platform-defined sections come later.
 - **Not found:** a page head "Not in the catalog" and a default notice naming the reference
   in mono, with a "Back to Components" link.
 - **Personal sections:** when the entity has a page, the title row ends with a **Customize**
-  button (right-aligned) whose 0.74rem Slate Muted count reads "N on"; its tooltip names the
+  button (right-aligned) whose 0.75rem Slate Muted count reads "N on"; its tooltip names the
   view in use. A plain "your team" chip joins the title chips for the user's team's entities.
-  Section cards show their group after the title as a 0.7rem uppercase Slate Muted tag
-  (0.04em tracking); About and Ownership & relations show a 0.7rem Slate Muted "Always shown"
+  Section cards show their group after the title as a 0.75rem uppercase Slate Muted tag
+  (0.04em tracking); About and Ownership & relations show a 0.75rem Slate Muted "Always shown"
   at the end of their heading row.
 
 ### Customize panel
@@ -540,19 +546,20 @@ The baseline every catalog entity gets; platform-defined sections come later.
   border and `shadow-pop`. At 1280px and wider the entity page makes room for it (400px right
   margin, eased over 150ms); below that it overlays the page with no backdrop. Focus moves to
   its heading on open and back to the Customize button on close; Escape and the ✕ button close.
-- **Head:** "Customize this page" (1.05rem) and the ✕ button, over a Fog Soft rule.
+- **Head:** "Customize this page" (1.15rem) and the ✕ button, over a Fog Soft rule.
 - **Body, top to bottom:** "Apply to", then "Start from a preset" (only when the page declares
-  presets): the scope comes first because a preset saves into it at once (T-039). Each is a 0.72rem uppercase Slate Muted label with 0.06em tracking over radio cards:
-  the title, a 0.78rem Slate Muted subtitle, Mist on hover and Accent Wash when chosen. A preset
+  presets): the scope comes first because a preset saves into it at once (T-039). Each is a 0.75rem uppercase Slate Muted label with 0.06em tracking over radio cards:
+  the title, a 0.75rem Slate Muted subtitle, Mist on hover and Accent Wash when chosen. A preset
   is chosen when the choices match it; otherwise a disabled, chosen **Custom** card ("Your own
   selection below") closes the list. Then "Always shown" (About, Ownership & relations, each with a
   Slate Muted "Always shown" in place of a switch), then one group per section `group`.
-- **Section row:** title (0.92rem, weight 600) with badges, a 0.82rem Slate Muted description
-  and a 0.74rem mono needs line ("calls gitlab.com · runs kubectl"), then a switch. **New** is
+- **Section row:** title (0.9rem, weight 600) with badges, a 0.85rem Slate Muted description
+  and a 0.75rem mono needs line ("calls gitlab.com · runs kubectl"), then a switch. **New** is
   a solid Signal Blue pill with Accent FG text; **Needs approval** is an outlined pill (Accent
-  Weak border, Signal Blue text). An unavailable section dims its title and description to
-  55%, disables its switch, and says what is missing in the needs line.
-- **Footer:** 0.82rem Slate Muted over a Fog Soft rule, with counts in Ink tabular figures:
+  Weak border, Signal Blue text). An unavailable section sets its title in Slate Muted at
+  weight 500 (tone, not opacity, so it keeps AA contrast), disables its switch, and says what is
+  missing in the needs line.
+- **Footer:** 0.85rem Slate Muted over a Fog Soft rule, with counts in Ink tabular figures:
   "N optional sections on · M make calls or run commands · K awaiting approval", then what off
   means.
 - A save that fails shows a danger notice at the top of the body.
@@ -560,7 +567,7 @@ The baseline every catalog entity gets; platform-defined sections come later.
 
 ### Baseline-only hint
 - When an entity has a page but no optional section shows, a dashed Fog Line note sits under
-  the baseline cards: centered 0.88rem Slate Muted text, "Only the baseline is shown. Nothing
+  the baseline cards: centered 0.9rem Slate Muted text, "Only the baseline is shown. Nothing
   else runs for this component.", followed by a **Customize** button that opens the drawer.
 - Section cards fill their rows: a card that can't share its row with the next one stretches to
   the row's end, and so does the last card.
@@ -615,7 +622,7 @@ the Beam, recolour the glossy icons, or put a glossy icon where a single colour 
 
 ### Do:
 - **Do** use the tokens (`--accent`, `--accent-wash`, `--surface`, `--border`, `--border-soft`,
-  `--shadow-card`, `--space-*`, `--radius`) rather than literal values, and define every new
+  `--shadow-card`, `--space-*`, `--fs-*`, `--radius`) rather than literal values, and define every new
   color for both themes.
 - **Do** keep a single primary (Signal Blue) button per view. Make everything else a
   default or link button.
@@ -626,8 +633,11 @@ the Beam, recolour the glossy icons, or put a glossy icon where a single colour 
 - **Do** show the in-app logo through `BrandIcon` and keep `PharosMark` for one-colour uses.
 
 ### Don't:
-- **Don't** add a shadow outside the two allowed places (overlays, widget hover). Resting
-  surfaces separate by tone and a Fog border.
+- **Don't** add a shadow outside the allowed places (overlays and widget hover take
+  `shadow-pop`; widgets and entity cards rest on `shadow-card`). Every other resting surface
+  separates by tone and a Fog border.
+- **Don't** set a font size outside the type scale (`--fs-*`), and don't dim text with
+  `opacity`: secondary text uses Slate Muted, which keeps AA contrast.
 - **Don't** repeat the beam, or add a second ambient glow. It belongs once, at the top of the
   frame.
 - **Don't** introduce a second accent hue, or use Signal Blue — solid or washed — for
