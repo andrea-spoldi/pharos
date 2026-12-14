@@ -315,11 +315,11 @@ describe("needsLine", () => {
       within(screen.getByRole("group", { name: "Start from a preset" })).getAllByRole("radio") as HTMLInputElement[];
     const preset = (name: string) => screen.getByRole("radio", { name: new RegExp(`^${name}`) }) as HTMLInputElement;
 
-    it("lists presets above Apply to", () => {
+    it("lists Apply to above presets, so the scope is chosen before a preset saves into it", () => {
       panel(withPresets());
       const group = screen.getByRole("group", { name: "Start from a preset" });
       const applyTo = screen.getByRole("group", { name: "Apply to" });
-      expect(group.compareDocumentPosition(applyTo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(applyTo.compareDocumentPosition(group) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       expect(presetRadios().map((r) => r.value)).toEqual(["dev", "none"]);
       expect(within(group).getByText("A and C")).toBeTruthy();
     });
