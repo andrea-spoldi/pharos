@@ -308,6 +308,69 @@ describe("Sidebar", () => {
       expect(screen.queryByRole("tooltip")).toBeNull();
     });
 
+    describe("catalog", () => {
+      const railCatalog = (extra: Record<string, unknown> = {}) => {
+        setSidebarMode("rail");
+        const onCatalog = vi.fn();
+        mount({ catalog, onCatalog, ...extra });
+        return onCatalog;
+      };
+      const entry = () => within(screen.getByRole("navigation", { name: "Catalog" })).getByRole("button", { name: "Catalog" });
+
+      it("rail_collapses_the_catalog_to_one_entry", () => {
+        railCatalog();
+        const nav = screen.getByRole("navigation", { name: "Catalog" });
+        expect(within(nav).getAllByRole("button")).toHaveLength(1);
+        expect(entry().getAttribute("aria-expanded")).toBe("false");
+        expect(screen.queryByRole("button", { name: "Components" })).toBeNull();
+        // An icon, not a letter tile that could match a dashboard's monogram.
+        expect(entry().querySelector(".nav-mono svg")).toBeTruthy();
+      });
+
+      it("rail_catalog_opens_the_kind_list_and_picks_a_kind", () => {
+        const onCatalog = railCatalog();
+        fireEvent.click(entry());
+        expect(entry().getAttribute("aria-expanded")).toBe("true");
+        const list = screen.getByRole("group", { name: "Catalog" });
+        expect(within(list).getAllByRole("button").map((b) => b.textContent)).toEqual(["Components", "Teams"]);
+        expect(screen.queryByRole("tooltip")).toBeNull();
+        fireEvent.click(within(list).getByRole("button", { name: "Teams" }));
+        expect(onCatalog).toHaveBeenCalledWith("group");
+        expect(screen.queryByRole("group", { name: "Catalog" })).toBeNull();
+        expect(document.activeElement).toBe(entry());
+      });
+
+      it("rail_catalog_marks_the_current_kind", () => {
+        railCatalog({ catalogCurrent: "group" });
+        expect(entry().getAttribute("aria-current")).toBe("page");
+        fireEvent.click(entry());
+        const list = screen.getByRole("group", { name: "Catalog" });
+        expect(within(list).getByRole("button", { name: "Teams" }).getAttribute("aria-current")).toBe("page");
+        expect(within(list).getByRole("button", { name: "Components" }).getAttribute("aria-current")).toBeNull();
+      });
+
+      it("rail_catalog_closes_on_escape_and_outside_click", () => {
+        railCatalog();
+        fireEvent.click(entry());
+        fireEvent.keyDown(within(screen.getByRole("group", { name: "Catalog" })).getByRole("button", { name: "Teams" }), {
+          key: "Escape",
+        });
+        expect(screen.queryByRole("group", { name: "Catalog" })).toBeNull();
+        expect(document.activeElement).toBe(entry());
+        fireEvent.click(entry());
+        fireEvent.mouseDown(document.body);
+        expect(screen.queryByRole("group", { name: "Catalog" })).toBeNull();
+      });
+
+      it("rail_catalog_closes_when_the_sidebar_opens", () => {
+        railCatalog();
+        fireEvent.click(entry());
+        setSidebarMode("open");
+        expect(screen.queryByRole("group", { name: "Catalog" })).toBeNull();
+        expect(within(screen.getByRole("navigation", { name: "Catalog" })).getAllByRole("button")).toHaveLength(2);
+      });
+    });
+
     it("no_tooltip_when_open", () => {
       mount();
       fireEvent.focusIn(screen.getByRole("button", { name: "Ops" }));

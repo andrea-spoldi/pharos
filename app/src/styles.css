@@ -573,6 +573,21 @@ h3 {
   padding: 0;
 }
 
+/* The rail's Catalog kind list opens beside its entry, fixed like the tooltip. Rows take the Mist
+   hover the sidebar uses; the current kind is bold, as in the other menus. */
+.menu.rail-flyout {
+  position: fixed;
+  z-index: 20;
+}
+
+.rail-flyout .menu-item {
+  border-radius: var(--radius);
+}
+
+.rail-flyout .menu-item:hover {
+  background: var(--surface-2);
+}
+
 /* One tooltip for the rail, fixed so the sidebar's own scrolling cannot clip it. */
 .rail-tip {
   position: fixed;
