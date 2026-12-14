@@ -3,6 +3,7 @@ import { commands, type EntitySectionView } from "../bindings";
 import { isAvailable, rowFill, type SectionsData } from "../entitySections";
 import { unwrap } from "../ipc";
 import { createRefreshScheduler, RefreshContext } from "../refresh";
+import { LoadError, type Recovery } from "./LoadError";
 import { WidgetFrame } from "./WidgetFrame";
 
 /** On, and nothing it needs is missing on this entity (the engine decides both). */
@@ -13,7 +14,12 @@ const visible = (s: EntitySectionView) => s.enabled && isAvailable(s);
  * use, laid out by width on 12 columns. Runs name only (entity, section id); the engine re-checks
  * everything. Reloaded after each applied sync, with its own refresh scheduler.
  */
-export function EntitySections(props: { data: SectionsData; version?: number; onCustomize?: () => void }) {
+export function EntitySections(props: {
+  data: SectionsData;
+  version?: number;
+  onCustomize?: () => void;
+  recovery?: Recovery;
+}) {
   const scheduler = createRefreshScheduler();
   onCleanup(scheduler.dispose);
   // The list carries the ref it was loaded for: cards run for that ref only, so moving to another
@@ -35,13 +41,7 @@ export function EntitySections(props: { data: SectionsData; version?: number; on
     <Show
       when={!error()}
       fallback={
-        <div class="notice danger" role="alert">
-          <strong>Could not load this page's sections.</strong>
-          <details>
-            <summary>Details</summary>
-            <pre>{String(error()?.message ?? error())}</pre>
-          </details>
-        </div>
+        <LoadError title="Could not load this page's sections." error={error()} recovery={props.recovery} />
       }
     >
       <Show when={ids().length > 0}>

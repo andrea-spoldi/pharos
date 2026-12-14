@@ -3,6 +3,7 @@ import { commands, type EntityDetail, type EntityRelation, type EntitySections a
 import { CATALOG_KINDS, entityPath, kindLabel, refKind, refName } from "../catalog";
 import { IpcError, unwrap } from "../ipc";
 import { EntitySections } from "../components/EntitySections";
+import { LoadError, type Recovery } from "../components/LoadError";
 import { CustomizePanel } from "../components/CustomizePanel";
 import { createEntitySections, onCount } from "../entitySections";
 
@@ -361,7 +362,7 @@ function GroupBody(props: { entity: EntityDetail }) {
  * One catalog entity (re-read when `version` changes): header, About, and Ownership & relations; a group shows Members and Owns
  * instead. The platform team's sections for it follow the baseline. Reads only `get_entity`; links open from Rust by (ref, index).
  */
-export function EntityPage(props: { entityRef: string; version?: number }) {
+export function EntityPage(props: { entityRef: string; version?: number; recovery?: Recovery }) {
   // `version` changes after each applied sync, so an open page never shows a stale snapshot.
   const [entity] = createResource(
     () => ({ ref: props.entityRef, version: props.version }),
@@ -415,10 +416,7 @@ export function EntityPage(props: { entityRef: string; version?: number }) {
           </div>
         </Match>
         <Match when={entity.error}>
-          <div class="notice danger" role="alert">
-            <strong>Could not read the catalog</strong>
-            <pre>{String(entity.error?.message ?? entity.error)}</pre>
-          </div>
+          <LoadError title="Could not read this entity." error={entity.error} recovery={props.recovery} />
         </Match>
         <Match when={entity()}>
           {(e) => (
@@ -438,7 +436,12 @@ export function EntityPage(props: { entityRef: string; version?: number }) {
               >
                 <GroupBody entity={e()} />
               </Show>
-              <EntitySections data={sections} version={props.version} onCustomize={() => setOpen(true)} />
+              <EntitySections
+                data={sections}
+                version={props.version}
+                onCustomize={() => setOpen(true)}
+                recovery={props.recovery}
+              />
               <Show when={drawer()}>
                 {(l) => (
                   <CustomizePanel

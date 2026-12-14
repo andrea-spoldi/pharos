@@ -19,6 +19,7 @@ import { toggleSidebar } from "../sidebar";
 import { setTheme } from "../theme";
 import { CatalogExplorer } from "./CatalogExplorer";
 import { EntityPage } from "./EntityPage";
+import type { Recovery } from "../components/LoadError";
 
 const errorCount = (plan: SyncPlan) => plan.diagnostics.filter((d) => d.severity === "error").length;
 
@@ -247,6 +248,13 @@ export function Home(props: {
       setPlan(null);
     });
 
+  /** The next step a catalog read error offers (T-044): the sidebar's own Sync now, and Settings. */
+  const recovery = (): Recovery => ({
+    onSync: !neverSynced() && !plan() ? sync : undefined,
+    syncing: !!busy(),
+    onSettings: () => navigate("/settings"),
+  });
+
   onMount(async () => {
     try {
       const pending = await unwrap(commands.pendingSync());
@@ -381,10 +389,10 @@ export function Home(props: {
             />
           </Match>
           <Match when={onExplorer() && !neverSynced()}>
-            <CatalogExplorer kind={safeDecode(params.kind ?? "")} version={widgetsVersion()} />
+            <CatalogExplorer kind={safeDecode(params.kind ?? "")} version={widgetsVersion()} recovery={recovery()} />
           </Match>
           <Match when={onEntity() && !neverSynced()}>
-            <EntityPage entityRef={entityRef()} version={widgetsVersion()} />
+            <EntityPage entityRef={entityRef()} version={widgetsVersion()} recovery={recovery()} />
           </Match>
           <Match when={aboutYou()}>
             <AboutYou

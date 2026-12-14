@@ -42,6 +42,17 @@ describe("CatalogExplorer", () => {
     vi.mocked(commands.listEntities).mockImplementation(async (f) => respond(f));
   });
 
+  it("a load error explains the fix: a sentence, Sync now and collapsed details", async () => {
+    vi.mocked(commands.listEntities).mockResolvedValue({ status: "error", error: { kind: "internal", message: "db locked" } } as never);
+    const onSync = vi.fn();
+    render(() => <CatalogExplorer kind="component" recovery={{ onSync, onSettings: () => {} }} />);
+    const alert = await screen.findByRole("alert");
+    expect(alert.querySelector("strong")!.textContent).toBe("Could not read the catalog.");
+    expect(alert.querySelector("details")!.open).toBe(false);
+    fireEvent.click(within(alert).getByRole("button", { name: "Sync now" }));
+    expect(onSync).toHaveBeenCalled();
+  });
+
   it("lists entities with links to their pages and owners", async () => {
     render(() => <CatalogExplorer kind="component" />);
     expect(await screen.findByRole("heading", { name: "Components" })).toBeTruthy();
