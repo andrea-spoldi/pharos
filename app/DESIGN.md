@@ -420,6 +420,11 @@ pinned to the bottom with the sync status (an always-present live region), the s
   Labels stay in the accessibility tree (visually hidden, never removed), and the item's
   title appears in a small Open White tooltip on hover and on keyboard focus. ⌘\ or Ctrl+\
   toggles open and rail, except while typing or in a dialog; the choice is saved per device.
+- **Rail Catalog (D-062):** the Catalog group collapses to one item with a drawn list glyph in its
+  tile (never a letter, so it can't be mistaken for a dashboard's monogram). It is current on any
+  catalog page. Clicking it opens the kind list beside it, a menu-styled flyout (`shadow-pop`, Mist
+  hover, the current kind in bold); a pick, Escape, a click outside, tabbing away, scrolling the rail
+  or leaving the rail closes it, and a pick or Escape returns focus to the item.
 - **Narrow top bar (900px and below):** the sidebar is replaced by an Open White bar with a
   Fog Line bottom edge: the brand icon and the current dashboard as a menu button that opens the
   shared overflow menu (Catalog, then both dashboard group headings and their dashboards),

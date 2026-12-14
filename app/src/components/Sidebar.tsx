@@ -10,6 +10,25 @@ import { shortcutBlocked } from "../shortcuts";
 
 const label = (d: DashboardView) => d.metadata.title ?? d.metadata.name;
 
+/** The rail's Catalog glyph: a short list of entries, drawn so it never reads as a monogram. */
+function CatalogIcon() {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      width="14"
+      height="14"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.5"
+      stroke-linecap="round"
+    >
+      <rect x="2" y="2.5" width="3" height="3" rx="0.75" />
+      <rect x="2" y="10.5" width="3" height="3" rx="0.75" />
+      <path d="M7.5 4h6.5M7.5 12h6.5" />
+    </svg>
+  );
+}
+
 /** `owner/repo` from the last two path segments of a git URL, `.git` stripped; the whole URL if it has fewer. */
 export function repoName(url: string): string {
   const parts = url
@@ -60,6 +79,7 @@ export function Sidebar(props: {
   const [tip, setTip] = createSignal<{ text: string; top: number; left: number }>();
   const showTip = (e: Event) => {
     if (!rail()) return;
+    if (flyout()) return setTip(undefined);
     const el = e.target instanceof Element ? e.target.closest(".nav-item, .sync-icon, .sidebar-toggle") : null;
     if (!el) return setTip(undefined);
     const text =
@@ -68,9 +88,28 @@ export function Sidebar(props: {
     setTip({ text: text.trim(), top: r.top + r.height / 2, left: r.right + 8 });
   };
 
-  // A mode change (the shortcut) while hovering must not leave a stale tooltip behind.
+  // The rail's Catalog entry opens the kind list beside it (fixed, like the tooltip, so the
+  // column's scrolling cannot clip it). Escape, a pick, a click outside or tabbing away close it.
+  const [flyout, setFlyout] = createSignal<{ top: number; left: number }>();
+  let catalogEntry: HTMLButtonElement | undefined;
+  let flyoutEl: HTMLDivElement | undefined;
+  const closeFlyout = (refocus: boolean) => {
+    setFlyout(undefined);
+    if (refocus) catalogEntry?.focus();
+  };
+  const toggleFlyout = (el: HTMLElement) => {
+    if (flyout()) return closeFlyout(false);
+    const r = el.getBoundingClientRect();
+    setTip(undefined);
+    setFlyout({ top: r.top, left: r.right + 8 });
+  };
+
+  // A mode change (the shortcut) while hovering must not leave a stale tooltip or kind list behind.
   createEffect(() => {
-    if (!rail()) setTip(undefined);
+    if (!rail()) {
+      setTip(undefined);
+      setFlyout(undefined);
+    }
   });
 
   onMount(() => {
@@ -80,8 +119,16 @@ export function Sidebar(props: {
         toggleSidebar();
       }
     };
+    const onDown = (e: MouseEvent) => {
+      const t = e.target;
+      if (flyout() && t instanceof Node && !flyoutEl?.contains(t) && !catalogEntry?.contains(t)) closeFlyout(false);
+    };
     document.addEventListener("keydown", onKey);
-    onCleanup(() => document.removeEventListener("keydown", onKey));
+    document.addEventListener("mousedown", onDown);
+    onCleanup(() => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onDown);
+    });
   });
 
   const item = (d: DashboardView) => (
@@ -109,6 +156,94 @@ export function Sidebar(props: {
     </li>
   );
 
+  /** Open sidebar: one row per catalog kind. */
+  const kindList = () => (
+    <ul class="plain">
+      <For each={props.catalog}>
+        {(k) => (
+          <li>
+            <button
+              type="button"
+              class="nav-item"
+              aria-current={k.kind === props.catalogCurrent ? "page" : undefined}
+              onClick={() => props.onCatalog?.(k.kind)}
+            >
+              <span class="nav-mono" aria-hidden="true">
+                {k.mono}
+              </span>
+              <span class="nav-label">{k.label}</span>
+            </button>
+          </li>
+        )}
+      </For>
+    </ul>
+  );
+
+  /** Rail: one Catalog entry whose kind list opens beside it. */
+  const railCatalog = () => (
+    <ul class="plain">
+      <li
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && flyout()) {
+            e.stopPropagation();
+            closeFlyout(true);
+          }
+        }}
+        onFocusOut={(e) => {
+          const next = e.relatedTarget;
+          if (flyout() && next instanceof Node && !e.currentTarget.contains(next)) closeFlyout(false);
+        }}
+      >
+        <button
+          ref={catalogEntry}
+          type="button"
+          class="nav-item"
+          aria-expanded={!!flyout()}
+          aria-controls="rail-catalog"
+          aria-current={props.catalogCurrent ? "page" : undefined}
+          onClick={(e) => toggleFlyout(e.currentTarget)}
+        >
+          <span class="nav-mono" aria-hidden="true">
+            <CatalogIcon />
+          </span>
+          <span class="nav-label sr-only">Catalog</span>
+        </button>
+        <Show when={flyout()}>
+          {(f) => (
+            <div
+              ref={flyoutEl}
+              id="rail-catalog"
+              class="menu rail-flyout"
+              role="group"
+              aria-label="Catalog"
+              style={{ top: `${f().top}px`, left: `${f().left}px` }}
+            >
+              <ul class="plain">
+                <For each={props.catalog}>
+                  {(k) => (
+                    <li>
+                      <button
+                        type="button"
+                        class="menu-item"
+                        aria-current={k.kind === props.catalogCurrent ? "page" : undefined}
+                        onClick={() => {
+                          closeFlyout(true);
+                          props.onCatalog?.(k.kind);
+                        }}
+                      >
+                        {k.label}
+                      </button>
+                    </li>
+                  )}
+                </For>
+              </ul>
+            </div>
+          )}
+        </Show>
+      </li>
+    </ul>
+  );
+
   return (
     <aside
       class="sidebar"
@@ -118,7 +253,10 @@ export function Sidebar(props: {
       onMouseLeave={() => setTip(undefined)}
       onFocusOut={() => setTip(undefined)}
       // The tooltip is fixed-position: scrolling the rail would leave it beside the wrong item.
-      onScroll={() => setTip(undefined)}
+      onScroll={() => {
+        setTip(undefined);
+        setFlyout(undefined);
+      }}
     >
       <div class="sidebar-top">
         <p class="brand" data-testid="brand">
@@ -151,27 +289,9 @@ export function Sidebar(props: {
             <h2 class="nav-heading" classList={{ "sr-only": rail() }}>
               Catalog
             </h2>
-            <ul class="plain">
-              <For each={props.catalog}>
-                {(k) => (
-                  <li>
-                    <button
-                      type="button"
-                      class="nav-item"
-                      aria-current={k.kind === props.catalogCurrent ? "page" : undefined}
-                      onClick={() => props.onCatalog?.(k.kind)}
-                    >
-                      <span class="nav-mono" aria-hidden="true">
-                        {k.mono}
-                      </span>
-                      <span class="nav-label" classList={{ "sr-only": rail() }}>
-                        {k.label}
-                      </span>
-                    </button>
-                  </li>
-                )}
-              </For>
-            </ul>
+            <Show when={rail()} fallback={kindList()}>
+              {railCatalog()}
+            </Show>
           </nav>
         </Show>
         <Show when={platform().length}>

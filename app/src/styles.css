@@ -459,6 +459,10 @@ h3 {
 .sidebar {
   /* Required: there is no global border-box, and the padding would overflow 100vh. */
   box-sizing: border-box;
+  /* Sticky makes the sidebar its own stacking context, so the rail's Catalog flyout can only rise
+     as high as the sidebar does: lift it above the page (widgets use 1–2) and below the dialog
+     backdrop (10) and the Customize drawer (20). */
+  z-index: 5;
   position: sticky;
   top: 0;
   height: 100vh;
@@ -571,6 +575,21 @@ h3 {
 
 .sidebar.rail .sidebar-foot p {
   padding: 0;
+}
+
+/* The rail's Catalog kind list opens beside its entry, fixed like the tooltip. Rows take the Mist
+   hover the sidebar uses; the current kind is bold, as in the other menus. */
+.menu.rail-flyout {
+  position: fixed;
+  z-index: 20;
+}
+
+.rail-flyout .menu-item {
+  border-radius: var(--radius);
+}
+
+.rail-flyout .menu-item:hover {
+  background: var(--surface-2);
 }
 
 /* One tooltip for the rail, fixed so the sidebar's own scrolling cannot clip it. */
