@@ -8,6 +8,7 @@ export default defineConfig({
   server: { port: 1420, strictPort: true, watch: { ignored: ["**/src-tauri/**"] } },
   build: { target: "safari16", outDir: "dist" },
   // globals lets @solidjs/testing-library register its afterEach cleanup.
-  test: { environment: "jsdom", globals: true },
+  // css.include: styles.test.ts reads the stylesheet with ?raw, which vitest otherwise stubs to "".
+  test: { environment: "jsdom", globals: true, css: { include: [/styles\.css/] } },
   resolve: { conditions: ["development", "browser"] },
 });

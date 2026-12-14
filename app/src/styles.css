@@ -25,6 +25,14 @@
   --space-2: 0.5rem;
   --space-3: 1rem;
   --space-4: 2rem;
+  /* The type scale (T-046): seven steps, nothing smaller than caption. */
+  --fs-caption: 0.75rem;
+  --fs-small: 0.85rem;
+  --fs-body-sm: 0.9rem;
+  --fs-body: 1rem;
+  --fs-title: 1.15rem;
+  --fs-page: 1.35rem;
+  --fs-headline: 1.5rem;
 }
 
 /* Dark tokens. Applied when the OS is dark (unless the user forced light), and whenever the
@@ -106,14 +114,14 @@ body::after {
 }
 
 h1 {
-  font-size: 1.5rem;
+  font-size: var(--fs-headline);
   margin: 0 0 var(--space-2);
 }
 
 code,
 pre {
   font-family: var(--mono);
-  font-size: 0.85rem;
+  font-size: var(--fs-small);
 }
 
 pre {
@@ -163,7 +171,7 @@ select,
 textarea {
   font: inherit;
   font-family: var(--mono);
-  font-size: 0.9rem;
+  font-size: var(--fs-body-sm);
   padding: var(--space-2);
   color: var(--fg);
   background: var(--surface);
@@ -279,7 +287,7 @@ button[aria-disabled="true"] {
 }
 
 h2 {
-  font-size: 1.15rem;
+  font-size: var(--fs-title);
   margin: 0 0 var(--space-1);
 }
 
@@ -359,7 +367,7 @@ button.link {
 table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.9rem;
+  font-size: var(--fs-body-sm);
 }
 
 th,
@@ -415,7 +423,7 @@ th[aria-sort] button.sort {
 }
 
 h3 {
-  font-size: 1rem;
+  font-size: var(--fs-body);
   margin: 0;
 }
 
@@ -424,7 +432,7 @@ h3 {
   grid-template-columns: max-content 1fr;
   column-gap: var(--space-2);
   margin: var(--space-2) 0 0;
-  font-size: 0.9rem;
+  font-size: var(--fs-body-sm);
 }
 
 .fields dt {
@@ -441,7 +449,7 @@ h3 {
   grid-template-columns: fit-content(40%) 1fr;
   gap: var(--space-1) var(--space-3);
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--fs-body-sm);
 }
 
 .kv dt {
@@ -518,7 +526,7 @@ h3 {
 .nav-heading {
   margin: 0 0 var(--space-1);
   padding: 0 var(--space-2);
-  font-size: 0.72rem;
+  font-size: var(--fs-caption);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -569,7 +577,7 @@ h3 {
   place-items: center;
   width: 22px;
   height: 22px;
-  font-size: 0.75rem;
+  font-size: var(--fs-caption);
   font-weight: 600;
   color: var(--fg);
   background: var(--surface-2);
@@ -638,7 +646,7 @@ h3 {
   z-index: 20;
   transform: translateY(-50%);
   padding: var(--space-1) var(--space-2);
-  font-size: 0.82rem;
+  font-size: var(--fs-small);
   white-space: nowrap;
   color: var(--fg);
   background: var(--surface);
@@ -665,7 +673,7 @@ h3 {
 
 .nav-source {
   margin: 0;
-  font-size: 0.78rem;
+  font-size: var(--fs-caption);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -686,7 +694,7 @@ h3 {
 
 .sidebar .sync-status {
   min-height: 1.2em;
-  font-size: 0.82rem;
+  font-size: var(--fs-small);
 }
 
 .page-head {
@@ -696,14 +704,14 @@ h3 {
 
 .page-head h1 {
   margin: 0;
-  font-size: 1.35rem;
+  font-size: var(--fs-page);
   font-weight: 650;
   letter-spacing: -0.015em;
 }
 
 .page-head p {
   margin: 0;
-  font-size: 0.82rem;
+  font-size: var(--fs-small);
 }
 
 .nav-label {
@@ -819,7 +827,7 @@ button.edit-toggle.active {
 
 /* "updated 2m ago": quiet metadata beside Refresh; it never wraps the header. */
 .widget-updated {
-  font-size: 0.78rem;
+  font-size: var(--fs-caption);
   white-space: nowrap;
 }
 
@@ -1076,7 +1084,7 @@ pre.raw {
    rather than the browser's shrinking h5/h6 defaults. */
 .markdown :is(h3, h4, h5, h6) {
   margin: 0 0 var(--space-2);
-  font-size: 1rem;
+  font-size: var(--fs-body);
   font-weight: 600;
 }
 
@@ -1177,7 +1185,7 @@ pre.raw {
 
 .dialog h2 {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: var(--fs-title);
 }
 
 .dialog-actions {
@@ -1199,7 +1207,7 @@ pre.raw {
 
 .palette-input {
   width: 100%;
-  font-size: 1rem;
+  font-size: var(--fs-body);
 }
 
 .palette-list {
@@ -1233,7 +1241,7 @@ pre.raw {
   flex-shrink: 0;
   align-items: center;
   gap: var(--space-1);
-  font-size: 0.8rem;
+  font-size: var(--fs-small);
 }
 
 .palette-kind {
@@ -1251,7 +1259,7 @@ pre.raw {
 .palette-hint {
   margin: 0;
   padding: 0 var(--space-2);
-  font-size: 0.85rem;
+  font-size: var(--fs-small);
 }
 
 /* Segmented control (theme switcher): native radios styled as joined segments; the selected
@@ -1365,7 +1373,7 @@ pre.raw {
 }
 
 .filter-bar label {
-  font-size: 0.85rem;
+  font-size: var(--fs-small);
 }
 
 .filter-bar .filter-search {
@@ -1379,7 +1387,7 @@ pre.raw {
 /* Catalog entity pages (T-034), after the mockup: breadcrumb, title with chips, meta line. */
 .crumbs {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: var(--fs-small);
   color: var(--muted);
 }
 
@@ -1408,7 +1416,7 @@ pre.raw {
 
 .entity-title h1 {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: var(--fs-headline);
   font-weight: 650;
   letter-spacing: -0.02em;
 }
@@ -1418,7 +1426,7 @@ pre.raw {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 0.74rem;
+  font-size: var(--fs-caption);
   font-weight: 500;
   padding: 1px 8px;
   border-radius: 999px;
@@ -1439,8 +1447,11 @@ pre.raw {
 }
 
 .chip.ok::before {
-  content: "●";
-  font-size: 0.6rem;
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
 }
 
 .chips {
@@ -1455,7 +1466,7 @@ pre.raw {
   align-items: baseline;
   gap: var(--space-1) var(--space-3);
   margin: var(--space-1) 0 0;
-  font-size: 0.88rem;
+  font-size: var(--fs-body-sm);
   color: var(--muted);
 }
 
@@ -1478,7 +1489,7 @@ pre.raw {
 .error-text {
   margin: 0;
   color: var(--danger);
-  font-size: 0.85rem;
+  font-size: var(--fs-small);
 }
 
 /* Cards on a 12-column grid (About 7, relations 5); one column below the sidebar breakpoint. */
@@ -1528,7 +1539,7 @@ pre.raw {
   padding: var(--space-3);
   text-align: center;
   color: var(--muted);
-  font-size: 0.88rem;
+  font-size: var(--fs-body-sm);
   border: 1px dashed var(--border);
   border-radius: var(--radius);
 }
@@ -1545,7 +1556,7 @@ pre.raw {
 }
 
 .entity-card h2 {
-  font-size: 0.95rem;
+  font-size: var(--fs-body);
   margin: 0;
 }
 
@@ -1569,7 +1580,7 @@ pre.raw {
 }
 
 .owner-card .fields {
-  font-size: 0.82rem;
+  font-size: var(--fs-small);
 }
 
 .relations {
@@ -1577,7 +1588,7 @@ pre.raw {
   grid-template-columns: max-content 1fr;
   gap: var(--space-2) var(--space-3);
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--fs-body-sm);
 }
 
 .relations dt {
@@ -1601,7 +1612,7 @@ pre.raw {
 
 /* A reference that names nothing in the catalog: muted, never a link. */
 .unresolved small {
-  font-size: 0.75rem;
+  font-size: var(--fs-caption);
   font-style: italic;
 }
 
@@ -1612,7 +1623,7 @@ pre.raw {
 }
 
 .owns h3 {
-  font-size: 0.85rem;
+  font-size: var(--fs-small);
   color: var(--muted);
   font-weight: 500;
   margin: 0 0 var(--space-1);
@@ -1628,14 +1639,14 @@ pre.raw {
 
 .sections-btn .count {
   margin-left: 6px;
-  font-size: 0.74rem;
+  font-size: var(--fs-caption);
   color: var(--muted);
 }
 
 /* A section's group, right after its title; the auto margin keeps the actions at the end. */
 .widget-head .group-tag {
   margin-right: auto;
-  font-size: 0.7rem;
+  font-size: var(--fs-caption);
   font-weight: 500;
   color: var(--muted);
   letter-spacing: 0.04em;
@@ -1650,7 +1661,7 @@ pre.raw {
 }
 
 .baseline-tag {
-  font-size: 0.7rem;
+  font-size: var(--fs-caption);
   color: var(--muted);
 }
 
@@ -1686,7 +1697,7 @@ pre.raw {
 
 .drawer-head h2 {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: var(--fs-title);
 }
 
 .drawer-head h2:focus {
@@ -1709,7 +1720,7 @@ pre.raw {
 .drawer-foot {
   padding: var(--space-3);
   border-top: 1px solid var(--border-soft);
-  font-size: 0.82rem;
+  font-size: var(--fs-small);
   color: var(--muted);
   display: flex;
   flex-direction: column;
@@ -1730,7 +1741,7 @@ pre.raw {
 
 .field-label {
   padding: 0;
-  font-size: 0.72rem;
+  font-size: var(--fs-caption);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1772,11 +1783,11 @@ pre.raw {
 .scope-opt small {
   display: block;
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: var(--fs-caption);
 }
 
 .sec-group h3 {
-  font-size: 0.72rem;
+  font-size: var(--fs-caption);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1803,7 +1814,7 @@ pre.raw {
 
 .sec .t {
   font-weight: 600;
-  font-size: 0.92rem;
+  font-size: var(--fs-body-sm);
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -1811,33 +1822,34 @@ pre.raw {
 }
 
 .sec .d {
-  font-size: 0.82rem;
+  font-size: var(--fs-small);
   color: var(--muted);
   margin-top: 1px;
 }
 
 .sec .needs {
   font-family: var(--mono);
-  font-size: 0.74rem;
+  font-size: var(--fs-caption);
   color: var(--muted);
   margin-top: 3px;
   overflow-wrap: anywhere;
 }
 
-.sec.unavailable .t,
-.sec.unavailable .d {
-  opacity: 0.55;
+/* Unavailable reads as secondary by tone, not opacity: muted text stays at AA contrast (T-046). */
+.sec.unavailable .t {
+  color: var(--muted);
+  font-weight: 500;
 }
 
 .sec .lock {
   align-self: center;
-  font-size: 0.74rem;
+  font-size: var(--fs-caption);
   color: var(--muted);
   white-space: nowrap;
 }
 
 .badge-new {
-  font-size: 0.66rem;
+  font-size: var(--fs-caption);
   font-weight: 600;
   padding: 0 6px;
   border-radius: 999px;
@@ -1847,7 +1859,7 @@ pre.raw {
 }
 
 .badge-wait {
-  font-size: 0.66rem;
+  font-size: var(--fs-caption);
   font-weight: 600;
   padding: 0 6px;
   border-radius: 999px;
