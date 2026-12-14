@@ -442,8 +442,8 @@ pinned to the bottom with the sync status (an always-present live region), the s
   or leaving the rail closes it, and a pick or Escape returns focus to the item.
 - **Narrow top bar (900px and below):** the sidebar is replaced by an Open White bar with a
   Fog Line bottom edge: the brand icon and the current dashboard as a menu button that opens the
-  shared overflow menu (Catalog, then both dashboard group headings and their dashboards),
-  then Sync now and Settings. On a catalog page the bar names the kind.
+  shared overflow menu in the sidebar's order (T-047): Home, the Dashboards group with the same
+  tiles (outlined for yours), Catalog, then Sync now and Settings. On a catalog page the bar names the kind.
 
 ### Segmented Control (theme switcher)
 - The Appearance control in Settings: Light / Dark / System. Native radios (so arrow keys

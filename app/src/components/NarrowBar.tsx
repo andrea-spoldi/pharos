@@ -8,6 +8,7 @@ import {
 } from "solid-js";
 import type { DashboardView } from "../bindings";
 import { NewDashboardButton } from "./DashboardEditor";
+import { HomeIcon, splitDashboards } from "./Sidebar";
 import { BrandIcon } from "./BrandIcon";
 import { type CatalogKind, kindLabel } from "../catalog";
 
@@ -15,7 +16,8 @@ const label = (d: DashboardView) => d.metadata.title ?? d.metadata.name;
 
 /**
  * Compact top bar below the sidebar breakpoint: the mark and the current dashboard's title as a
- * button that opens the dashboard menu (both groups, then Sync now and Settings). Escape,
+ * button that opens the menu, ordered like the sidebar (T-047): Home, Dashboards (the platform's
+ * others, then the user's own, then New dashboard), Catalog, then Sync now and Settings. Escape,
  * a selection or a click outside close it; Escape and selection return focus to the button.
  * Owns the sync status live region while the sidebar is not rendered (always mounted).
  */
@@ -41,9 +43,7 @@ export function NarrowBar(props: {
   let root: HTMLDivElement | undefined;
   let trigger: HTMLButtonElement | undefined;
 
-  const platform = () =>
-    props.dashboards.filter((d) => d.origin === "platform");
-  const mine = () => props.dashboards.filter((d) => d.origin === "user");
+  const groups = () => splitDashboards(props.dashboards);
   const shown = () =>
     (props.current ?? props.landing) &&
     props.dashboards.find((d) => d.id === (props.current ?? props.landing));
@@ -89,7 +89,19 @@ export function NarrowBar(props: {
         aria-current={d.id === props.current ? "page" : undefined}
         onClick={choose(() => props.onOpen(d.id))}
       >
-        {label(d)}
+        <span class="nav-mono" classList={{ mine: d.origin === "user" }} aria-hidden="true">
+          <Show
+            when={d.origin === "platform" && d.id === groups().home?.id}
+            fallback={label(d).charAt(0).toUpperCase()}
+          >
+            <HomeIcon />
+          </Show>
+        </span>
+        <span class="nav-label">{label(d)}</span>
+        <Show when={d.origin === "user"}>
+          {/* The space is its own text node: name computation trims a span's leading space. */}{" "}
+          <span class="sr-only">(your dashboard)</span>
+        </Show>
       </button>
     </li>
   );
@@ -131,6 +143,21 @@ export function NarrowBar(props: {
         </button>
         <Show when={open()}>
           <div class="menu">
+            <Show when={groups().home}>{(h) => <ul class="plain">{item(h())}</ul>}</Show>
+            <h2 class="nav-heading">Dashboards</h2>
+            <ul class="plain">
+              <For each={groups().platform}>{item}</For>
+              <For each={groups().mine}>{item}</For>
+              <li>
+                <NewDashboardButton
+                  class="menu-item"
+                  onCreated={(d) => {
+                    close(true);
+                    props.onCreated(d);
+                  }}
+                />
+              </li>
+            </ul>
             <Show when={props.catalog?.length}>
               <h2 class="nav-heading">Catalog</h2>
               <ul class="plain">
@@ -150,25 +177,6 @@ export function NarrowBar(props: {
                 </For>
               </ul>
             </Show>
-            <Show when={platform().length}>
-              <h2 class="nav-heading">Platform</h2>
-              <ul class="plain">
-                <For each={platform()}>{item}</For>
-              </ul>
-            </Show>
-            <h2 class="nav-heading">Mine</h2>
-            <ul class="plain">
-              <For each={mine()}>{item}</For>
-              <li>
-                <NewDashboardButton
-                  class="menu-item"
-                  onCreated={(d) => {
-                    close(true);
-                    props.onCreated(d);
-                  }}
-                />
-              </li>
-            </ul>
             <ul class="plain">
               <Show when={props.onSync}>
                 {(sync) => (

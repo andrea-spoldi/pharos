@@ -43,24 +43,24 @@ describe("NarrowBar", () => {
     expect(trigger().querySelectorAll(".brand-icon img")).toHaveLength(2);
   });
 
-  it("narrow_bar_menu_lists_both_groups", () => {
-    render(() => <NarrowBar {...base} current="p:home" onSync={() => {}} />);
+  it("menu_lists_home_dashboards_then_catalog", () => {
+    render(() => <NarrowBar {...base} current="p:home" onSync={() => {}} catalog={catalog} onCatalog={() => {}} />);
     const button = trigger();
     expect(button.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(button);
     expect(button.getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByRole("heading", { name: "Platform" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Mine" })).toBeTruthy();
-    const menu = within(document.querySelector(".menu") as HTMLElement);
-    expect(menu.getAllByRole("button").map((b) => b.textContent)).toEqual([
-      "Home",
-      "Ops",
-      "My work",
-      "+ New dashboard",
-      "Sync now",
-      "Settings",
-    ]);
+    const el = document.querySelector(".menu") as HTMLElement;
+    expect(Array.from(el.querySelectorAll("h2")).map((h) => h.textContent)).toEqual(["Dashboards", "Catalog"]);
+    expect(screen.queryByRole("heading", { name: "Platform" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Mine" })).toBeNull();
+    const menu = within(el);
+    const names = menu.getAllByRole("button").map((b) => b.querySelector(".nav-label")?.textContent ?? b.textContent);
+    expect(names).toEqual(["Home", "Ops", "My work", "New dashboard", "Components", "APIs", "Sync now", "Settings"]);
     expect(menu.getByRole("button", { name: "Home" }).getAttribute("aria-current")).toBe("page");
+    expect(menu.getByRole("button", { name: "Home" }).querySelector(".nav-mono svg")).toBeTruthy();
+    const mine = menu.getByRole("button", { name: "My work (your dashboard)" });
+    expect(mine.querySelector(".nav-mono.mine")).toBeTruthy();
+    expect(menu.getByRole("button", { name: "Ops" }).querySelector(".nav-mono.mine")).toBeNull();
   });
 
   it("trigger_is_a_disclosure_not_a_menu_popup", () => {
@@ -69,10 +69,10 @@ describe("NarrowBar", () => {
     expect(trigger().getAttribute("aria-expanded")).toBe("false");
   });
 
-  it("new_dashboard_is_offered_in_mine_even_when_empty", () => {
+  it("new_dashboard_is_offered_in_dashboards_even_when_empty", () => {
     render(() => <NarrowBar {...base} dashboards={[]} />);
     fireEvent.click(screen.getByRole("button", { name: /ACME/ }));
-    expect(screen.getByRole("heading", { name: "Mine" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Dashboards" })).toBeTruthy();
     const item = screen.getByRole("button", { name: /New dashboard/ });
     expect(item.className).toContain("menu-item");
     fireEvent.click(item);
