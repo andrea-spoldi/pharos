@@ -181,8 +181,7 @@ describe("Home", () => {
     expect(screen.queryByText("Approve and apply")).toBeNull();
     expect(screen.queryByTestId("capabilities")).toBeNull();
     // Nothing is applied yet, so the sidebar lists no dashboard sections.
-    expect(screen.queryByRole("navigation", { name: "Platform dashboards" })).toBeNull();
-    expect(screen.queryByRole("navigation", { name: "Your dashboards" })).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "Dashboards" })).toBeNull();
   });
 
   it("offers a new review when the clone moved under the plan", async () => {
@@ -631,7 +630,7 @@ describe("Home", () => {
       render(() => <Home source={synced} onSynced={() => {}} onDisconnected={() => {}} />);
 
       expect((await screen.findByRole("alert")).textContent).toContain("offline");
-      expect(await screen.findByRole("navigation", { name: "Platform dashboards" })).toBeTruthy();
+      expect(await screen.findByRole("navigation", { name: "Dashboards" })).toBeTruthy();
       expect(screen.getByText("Try again")).toBeTruthy();
     });
 
@@ -671,7 +670,7 @@ describe("Home", () => {
       await screen.findByTestId("up-to-date");
       await waitFor(() => expect(commands.listDashboards).toHaveBeenCalledTimes(2));
       // The same landmark element throughout: the sidebar updates in place, it is not remounted.
-      const nav = screen.getByRole("navigation", { name: "Your dashboards" });
+      const nav = screen.getByRole("navigation", { name: "Dashboards" });
       const submit = (button: string, value?: string) => {
         const dialog = within(screen.getByRole("dialog"));
         if (value !== undefined) fireEvent.input(dialog.getByLabelText("Title"), { target: { value } });
@@ -681,20 +680,20 @@ describe("Home", () => {
       vi.mocked(commands.listDashboards).mockResolvedValue(ok([home, titled("Mine")]));
       fireEvent.click(within(nav).getByRole("button", { name: "+ New dashboard" }));
       submit("Create", "Mine");
-      expect(await within(nav).findByRole("button", { name: "Mine" })).toBeTruthy();
+      expect(await within(nav).findByRole("button", { name: "Mine (your dashboard)" })).toBeTruthy();
       await waitFor(() => expect(history.get()).toBe("/d/u%3A1"));
 
       vi.mocked(commands.listDashboards).mockResolvedValue(ok([home, titled("Renamed")]));
       fireEvent.click(await screen.findByRole("button", { name: "Rename" }));
       submit("Rename", "Renamed");
-      expect(await within(nav).findByRole("button", { name: "Renamed" })).toBeTruthy();
-      expect(within(nav).queryByRole("button", { name: "Mine" })).toBeNull();
+      expect(await within(nav).findByRole("button", { name: "Renamed (your dashboard)" })).toBeTruthy();
+      expect(within(nav).queryByRole("button", { name: "Mine (your dashboard)" })).toBeNull();
 
       vi.mocked(commands.listDashboards).mockResolvedValue(ok([home]));
       fireEvent.click(screen.getByRole("button", { name: "Delete" }));
       submit("Delete");
-      await waitFor(() => expect(within(nav).queryByRole("button", { name: "Renamed" })).toBeNull());
-      expect(screen.getByRole("navigation", { name: "Your dashboards" })).toBe(nav);
+      await waitFor(() => expect(within(nav).queryByRole("button", { name: "Renamed (your dashboard)" })).toBeNull());
+      expect(screen.getByRole("navigation", { name: "Dashboards" })).toBe(nav);
       await waitFor(() => expect(history.get()).toBe("/d/p%3Ahome"));
     });
 
@@ -714,23 +713,23 @@ describe("Home", () => {
       vi.mocked(commands.setLanding).mockResolvedValue(ok(null));
       render(() => <Home source={synced} onSynced={() => {}} onDisconnected={() => {}} />);
       await screen.findByTestId("up-to-date");
-      const mineNav = screen.getByRole("navigation", { name: "Your dashboards" });
+      const mineNav = screen.getByRole("navigation", { name: "Dashboards" });
       fireEvent.click(sidebar().getByRole("button", { name: "Ops" }));
       await waitFor(() => expect(history.get()).toBe("/d/p%3Aops"));
 
       vi.mocked(commands.listDashboards).mockResolvedValue(ok([home, ops, fork]));
       fireEvent.click(await screen.findByRole("button", { name: "Duplicate" }));
-      expect(await within(mineNav).findByRole("button", { name: "Ops copy" })).toBeTruthy();
+      expect(await within(mineNav).findByRole("button", { name: "Ops copy (your dashboard)" })).toBeTruthy();
       await waitFor(() => expect(history.get()).toBe("/d/u%3A7"));
 
       vi.mocked(commands.listDashboards).mockResolvedValue(ok([fork, home, ops]));
       fireEvent.click(await screen.findByRole("button", { name: "Set as landing" }));
-      expect(await within(mineNav).findByRole("button", { name: /^Ops copy\s*\(Landing dashboard\)$/ })).toBeTruthy();
+      expect(await within(mineNav).findByRole("button", { name: /^Ops copy\s*\(your dashboard\)\s*\(Landing dashboard\)$/ })).toBeTruthy();
 
       vi.mocked(commands.listDashboards).mockResolvedValue(ok([home, ops, fork]));
       fireEvent.click(await screen.findByRole("button", { name: "Clear landing" }));
-      expect(await within(mineNav).findByRole("button", { name: "Ops copy" })).toBeTruthy();
-      expect(screen.getByRole("navigation", { name: "Your dashboards" })).toBe(mineNav);
+      expect(await within(mineNav).findByRole("button", { name: "Ops copy (your dashboard)" })).toBeTruthy();
+      expect(screen.getByRole("navigation", { name: "Dashboards" })).toBe(mineNav);
     });
 
     it("sync_status_region_is_mounted_before_sync", () => {
@@ -787,8 +786,7 @@ describe("Home", () => {
       render(() => <Home source={fresh} onSynced={() => {}} onDisconnected={() => {}} />);
       await screen.findByTestId("capabilities");
       expect(screen.getByTestId("brand").textContent).toBe("ACME Developer Portal");
-      expect(screen.queryByRole("navigation", { name: "Platform dashboards" })).toBeNull();
-      expect(screen.queryByRole("navigation", { name: "Your dashboards" })).toBeNull();
+      expect(screen.queryByRole("navigation", { name: "Dashboards" })).toBeNull();
       expect(sidebar().getByRole("status")).toBeTruthy();
       expect(sidebar().getByRole("button", { name: "Settings" })).toBeTruthy();
       expect(sidebar().queryByRole("button", { name: "Sync now" })).toBeNull();
@@ -817,7 +815,7 @@ describe("Home", () => {
         render(() => <Home source={synced} onSynced={() => {}} onDisconnected={() => {}} />);
         await screen.findByTestId("up-to-date");
         expect(screen.queryByRole("complementary")).toBeNull();
-        expect(screen.queryByRole("navigation", { name: "Platform dashboards" })).toBeNull();
+        expect(screen.queryByRole("navigation", { name: "Dashboards" })).toBeNull();
         expect(document.querySelector(".narrow-bar")).not.toBeNull();
         expect(screen.getByRole("button", { name: /Home/ })).toBeTruthy();
       });

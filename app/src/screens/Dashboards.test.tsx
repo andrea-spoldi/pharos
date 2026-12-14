@@ -190,8 +190,9 @@ describe("Dashboards", () => {
     const names = ["home", "a", "b", "c", "d", "e", "f", "g", "h"];
     vi.mocked(commands.listDashboards).mockResolvedValue(ok(names.map((n) => dashboard(n))));
     const history = renderAt("/d/p:home");
-    const nav = await screen.findByRole("navigation", { name: "Platform dashboards" });
-    await waitFor(() => expect(within(nav).getAllByRole("button")).toHaveLength(9));
+    const nav = await screen.findByRole("navigation", { name: "Dashboards" });
+    // Nine dashboards plus + New dashboard, all listed: no overflow menu.
+    await waitFor(() => expect(within(nav).getAllByRole("button")).toHaveLength(10));
     expect(screen.queryByRole("button", { name: "More ▾" })).toBeNull();
     fireEvent.click(within(nav).getByRole("button", { name: "H" }));
     await waitFor(() => expect(history.get()).toBe("/d/p%3Ah"));
@@ -203,9 +204,8 @@ describe("Dashboards", () => {
     renderAt("/");
     expect(await screen.findByText("No dashboards yet. Click + New dashboard to create one.")).toBeTruthy();
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Dashboards");
-    expect(screen.queryByRole("navigation", { name: "Platform dashboards" })).toBeNull();
-    const mine = screen.getByRole("navigation", { name: "Your dashboards" });
-    expect(within(mine).getAllByRole("button").map((b) => b.textContent)).toEqual(["+ New dashboard"]);
+    const nav = screen.getByRole("navigation", { name: "Dashboards" });
+    expect(within(nav).getAllByRole("button").map((b) => b.textContent)).toEqual(["+ New dashboard"]);
   });
 
   it("shows an empty dashboard notice", async () => {
@@ -327,7 +327,7 @@ describe("Dashboards compose", () => {
     fireEvent.click(dialog.getByRole("button", { name: "Create" }));
     await waitFor(() => expect(commands.createDashboard).toHaveBeenCalledWith("Mine"));
     await waitFor(() => expect(history.get()).toBe("/d/u%3A1"));
-    expect(await screen.findByRole("button", { name: "Mine" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Mine (your dashboard)" })).toBeTruthy();
     expect(tab("Mine").getAttribute("aria-current")).toBe("page");
     expect(screen.queryByRole("dialog")).toBeNull();
   });
