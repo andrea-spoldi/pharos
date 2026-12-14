@@ -11,8 +11,7 @@
 ## Open backlog
 | ID | Slice | Title | Size | Status |
 |---|---|---|---|---|
-| T-044 | — | Errors that explain the fix | S | in-progress |
-| T-045 | — | Catalog explorer states | S | pending |
+| T-045 | — | Catalog explorer states | S | in-progress |
 | T-046 | — | Type scale and contrast pass | S | pending |
 | T-040 | — | Define ways of working (entity ingestion into the platform repo) | S | pending |
 | T-014 | 14 | Environments + row filter (team picker moves to T-037a) | M | pending |
@@ -26,10 +25,9 @@ Active decisions are summarised in the JSON below (superseded ones only in the a
 {
   "project": "pharos",
   "updated": "2026-12-14",
-  "current_session": {"id":"S-034","goal":"T-041 Night Beam app icon + theme-aware in-app logo, then T-039 UI review pass","task_ref":"T-044","started":"2026-12-11","status":"in-progress","blocker":null},
+  "current_session": {"id":"S-034","goal":"T-041 Night Beam app icon + theme-aware in-app logo, then T-039 UI review pass","task_ref":"T-045","started":"2026-12-11","status":"in-progress","blocker":null},
   "backlog": [
-    {"id":"T-044","title":"Errors that explain the fix","description":"Error recovery (T-039): catalog explorer, entity page and sections errors share one pattern: a plain sentence, a next step (Sync now / Settings) and collapsed details; no raw pre up front","size":"S","priority":15,"status":"in-progress","tags":["ui","t039"]},
-    {"id":"T-045","title":"Catalog explorer states","description":"Catalog explorer (T-039): loading state, labelled count (\"3 components\"), sortable columns, a message for a kind left empty after a sync; breadcrumb Catalog target","size":"S","priority":15,"status":"pending","tags":["ui","t039"]},
+    {"id":"T-045","title":"Catalog explorer states","description":"Catalog explorer (T-039): loading state, labelled count (\"3 components\"), sortable columns, a message for a kind left empty after a sync; breadcrumb Catalog target","size":"S","priority":15,"status":"in-progress","tags":["ui","t039"]},
     {"id":"T-046","title":"Type scale and contrast pass","description":"Type/contrast drift (T-039, D-062): fold the 7 off-ramp font sizes into the ramp (or document them), lift 0.66–0.7rem tags, fix unavailable sections (55% opacity on muted text fails AA); DESIGN.md Don't now allows shadow-card on resting widgets and entity cards","size":"S","priority":15,"status":"pending","tags":["ui","t039"]},
     {"id":"T-040","title":"Define ways of working: entity ingestion","description":"Raised in S-033: decide how platform teams get catalog entities into the platform repo (hand-written YAML vs CI collect recipes from GitLab/GitHub, see docs/catalog.md), ownership and review flow; output is a decision + docs, may spawn tasks","size":"S","priority":15,"status":"pending","tags":["product","catalog"]},
     {"id":"T-014","title":"Environments + row filter","description":"Env switcher, {{ env.X }}, team picker from catalog, row filter (restart-plan §6.1). S-020: the catalog team picker / \"my team\" moves to T-037a (spec.catalog.team); this task keeps the env switcher, {{ env.X }} and row filter","size":"M","priority":16,"status":"pending","tags":["slice-14"]},
@@ -95,6 +93,7 @@ Active decisions are summarised in the JSON below (superseded ones only in the a
     {"id":"D-058","date":"2026-12-10","summary":"Example entity page (T-038): examples/platform-repo ships a service entity page with 7 sections and 3 presets; engine tests use Fixture::new() without entity-pages and widgets/entity-* so existing sync/consent tests stay stable, Fixture::full() for example_page.rs; example widgets follow D-051 (catalog values only in URL path/query, args, glob)"}
   ],
   "completed": [
+    {"id":"T-044","title":"Errors that explain the fix","completed_date":"2026-12-14","session_ref":"S-034","notes":"PR #47 (merge 8dd135b). D-062. LoadError component: plain sentence heading, next-step line, Sync now (Home's sync, disabled while syncing, hidden when unavailable) and Open Settings via a Recovery prop, raw error in collapsed Details. Used by CatalogExplorer, EntityPage, EntitySections. Explorer no longer throws when the unfiltered list also fails"},
     {"id":"T-043","title":"Rail: one Catalog entry","completed_date":"2026-12-14","session_ref":"S-034","notes":"PR #46 (merge 4fa9d78). D-062. In rail mode the catalog kinds collapse to one Catalog button (CatalogIcon, aria-expanded) that opens a fixed-position kind flyout (Escape, outside click, focus-out and opening the sidebar close it). Fix c66f706: .sidebar z-index 5, because sticky makes a stacking context that capped the flyout below widgets"},
     {"id":"T-042","title":"Customize: Apply to before presets","completed_date":"2026-12-14","session_ref":"S-034","notes":"PR #45 (merge 59d37e8). From the T-039 review (P1): Apply to now above Start from a preset (a preset saves at once into the chosen scope); Customize button accessible name gets a space before the count; scope tooltip reads 'showing your view for your team's / other teams' / all components'. DESIGN.md drawer order; demo docs/demos/t042-customize-order.md (run by the user). Self-reviewed (no subagent review)"},
     {"id":"T-039","title":"UI review pass","completed_date":"2026-12-14","session_ref":"S-034","notes":"impeccable critique of sidebar, catalog explorer, entity pages, Customize: 26/40 (source-only, single-context: no sub-agents per user rule, no CDP on Tauri/WKWebView); detector 17 advisory, 0 antipatterns. Snapshot .impeccable/critique/2026-12-14T08-04-40Z__app-src.md. Findings → T-042 (P1 Customize order) and T-043..T-046. D-062"},
