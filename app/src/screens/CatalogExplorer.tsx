@@ -1,6 +1,6 @@
 import { createEffect, createResource, createSignal, For, on, Show } from "solid-js";
 import { commands, type EntityFilter, type EntitySummary } from "../bindings";
-import { entityPath, kindLabel, loadFilter, refName, saveFilter } from "../catalog";
+import { entityPath, kindLabel, kindNoun, loadFilter, refName, saveFilter } from "../catalog";
 import { unwrap } from "../ipc";
 import { LoadError, type Recovery } from "../components/LoadError";
 
@@ -20,6 +20,29 @@ function values(list: EntitySummary[], field: Field): string[] {
 }
 
 const dash = (v: string | null) => v ?? "—";
+
+type SortKey = "name" | "owner" | "type" | "lifecycle";
+type Sort = { key: SortKey; dir: 1 | -1 };
+
+const displayName = (e: EntitySummary) => e.title ?? e.name;
+const sortValue = (e: EntitySummary, key: SortKey): string | null =>
+  key === "name" ? displayName(e) : key === "owner" ? e.owner && refName(e.owner) : e[key];
+const byName = (a: EntitySummary, b: EntitySummary) => displayName(a).localeCompare(displayName(b));
+
+/** Sorted by one column; an empty value goes last either way, and ties keep name order. */
+function sorted(list: EntitySummary[], sort: Sort): EntitySummary[] {
+  return [...list].sort((a, b) => {
+    const x = sortValue(a, sort.key);
+    const y = sortValue(b, sort.key);
+    if (x !== y) {
+      if (x === null) return 1;
+      if (y === null) return -1;
+      const c = x.localeCompare(y) * sort.dir;
+      if (c !== 0) return c;
+    }
+    return byName(a, b);
+  });
+}
 
 /**
  * One kind's entities, filtered through `list_entities` (the engine's filter semantics are the
@@ -54,7 +77,25 @@ export function CatalogExplorer(props: { kind: string; version?: number; recover
   const label = () => kindLabel(props.kind);
   // `latest` throws on an errored resource; the error shows once, below the filters.
   const total = () => (all.error ? 0 : (all.latest?.length ?? 0));
-  const shown = () => (rows.error ? [] : (rows.latest ?? []));
+  const shown = () => (rows.error ? [] : sorted(rows.latest ?? [], sort()));
+  // Only the first load says so; a filter change keeps the previous list until the next arrives.
+  const loading = () => !rows.error && !all.error && (rows.latest === undefined || all.latest === undefined);
+  const count = () =>
+    filtered()
+      ? `${shown().length} of ${total()} ${kindNoun(props.kind, total())}`
+      : `${total()} ${kindNoun(props.kind, total())}`;
+  const [sort, setSort] = createSignal<Sort>({ key: "name", dir: 1 });
+  const sortBy = (key: SortKey) => setSort((s) => ({ key, dir: s.key === key ? (-s.dir as 1 | -1) : 1 }));
+  const column = (key: SortKey, name: string) => (
+    <th aria-sort={sort().key === key ? (sort().dir === 1 ? "ascending" : "descending") : undefined}>
+      <button type="button" class="sort" onClick={() => sortBy(key)}>
+        {name}
+        <span class="sort-mark" aria-hidden="true">
+          {sort().key === key ? (sort().dir === 1 ? "↑" : "↓") : ""}
+        </span>
+      </button>
+    </th>
+  );
 
   const select = (field: Field, name: string, text: (v: string) => string = (v) => v) => (
     <label>
@@ -79,7 +120,9 @@ export function CatalogExplorer(props: { kind: string; version?: number; recover
     <section class="stack catalog-explorer" data-testid="catalog-explorer" aria-labelledby="explorer-title">
       <header class="page-head row">
         <h1 id="explorer-title">{label()}</h1>
-        <p class="muted">{filtered() ? `${shown().length} of ${total()}` : String(total())}</p>
+        <Show when={!loading() && !all.error}>
+          <p class="muted">{count()}</p>
+        </Show>
       </header>
       <div class="filter-bar">
         <label class="filter-search">
@@ -104,12 +147,22 @@ export function CatalogExplorer(props: { kind: string; version?: number; recover
       <Show when={rows.error ?? all.error}>
         {(e) => <LoadError title="Could not read the catalog." error={e()} recovery={props.recovery} />}
       </Show>
+      <Show when={loading()}>
+        <p class="muted" role="status">
+          Loading {kindNoun(props.kind, 2)}…
+        </p>
+      </Show>
       <Show
         when={shown().length > 0}
         fallback={
-          <Show when={rows.state === "ready" && filtered()}>
+          <Show when={rows.state === "ready" && all.state === "ready"}>
             <div class="notice">
-              <p>No {label().toLowerCase()} match these filters.</p>
+              <Show
+                when={total() > 0}
+                fallback={<p>There are no {kindNoun(props.kind, 2)} in the catalog of the last applied sync.</p>}
+              >
+                <p>No {kindNoun(props.kind, 2)} match these filters.</p>
+              </Show>
             </div>
           </Show>
         }
@@ -118,10 +171,10 @@ export function CatalogExplorer(props: { kind: string; version?: number; recover
           <table>
             <thead>
               <tr>
-                <th>Name</th>
-                <th>Owner</th>
-                <th>Type</th>
-                <th>Lifecycle</th>
+                {column("name", "Name")}
+                {column("owner", "Owner")}
+                {column("type", "Type")}
+                {column("lifecycle", "Lifecycle")}
                 <th>Description</th>
               </tr>
             </thead>
@@ -130,7 +183,7 @@ export function CatalogExplorer(props: { kind: string; version?: number; recover
                 {(e) => (
                   <tr>
                     <td>
-                      <a href={`#${entityPath(e.ref)}`}>{e.title ?? e.name}</a>
+                      <a href={`#${entityPath(e.ref)}`}>{displayName(e)}</a>
                     </td>
                     <td>
                       <Show when={e.owner} fallback="—">

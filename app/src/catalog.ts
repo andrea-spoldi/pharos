@@ -10,12 +10,28 @@ export const CATALOG_KINDS: { kind: string; label: string; mono: string }[] = [
   { kind: "group", label: "Teams", mono: "T" },
 ];
 
+const NOUNS: Record<string, [one: string, many: string]> = {
+  component: ["component", "components"],
+  api: ["API", "APIs"],
+  system: ["system", "systems"],
+  domain: ["domain", "domains"],
+  resource: ["resource", "resources"],
+  group: ["team", "teams"],
+  user: ["user", "users"],
+};
+
 export type CatalogKind = (typeof CATALOG_KINDS)[number] & { count: number };
 
 /** The plural label of a kind: a listed kind's, "Users" for users, else the kind itself. */
 export function kindLabel(kind: string): string {
   if (kind === "user") return "Users";
   return CATALOG_KINDS.find((k) => k.kind === kind)?.label ?? kind;
+}
+
+/** A kind's noun in running text, singular for one: "1 API", "3 components". */
+export function kindNoun(kind: string, count: number): string {
+  const n = NOUNS[kind];
+  return n ? n[count === 1 ? 0 : 1] : kind;
 }
 
 /** Listed kinds that have at least one entity, in sidebar order, with their counts. */

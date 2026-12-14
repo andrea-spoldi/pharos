@@ -474,6 +474,12 @@ pinned to the bottom with the sync status (an always-present live region), the s
 - Full width, collapsed borders, 0.9rem. Row lines are Fog Soft. The header (`thead th`) is
   sticky to the scrolling widget body with a Mist background; `tbody tr` takes a Mist
   background on hover.
+- **Sortable (T-045):** the catalog explorer's Name, Owner, Type and Lifecycle headers are
+  bare buttons in the header style; the sorted column turns Ink, carries `aria-sort` and a
+  ↑/↓ mark. Name ascending is the default; a second click reverses; empty values sort last.
+- **Explorer states (T-045):** "Loading components…" until the first list arrives; the count
+  names the kind ("3 components", "1 API", "2 of 3 components"); a kind left empty by a sync
+  says so in a notice. The entity breadcrumb's "Catalog" is plain text, since it has no page.
 
 ### Capability list (signature)
 The trust surface. A two-column `dl`: the verb (*Run*, *Call*, *Read*) at weight 500, and

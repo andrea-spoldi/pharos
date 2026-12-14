@@ -201,7 +201,8 @@ function Header(props: {
   return (
     <header class="entity-head">
       <nav aria-label="Breadcrumb" class="crumbs">
-        <a href="#/catalog/component">Catalog</a> › <a href={`#/catalog/${s().kind}`}>{kindLabel(s().kind)}</a>
+        {/* No catalog page of its own (T-045): the kind is the way back. */}
+        <span>Catalog</span> › <a href={`#/catalog/${s().kind}`}>{kindLabel(s().kind)}</a>
       </nav>
       <div class="entity-title">
         <h1>{displayName(props.entity)}</h1>
