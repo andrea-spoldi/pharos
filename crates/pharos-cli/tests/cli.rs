@@ -101,7 +101,7 @@ fn lint_counts_entity_pages_only_when_present() {
     let (_, stdout) = pharos(&["lint", "../../examples/platform-repo"]);
     assert!(
         stdout.contains(
-            "19 widgets, 3 dashboards, 11 catalog files, 1 entity page: 0 errors, 0 warnings"
+            "19 widgets, 2 dashboards, 11 catalog files, 1 entity page: 0 errors, 0 warnings"
         ),
         "{stdout}"
     );

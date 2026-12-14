@@ -163,7 +163,7 @@ widgets/my-workflow-runs     runs `gh run list` → table (GitHub twin of my-pip
 widgets/my-merge-requests    calls the GitLab API → table
 widgets/my-pipelines         calls the GitLab API → table, refreshes every minute
 widgets/on-call-overview     a composite: service-catalog next to k8s-context
-dashboards/                  home, cluster, teams (12-column grid)
+dashboards/                  home, cluster (12-column grid)
 catalog/services, catalog/teams, docs/announcements.md   data as files
 ```
 
@@ -173,7 +173,7 @@ catalog/services, catalog/teams, docs/announcements.md   data as files
    cargo run -q -p pharos-cli -- lint examples/platform-repo
    ```
 
-   → `11 widgets, 3 dashboards, 4 catalog files: 0 errors, 0 warnings`, followed by the
+   → `19 widgets, 2 dashboards, 11 catalog files, 1 entity page: 0 errors, 0 warnings`, followed by the
    **capability summary**, which is what developers will be asked to approve: for
    example `k8s-context` and `pods` run `kubectl`, `aws-identity` runs `aws`,
    `my-pipelines` calls `https://gitlab.com`, and `service-catalog` reads

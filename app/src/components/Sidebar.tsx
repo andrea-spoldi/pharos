@@ -29,6 +29,40 @@ function CatalogIcon() {
   );
 }
 
+/** The pinned Home's glyph: a drawn house, so it never reads as a dashboard's monogram (T-047). */
+export function HomeIcon() {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      width="14"
+      height="14"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.5"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <path d="M2.5 7.5 8 3l5.5 4.5" />
+      <path d="M4 6.5V13h8V6.5" />
+    </svg>
+  );
+}
+
+/** The platform's `home` dashboard is pinned; the rest are the platform's, then the user's, each in list order. */
+export function splitDashboards(list: DashboardView[]): {
+  home?: DashboardView;
+  platform: DashboardView[];
+  mine: DashboardView[];
+} {
+  return {
+    home: list.find((d) => d.id === HOME_ID),
+    platform: list.filter((d) => d.origin === "platform" && d.id !== HOME_ID),
+    mine: list.filter((d) => d.origin === "user"),
+  };
+}
+
+const HOME_ID = "p:home";
+
 /** `owner/repo` from the last two path segments of a git URL, `.git` stripped; the whole URL if it has fewer. */
 export function repoName(url: string): string {
   const parts = url
@@ -40,9 +74,9 @@ export function repoName(url: string): string {
 }
 
 /**
- * Left navigation: platform dashboards and the user's own, each in the engine's order (which
- * already puts `home` first among the platform ones). Items navigate through `onOpen`;
- * "+ New dashboard" closes *Mine* and hands the created dashboard to `onCreated`.
+ * Left navigation (T-047): the platform's Home pinned first, then one Dashboards group (the
+ * platform's others, then the user's own with an outlined tile, then "+ New dashboard"), then
+ * Catalog. Items navigate through `onOpen`; "+ New dashboard" hands the created one to `onCreated`.
  * The brand and source sit above; the sync status (always mounted, it is a live region), Sync now
  * and Settings sit in the footer. Before the first sync there are no dashboards to list.
  * In rail mode only icons are visible: every label stays in the accessibility tree (`.sr-only`)
@@ -71,8 +105,7 @@ export function Sidebar(props: {
   onCatalog?: (kind: string) => void;
   children?: JSX.Element;
 }) {
-  const platform = () => props.dashboards.filter((d) => d.origin === "platform");
-  const mine = () => props.dashboards.filter((d) => d.origin === "user");
+  const groups = () => splitDashboards(props.dashboards);
   const rail = () => sidebarMode() === "rail";
 
   // One fixed-position tooltip for the whole rail: the column scrolls, so a positioned child would clip.
@@ -83,7 +116,11 @@ export function Sidebar(props: {
     const el = e.target instanceof Element ? e.target.closest(".nav-item, .sync-icon, .sidebar-toggle") : null;
     if (!el) return setTip(undefined);
     const text =
-      el.getAttribute("aria-label") ?? el.querySelector(".nav-label")?.textContent ?? el.textContent ?? "";
+      el.getAttribute("data-tip") ??
+      el.getAttribute("aria-label") ??
+      el.querySelector(".nav-label")?.textContent ??
+      el.textContent ??
+      "";
     const r = el.getBoundingClientRect();
     setTip({ text: text.trim(), top: r.top + r.height / 2, left: r.right + 8 });
   };
@@ -137,14 +174,21 @@ export function Sidebar(props: {
         type="button"
         class="nav-item"
         aria-current={d.id === props.current ? "page" : undefined}
+        data-tip={d.origin === "user" ? `${label(d)} · your dashboard` : undefined}
         onClick={() => props.onOpen(d.id)}
       >
-        <span class="nav-mono" aria-hidden="true">
-          {label(d).charAt(0).toUpperCase()}
+        <span class="nav-mono" classList={{ mine: d.origin === "user" }} aria-hidden="true">
+          <Show when={d.id === HOME_ID} fallback={label(d).charAt(0).toUpperCase()}>
+            <HomeIcon />
+          </Show>
         </span>
         <span class="nav-label" classList={{ "sr-only": rail() }}>
           {label(d)}
         </span>
+        <Show when={d.origin === "user"}>
+          {/* The space is its own text node: name computation trims a span's leading space. */}{" "}
+          <span class="sr-only">(your dashboard)</span>
+        </Show>
         <Show when={props.dashboards.length > 1 && d.id === props.landing}>
           {/* The star is decorative; the sr-only text puts the cue in the item's accessible name. */}
           <span class="landing-mark" aria-hidden="true" title="Landing dashboard">
@@ -284,6 +328,21 @@ export function Sidebar(props: {
         </button>
       </div>
       <Show when={!props.neverSynced}>
+        <nav class="nav-group" aria-label="Dashboards">
+          <Show when={groups().home}>
+            {(h) => <ul class="plain">{item(h())}</ul>}
+          </Show>
+          <h2 class="nav-heading" classList={{ "sr-only": rail() }}>
+            Dashboards
+          </h2>
+          <ul class="plain">
+            <For each={groups().platform}>{item}</For>
+            <For each={groups().mine}>{item}</For>
+            <li>
+              <NewDashboardButton class="nav-item" onCreated={props.onCreated} />
+            </li>
+          </ul>
+        </nav>
         <Show when={props.catalog?.length}>
           <nav class="nav-group" aria-label="Catalog">
             <h2 class="nav-heading" classList={{ "sr-only": rail() }}>
@@ -294,27 +353,6 @@ export function Sidebar(props: {
             </Show>
           </nav>
         </Show>
-        <Show when={platform().length}>
-          <nav class="nav-group" aria-label="Platform dashboards">
-            <h2 class="nav-heading" classList={{ "sr-only": rail() }}>
-              Platform
-            </h2>
-            <ul class="plain">
-              <For each={platform()}>{item}</For>
-            </ul>
-          </nav>
-        </Show>
-        <nav class="nav-group" aria-label="Your dashboards">
-          <h2 class="nav-heading" classList={{ "sr-only": rail() }}>
-            Mine
-          </h2>
-          <ul class="plain">
-            <For each={mine()}>{item}</For>
-            <li>
-              <NewDashboardButton class="nav-item" onCreated={props.onCreated} />
-            </li>
-          </ul>
-        </nav>
       </Show>
       {props.children}
       <div class="sidebar-foot">

@@ -570,6 +570,14 @@ h3 {
   background: var(--accent);
 }
 
+/* Your dashboards (T-047): an outlined tile, Open White with a Signal Blue border and letter.
+   Its white fill keeps it distinct on the current row's Accent Wash. */
+.nav-mono.mine {
+  color: var(--accent);
+  background: var(--surface);
+  border-color: var(--accent);
+}
+
 /* The monogram tile: the title's first letter, in a 22px square. */
 .nav-mono {
   flex: none;
@@ -881,6 +889,13 @@ button.edit-toggle.active {
 
 .menu-item:hover {
   background: var(--surface);
+}
+
+/* Dashboard rows in the narrow menu carry the sidebar's tile (T-047): tile, then the title. */
+.narrow-menu .menu-item:has(.nav-mono) {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .menu-item[aria-current="page"] {

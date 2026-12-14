@@ -409,15 +409,24 @@ Quiet by default; only the next step is lit.
 The way around the app, kept quiet so the dashboards lead. An Open White column beside the
 tinted page with a Fog Line border on its inner edge and no shadow. From the top: the brand
 (the theme-aware brand icon and the platform title; see Brand) with the source as `owner/repo · branch` in small muted
-text; the collapse toggle; a **Catalog** group (one item per catalog kind present, in the order
-Components, APIs, Systems, Domains, Resources, Teams, with the kind's letter as monogram); a
-**Platform** group and a **Mine** group of dashboards, each its
-own `nav` landmark under a Nav Heading, with **+ New dashboard** last in Mine; and a footer
+text; the collapse toggle; then **Home** (the platform's `home` dashboard, always pinned first,
+whichever dashboard carries the landing star; nothing is pinned when the platform has none) and
+one **Dashboards** group under a Nav Heading: the platform's other dashboards, then the user's
+own, then **+ New dashboard** (T-047); then a **Catalog** group (one item per catalog kind
+present, in the order Components, APIs, Systems, Domains, Resources, Teams, with the kind's
+letter as monogram), each group its own `nav` landmark; and a footer
 pinned to the bottom with the sync status (an always-present live region), the short commit,
 **Sync now** and **Settings**.
 - **Item:** 6px radius, no border, 6px by 0.5rem padding, a 22px monogram tile (the title's
   first letter, Mist fill, Fog Line border) and the title, ellipsised. The landing dashboard
   carries a star.
+- **Home:** its tile holds a drawn house glyph (14px stroke, like the Catalog glyph), never a
+  letter, so it can't be mistaken for a dashboard's monogram.
+- **Yours (T-047):** the user's own dashboards take an outlined tile: Open White fill with a
+  Signal Blue border and letter. It reads the same open and in the rail, and stays distinct on
+  the current row's Accent Wash. The accessible name ends with "(your dashboard)" and the rail
+  tooltip reads "<title> · your dashboard". Never a filled accent tile: yours must not outrank
+  the platform's.
 - **Rest / Hover:** Slate Muted text and no fill; hover lifts it to Ink on a Mist fill.
 - **Current** (`aria-current="page"`): Ink, weight 600, Accent Wash fill and the 3px Signal
   Blue bar on the inner edge (the Halo Rule).
@@ -433,8 +442,8 @@ pinned to the bottom with the sync status (an always-present live region), the s
   or leaving the rail closes it, and a pick or Escape returns focus to the item.
 - **Narrow top bar (900px and below):** the sidebar is replaced by an Open White bar with a
   Fog Line bottom edge: the brand icon and the current dashboard as a menu button that opens the
-  shared overflow menu (Catalog, then both dashboard group headings and their dashboards),
-  then Sync now and Settings. On a catalog page the bar names the kind.
+  shared overflow menu in the sidebar's order (T-047): Home, the Dashboards group with the same
+  tiles (outlined for yours), Catalog, then Sync now and Settings. On a catalog page the bar names the kind.
 
 ### Segmented Control (theme switcher)
 - The Appearance control in Settings: Light / Dark / System. Native radios (so arrow keys

@@ -45,7 +45,7 @@ fn first_sync_needs_consent_then_stores_snapshot() {
             "welcome"
         ]
     );
-    assert_eq!(plan.dashboards.added, ["cluster", "home", "teams"]);
+    assert_eq!(plan.dashboards.added, ["cluster", "home"]);
     assert!(plan.platform_changed);
     assert!(plan.needs_consent);
     assert_eq!(plan.errors(), 0);
@@ -105,7 +105,7 @@ fn first_sync_needs_consent_then_stores_snapshot() {
         .into_iter()
         .map(|d| d.metadata.name)
         .collect();
-    assert_eq!(templates, ["cluster", "home", "teams"]);
+    assert_eq!(templates, ["cluster", "home"]);
 
     // Nothing changed upstream: the next plan is a no-op.
     assert!(engine.plan_sync().unwrap().is_up_to_date());

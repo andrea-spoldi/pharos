@@ -36,8 +36,7 @@ const chrome = {
   settingsCurrent: false,
 };
 const list = [view("p:home", "Home"), view("p:ops", "Ops"), view("u:1", "My work")];
-const platformNav = () => screen.getByRole("navigation", { name: "Platform dashboards" });
-const mineNav = () => screen.getByRole("navigation", { name: "Your dashboards" });
+const dashNav = () => screen.getByRole("navigation", { name: "Dashboards" });
 const labels = (nav: HTMLElement) =>
   within(nav)
     .getAllByRole("button")
@@ -49,7 +48,7 @@ const catalog = [
 ];
 
 describe("Sidebar", () => {
-  it("lists catalog kinds above the platform dashboards", () => {
+  it("lists catalog kinds below the dashboards", () => {
     const onCatalog = vi.fn();
     render(() => (
       <Sidebar
@@ -65,7 +64,8 @@ describe("Sidebar", () => {
     const nav = screen.getByRole("navigation", { name: "Catalog" });
     expect(within(nav).getByRole("heading", { name: "Catalog" })).toBeTruthy();
     expect(labels(nav)).toEqual(["Components", "Teams"]);
-    expect(nav.compareDocumentPosition(platformNav()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Home and the dashboards come first; Catalog follows them (T-047).
+    expect(dashNav().compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(nav).getByRole("button", { name: "Components" }).getAttribute("aria-current")).toBe("page");
     fireEvent.click(within(nav).getByRole("button", { name: "Teams" }));
     expect(onCatalog).toHaveBeenCalledWith("group");
@@ -92,13 +92,60 @@ describe("Sidebar", () => {
     setSidebarMode("open");
   });
 
-  it("groups_platform_and_mine", () => {
+  it("one_dashboards_group_home_pinned_first", () => {
     render(() => <Sidebar {...chrome} dashboards={list} onOpen={() => {}} onCreated={() => {}} />);
-    expect(within(platformNav()).getByRole("heading", { name: "Platform" })).toBeTruthy();
-    expect(within(mineNav()).getByRole("heading", { name: "Mine" })).toBeTruthy();
-    expect(labels(platformNav())).toEqual(["Home", "Ops"]);
-    expect(within(mineNav()).getByRole("button", { name: "My work" })).toBeTruthy();
-    expect(within(mineNav()).queryByRole("button", { name: "Home" })).toBeNull();
+    expect(labels(dashNav())).toEqual(["Home", "Ops", "My work", "New dashboard"]);
+    expect(within(dashNav()).getByRole("heading", { name: "Dashboards" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Platform" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Mine" })).toBeNull();
+  });
+
+  it("your_dashboard_is_named_and_outlined", () => {
+    render(() => <Sidebar {...chrome} dashboards={list} onOpen={() => {}} onCreated={() => {}} />);
+    const mine = screen.getByRole("button", { name: "My work (your dashboard)" });
+    expect(mine.querySelector(".nav-mono.mine")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Ops" }).querySelector(".nav-mono.mine")).toBeNull();
+  });
+
+  it("home_has_a_drawn_glyph", () => {
+    render(() => <Sidebar {...chrome} dashboards={list} onOpen={() => {}} onCreated={() => {}} />);
+    const tile = screen.getByRole("button", { name: "Home" }).querySelector(".nav-mono")!;
+    expect(tile.querySelector("svg")).toBeTruthy();
+    expect(tile.textContent).toBe("");
+  });
+
+  it("home_stays_first_when_a_user_dashboard_is_landing", () => {
+    const landingFirst = [view("u:1", "My work"), view("p:home", "Home"), view("p:ops", "Ops")];
+    render(() => (
+      <Sidebar {...chrome} dashboards={landingFirst} landing="u:1" onOpen={() => {}} onCreated={() => {}} />
+    ));
+    expect(labels(dashNav())).toEqual(["Home", "Ops", "My work", "New dashboard"]);
+  });
+
+  it("no_home_pins_nothing", () => {
+    render(() => (
+      <Sidebar
+        {...chrome}
+        dashboards={[view("p:ops", "Ops"), view("u:1", "My work")]}
+        onOpen={() => {}}
+        onCreated={() => {}}
+      />
+    ));
+    expect(labels(dashNav())).toEqual(["Ops", "My work", "New dashboard"]);
+    expect(screen.queryByRole("button", { name: "Home" })).toBeNull();
+  });
+
+  it("pinned_home_keeps_current_and_landing", () => {
+    render(() => (
+      <Sidebar {...chrome} dashboards={list} current="p:home" landing="p:home" onOpen={() => {}} onCreated={() => {}} />
+    ));
+    const home = screen.getByRole("button", { name: /Home.*Landing dashboard/ });
+    expect(home.getAttribute("aria-current")).toBe("page");
+  });
+
+  it("dashboards_group_keeps_new_dashboard_with_only_home", () => {
+    render(() => <Sidebar {...chrome} dashboards={[view("p:home", "Home")]} onOpen={() => {}} onCreated={() => {}} />);
+    expect(labels(dashNav())).toEqual(["Home", "New dashboard"]);
   });
 
   it("current_item_has_aria_current", () => {
@@ -106,7 +153,7 @@ describe("Sidebar", () => {
     render(() => <Sidebar {...chrome} dashboards={list} current="p:ops" onOpen={onOpen} onCreated={() => {}} />);
     expect(screen.getByRole("button", { name: "Ops" }).getAttribute("aria-current")).toBe("page");
     expect(screen.getByRole("button", { name: "Home" }).getAttribute("aria-current")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "My work" }));
+    fireEvent.click(screen.getByRole("button", { name: "My work (your dashboard)" }));
     expect(onOpen).toHaveBeenCalledWith("u:1");
   });
 
@@ -117,17 +164,16 @@ describe("Sidebar", () => {
     expect(screen.getByRole("button", { name: "Ops" })).toBeTruthy();
   });
 
-  it("new_dashboard_lives_under_mine", async () => {
+  it("new_dashboard_is_last_in_dashboards", async () => {
     const created = view("u:2", "Fresh");
     vi.mocked(commands.createDashboard).mockResolvedValue(ok(created));
     const onCreated = vi.fn();
     render(() => <Sidebar {...chrome} dashboards={list} onOpen={() => {}} onCreated={onCreated} />);
-    expect(within(mineNav()).getAllByRole("button").at(-1)).toBe(
-      within(mineNav()).getByRole("button", { name: "+ New dashboard" }),
+    expect(within(dashNav()).getAllByRole("button").at(-1)).toBe(
+      within(dashNav()).getByRole("button", { name: "+ New dashboard" }),
     );
-    expect(within(platformNav()).queryByRole("button", { name: "+ New dashboard" })).toBeNull();
 
-    fireEvent.click(within(mineNav()).getByRole("button", { name: "+ New dashboard" }));
+    fireEvent.click(within(dashNav()).getByRole("button", { name: "+ New dashboard" }));
     const dialog = within(screen.getByRole("dialog"));
     fireEvent.input(dialog.getByLabelText("Title"), { target: { value: "Fresh" } });
     fireEvent.click(dialog.getByRole("button", { name: "Create" }));
@@ -187,7 +233,7 @@ describe("Sidebar", () => {
       expect(screen.getByRole("button", { name: "Settings" })).toBeTruthy();
       expect(screen.getByRole("button", { name: "Sync now" }).textContent).toBe("↻");
       expect(screen.getByRole("button", { name: "+ New dashboard" })).toBeTruthy();
-      expect(screen.getByRole("heading", { name: "Platform" })).toBeTruthy();
+      expect(screen.getByRole("heading", { name: "Dashboards" })).toBeTruthy();
       expect(screen.getByTestId("brand").textContent).toContain("ACME");
       expect(screen.getByTestId("brand").querySelectorAll(".brand-icon img")).toHaveLength(2);
       expect(screen.getByTestId("brand").querySelector(".sr-only")).toBeTruthy();
@@ -237,6 +283,15 @@ describe("Sidebar", () => {
       expect(screen.queryByRole("tooltip")).toBeNull();
       fireEvent.mouseOver(screen.getByRole("button", { name: "Sync now" }));
       expect(screen.getByRole("tooltip").textContent).toBe("Sync now");
+    });
+
+    it("rail_tooltip_names_your_dashboard", () => {
+      setSidebarMode("rail");
+      mount();
+      fireEvent.focusIn(screen.getByRole("button", { name: "My work (your dashboard)" }));
+      expect(screen.getByRole("tooltip").textContent).toBe("My work · your dashboard");
+      fireEvent.focusIn(screen.getByRole("button", { name: "Home" }));
+      expect(screen.getByRole("tooltip").textContent).toBe("Home");
     });
 
     it("tooltip_on_the_collapse_toggle_in_rail", () => {

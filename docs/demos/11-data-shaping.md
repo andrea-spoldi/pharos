@@ -48,11 +48,12 @@ Connect `/tmp/platform` (branch `main`).
    moves, and each widget re-runs on its own without a skeleton flash.
 8. Hide the window (Cmd+H) for over a minute, then bring it back: one catch-up run, not a burst.
 
-## Cluster and Teams
+## Cluster and Team Directory
 
 9. **Cluster**: **Pods** lists `default` namespace pods (Pod, Phase, Node) from `kubectl get pods -o json`
    through `rows: items`.
-10. **Teams**: **Team Directory** lists Team, Slack, On-call, Lead, above the service catalog.
+10. **Team Directory** is on no platform dashboard since T-047 (Catalog › Teams covers teams). Create
+    a dashboard of your own, add **Team Directory** to it: it lists Team, Slack, On-call, Lead.
 
 ## A rows typo
 
