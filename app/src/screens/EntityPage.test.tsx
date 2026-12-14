@@ -129,6 +129,14 @@ describe("EntityPage", () => {
     expect(within(meta).getByRole("button", { name: "Repository" })).toBeTruthy();
   });
 
+  it("names Catalog in the breadcrumb without linking it, since it has no page of its own", async () => {
+    render(() => <EntityPage entityRef="component:default/payment-service" />);
+    await screen.findByRole("heading", { level: 1, name: "Payment Service" });
+    const crumbs = screen.getByRole("navigation", { name: "Breadcrumb" });
+    expect(crumbs.textContent).toContain("Catalog");
+    expect(within(crumbs).queryByRole("link", { name: "Catalog" })).toBeNull();
+  });
+
   it("opens a link by ref and index, and says when it could not", async () => {
     vi.mocked(commands.openEntityLink).mockResolvedValue(ok(false));
     render(() => <EntityPage entityRef="component:default/payment-service" />);
