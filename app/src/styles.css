@@ -256,6 +256,23 @@ button[aria-disabled="true"] {
   margin: var(--space-2) 0;
 }
 
+/* A read that failed (T-044): the next step sits under the sentence; the raw error stays folded. */
+.load-error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.notice details {
+  margin-top: var(--space-3);
+}
+
+.notice summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+
 /* An action closes the notice; it needs air from the message or git output above it. */
 .notice > button:not(.link) {
   margin-top: var(--space-3);

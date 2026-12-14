@@ -455,6 +455,10 @@ pinned to the bottom with the sync status (an always-present live region), the s
   status such as "Already up to date".
 - **Danger:** Flare Wash fill, Flare Red border and a red `strong` heading. Used for git
   and clone errors and for lint errors, which list diagnostics with their file and field.
+- **Load error (T-044):** a catalog, entity or sections read that failed uses `LoadError`: a
+  danger notice whose heading is a plain sentence ("Could not read the catalog."), one line
+  with the next step, then Sync now (primary, absent while a sync can't start) and Open
+  Settings, and the raw error folded under a collapsed Details. Never a raw `pre` up front.
 
 ### Inputs / Fields
 - **Style:** text inputs and selects share one style: mono 0.9rem, Open White background, Fog

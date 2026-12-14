@@ -5,14 +5,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { commands, type EntitySectionView, type EntitySections as Sections, type PlacementView } from "../bindings";
 import { EntitySections } from "./EntitySections";
 import { createEntitySections } from "../entitySections";
+import type { Recovery } from "./LoadError";
 
 /** The page-level wiring: one shared load, handed to the cards. */
-function Loaded(props: { entityRef: string; version?: number; onCustomize?: () => void }) {
+function Loaded(props: { entityRef: string; version?: number; onCustomize?: () => void; recovery?: Recovery }) {
   const data = createEntitySections(
     () => props.entityRef,
     () => props.version,
   );
-  return <EntitySections data={data} version={props.version} onCustomize={props.onCustomize} />;
+  return <EntitySections data={data} version={props.version} onCustomize={props.onCustomize} recovery={props.recovery} />;
 }
 
 vi.mock("../bindings", () => ({
@@ -181,6 +182,16 @@ describe("EntitySections", () => {
     vi.mocked(commands.entitySections).mockResolvedValue({ status: "error", error: { kind: "internal", message: "db locked" } } as never);
     render(() => <Loaded entityRef={REF} version={1} />);
     expect((await screen.findByRole("alert")).textContent).toContain("Could not load this page's sections.");
+  });
+
+  it("a load error offers Sync now", async () => {
+    vi.mocked(commands.entitySections).mockResolvedValue({ status: "error", error: { kind: "internal", message: "db locked" } } as never);
+    const onSync = vi.fn();
+    render(() => <Loaded entityRef={REF} version={1} recovery={{ onSync, onSettings: () => {} }} />);
+    const alert = await screen.findByRole("alert");
+    expect(alert.querySelector("details")!.open).toBe(false);
+    alert.querySelector<HTMLButtonElement>("button")!.click();
+    expect(onSync).toHaveBeenCalled();
   });
 
   it("reloads and re-runs after a sync", async () => {

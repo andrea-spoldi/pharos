@@ -181,6 +181,17 @@ describe("EntityPage", () => {
     expect(screen.getByRole("region", { name: "About" }).textContent).toContain("Nobody's");
   });
 
+  it("a read error explains the fix: a sentence, Open Settings and collapsed details", async () => {
+    vi.mocked(commands.getEntity).mockResolvedValue({ status: "error", error: { kind: "internal", message: "db locked" } } as never);
+    const onSettings = vi.fn();
+    render(() => <EntityPage entityRef="component:default/payment-service" recovery={{ onSettings }} />);
+    const alert = await screen.findByRole("alert");
+    expect(alert.querySelector("strong")!.textContent).toBe("Could not read this entity.");
+    expect(alert.querySelector("details")!.open).toBe(false);
+    fireEvent.click(within(alert).getByRole("button", { name: "Open Settings" }));
+    expect(onSettings).toHaveBeenCalled();
+  });
+
   it("shows not found with a way back", async () => {
     render(() => <EntityPage entityRef="component:default/nobody" />);
     expect(await screen.findByRole("heading", { name: "Not in the catalog" })).toBeTruthy();

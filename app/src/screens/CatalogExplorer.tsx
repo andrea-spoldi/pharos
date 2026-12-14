@@ -2,6 +2,7 @@ import { createEffect, createResource, createSignal, For, on, Show } from "solid
 import { commands, type EntityFilter, type EntitySummary } from "../bindings";
 import { entityPath, kindLabel, loadFilter, refName, saveFilter } from "../catalog";
 import { unwrap } from "../ipc";
+import { LoadError, type Recovery } from "../components/LoadError";
 
 type Field = "owner" | "lifecycle" | "type" | "tag";
 
@@ -24,7 +25,7 @@ const dash = (v: string | null) => v ?? "—";
  * One kind's entities, filtered through `list_entities` (the engine's filter semantics are the
  * only ones). Filters are kept per kind on this device.
  */
-export function CatalogExplorer(props: { kind: string; version?: number }) {
+export function CatalogExplorer(props: { kind: string; version?: number; recovery?: Recovery }) {
   const [filter, setFilter] = createSignal<EntityFilter>(loadFilter(props.kind));
   createEffect(on(() => props.kind, (kind) => setFilter(loadFilter(kind)), { defer: true }));
 
@@ -51,8 +52,9 @@ export function CatalogExplorer(props: { kind: string; version?: number }) {
   };
   const filtered = () => Object.keys(filter()).length > 0;
   const label = () => kindLabel(props.kind);
-  const total = () => all.latest?.length ?? 0;
-  const shown = () => rows.latest ?? [];
+  // `latest` throws on an errored resource; the error shows once, below the filters.
+  const total = () => (all.error ? 0 : (all.latest?.length ?? 0));
+  const shown = () => (rows.error ? [] : (rows.latest ?? []));
 
   const select = (field: Field, name: string, text: (v: string) => string = (v) => v) => (
     <label>
@@ -62,7 +64,7 @@ export function CatalogExplorer(props: { kind: string; version?: number }) {
           Any
         </option>
         {/* `selected` per option: the options arrive after the saved value, which a select's `value` would lose. */}
-        <For each={values(all.latest ?? [], field)}>
+        <For each={all.error ? [] : values(all.latest ?? [], field)}>
           {(v) => (
             <option value={v} selected={filter()[field] === v}>
               {text(v)}
@@ -99,11 +101,8 @@ export function CatalogExplorer(props: { kind: string; version?: number }) {
           </button>
         </Show>
       </div>
-      <Show when={rows.error}>
-        <div class="notice danger" role="alert">
-          <strong>Could not read the catalog</strong>
-          <pre>{String(rows.error?.message ?? rows.error)}</pre>
-        </div>
+      <Show when={rows.error ?? all.error}>
+        {(e) => <LoadError title="Could not read the catalog." error={e()} recovery={props.recovery} />}
       </Show>
       <Show
         when={shown().length > 0}
