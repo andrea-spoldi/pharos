@@ -459,6 +459,10 @@ h3 {
 .sidebar {
   /* Required: there is no global border-box, and the padding would overflow 100vh. */
   box-sizing: border-box;
+  /* Sticky makes the sidebar its own stacking context, so the rail's Catalog flyout can only rise
+     as high as the sidebar does: lift it above the page (widgets use 1–2) and below the dialog
+     backdrop (10) and the Customize drawer (20). */
+  z-index: 5;
   position: sticky;
   top: 0;
   height: 100vh;
